@@ -486,7 +486,7 @@ function unlock(){
       const dry=ac.createGain(),conv=ac.createConvolver();wet=ac.createGain();conv.buffer=impulse(1.8,2.6);
       bus.connect(lp);lp.connect(dry).connect(comp);lp.connect(conv).connect(wet).connect(comp);comp.connect(ac.destination);
       noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const ch=noiseBuf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;
-      applySnd();
+      applySnd();loadClips();
       const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0); // wakes iOS output
     }
     if(ac.state!=='running')ac.resume();
@@ -539,15 +539,32 @@ function hum(){
   s.connect(fl).connect(g).connect(bus);s.start(t0);
   return ()=>{try{const t=ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.18);s.stop(t+.2)}catch{}};
 }
+// recorded clips (Kenney Casino Audio, CC0) — the synth stands in if a clip can't load or decode
+const SAMPLES={stop:['chip-lay-1','chip-lay-2','chip-lay-3'],coin:['chips-collide-1','chips-collide-2','chips-collide-3','chips-collide-4'],collect:['chips-handle-1'],big:['chips-handle-5'],stack:['chips-stack-3'],card:['card-place-1','card-place-2'],fan:['card-fan-1']};
+const clips={};let clipsLoading=false;
+function loadClips(){
+  if(clipsLoading||!ac)return;clipsLoading=true;
+  for(const n of new Set(Object.values(SAMPLES).flat()))
+    fetch('sounds/'+n+'.ogg').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(d=>{clips[n]=d}).catch(()=>{});
+}
+function play(kind,{t=0,v=1,rate=1}={}){
+  if(!live()||SND[P.snd].chip)return false;
+  const l=SAMPLES[kind],b=clips[l[Math.random()*l.length|0]];if(!b)return false;
+  const t0=ac.currentTime+t,src=ac.createBufferSource(),g=ac.createGain();
+  src.buffer=b;src.playbackRate.value=rate;g.gain.value=v;src.connect(g).connect(bus);src.start(t0);return true;
+}
 const C=[261.63,293.66,329.63,392,440,523.25,587.33,659.25,783.99,880,1046.5,1174.7,1318.5,1568,1760,2093];
 const SFX={
   click(){tone(1760,{d:.06,v:.1,a:.002});tone(880,{type:'triangle',d:.05,v:.06,a:.002})},
   start(){noise({d:.35,v:.14,freq:300,f2:1400,type:'lowpass',q:.7});tone(220,{type:'triangle',d:.28,v:.07,f2:440})},
   tick(){tone(2200,{type:'triangle',d:.03,v:.035,a:.001})},
-  stop(){tone(130,{d:.2,v:.45,f2:62,a:.002});tone(640,{type:'triangle',d:.06,v:.06,a:.001})},
+  stop(){if(play('stop',{v:.9,rate:.85+Math.random()*.2})){tone(110,{d:.16,v:.22,f2:60,a:.002});return}tone(130,{d:.2,v:.45,f2:62,a:.002});tone(640,{type:'triangle',d:.06,v:.06,a:.001})},
   bell(t=0,f=1046.5){chime(f,{t,v:.14})},
-  coin(){chime(2093,{d:.35,v:.05,ratio:2.4,idx:.9})},
+  coin(){play('coin',{v:.55,rate:.95+Math.random()*.25})||chime(2093,{d:.35,v:.05,ratio:2.4,idx:.9})},
+  collect(){play('collect',{v:.9})||SFX.coin()},
+  fan(){play('fan',{v:.8})},
   win(big){
+    play(big?'big':'stack',{v:.8});
     const n=big?[5,7,8,10,12,13,15]:[5,7,8,10];
     n.forEach((k,i)=>chime(C[k],{t:i*.09,d:1.1,v:.1,ratio:2,idx:1.2}));
     const at=n.length*.09;[0,2,3].forEach(k=>tone(C[k]*2,{type:'triangle',t:at,d:big?1.8:1.1,v:.045,a:.06,det:k*3}));
@@ -559,7 +576,7 @@ const SFX={
   lose(){[392,329.6,261.6].forEach((f,i)=>tone(f,{t:i*.16,d:.3,v:.12,a:.01}))},
   jackpot(){for(let i=0;i<10;i++)chime(C[8+(i%6)],{t:i*.09,v:.1,d:1.2});SFX.win(true)},
   respin(){tone(440,{type:'triangle',d:.16,v:.08,f2:660})},
-  card(){noise({d:.09,v:.18,freq:2500,q:.6,f2:6000})},
+  card(){play('card',{v:.9})||noise({d:.09,v:.18,freq:2500,q:.6,f2:6000})},
   hum,
 };
 
@@ -666,7 +683,7 @@ function collect(){if(owed>0){S.credit+=owed;owed=0;save()}}
 async function spin(){
   if(phase==='gamble'){endGamble();return}
   if(phase!=='idle')return;
-  if(owed>0&&!auto){SFX.coin();collect();clearLines();logo();renderBar();return}
+  if(owed>0&&!auto){SFX.collect();collect();clearLines();logo();renderBar();return}
   collect();clearLines();
   const b=bet();
   if(S.credit<b){auto=false;disp('<div class="lbl">Not enough credits</div><div class="sub">Lower the bet or reset to 5,000</div>');renderBar();return}
@@ -761,7 +778,7 @@ function markHeld(cells){cells.forEach((col,c)=>col.forEach((x,r)=>x.s==='B'&&lo
 // ---------- gamble ----------
 function startGamble(){
   if(phase!=='idle'||owed<=0||auto)return;
-  phase='gamble';gstep=0;clearLines();renderGamble();renderBar();
+  phase='gamble';gstep=0;clearLines();SFX.fan();renderGamble();renderBar();
 }
 function renderGamble(card){
   const cd=card?`<div class="card face" style="color:${card.red?'#d00':'#111'}">${card.s}</div>`:'<div class="card"></div>';
@@ -783,7 +800,7 @@ async function guess(red){
   if(gstep>=5){endGamble();return}
   renderGamble(card);
 }
-function endGamble(){phase='idle';SFX.coin();collect();logo();renderBar()}
+function endGamble(){phase='idle';SFX.collect();collect();logo();renderBar()}
 
 // ---------- payline diagrams ----------
 // small 5x4 grid: the line's positions filled, the first n (the paying ones) brighter

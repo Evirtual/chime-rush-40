@@ -26,3 +26,7 @@ Once installed, it opens full-screen and works offline.
 | `index.html` | The whole game |
 | `manifest.webmanifest`, icons | Install details |
 | `sw.js` | Offline cache. Bump `VERSION` in it after changing any file. |
+
+## Sound credits
+
+Reel stop, chip and card sounds: [Casino Audio](https://kenney.nl/assets/casino-audio) by Kenney (kenney.nl), CC0. Licence in `sounds/`. Other sounds are generated in the browser.

@@ -1,6 +1,6 @@
 // Offline cache for Chime Rush 40. Bump VERSION when you change any file.
-const VERSION = 'chime-rush-v6';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+const VERSION = 'chime-rush-v7';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './sounds/card-fan-1.ogg', './sounds/card-place-1.ogg', './sounds/card-place-2.ogg', './sounds/chip-lay-1.ogg', './sounds/chip-lay-2.ogg', './sounds/chip-lay-3.ogg', './sounds/chips-collide-1.ogg', './sounds/chips-collide-2.ogg', './sounds/chips-collide-3.ogg', './sounds/chips-collide-4.ogg', './sounds/chips-handle-1.ogg', './sounds/chips-handle-5.ogg', './sounds/chips-stack-3.ogg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
