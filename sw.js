@@ -1,5 +1,5 @@
 // Offline cache for Chime Rush 40. Bump VERSION when you change any file.
-const VERSION = 'chime-rush-v3';
+const VERSION = 'chime-rush-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
