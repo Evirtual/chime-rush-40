@@ -14,7 +14,7 @@
 <title>Chime Rush 40</title>
 <meta name="claude:search" content="Chime Rush 40 is a browser slot machine simulation with 5 reels, 4 rows and 40 fixed paylines of fruit symbols, wilds and dollar scatters. Landing 6 or more golden bells starts a hold-and-respin bonus where bells stick, respins reset, and Mini, Minor, Major and Grand jackpots can drop. It plays with free play credits only, has a red or black card gamble, autoplay, turbo and a paytable. The game fills the screen: a phone layout with a Menu sheet, and a wide layout with an info column beside big reels on desktop.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#fff4dc;--gold:#ffc83a;--neon:#ff2d55;--side:#19e3c1;--teal:#19e3c1;--top1:#8a1238;--top2:#3a0716;--top3:#1c040c;--cab1:#3a0d1c;--cab2:#1a0510;--cab3:#12040b;--disp1:#6a1236;--disp2:#1a0410;--reel1:#7a1a30;--reel2:#3a0814;--dot1:#7a1530;--dot2:#1d3a8a;--sky:#14040d;--wall:#2a0a1a;--floor:#3a0c1e;--floor2:#1a0610}
 *{box-sizing:border-box;min-width:0}
@@ -375,6 +375,31 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 .reelwrap .side{display:none}.reelwrap{grid-template-columns:minmax(0,1fr);padding:3px;border-radius:16px}.win-area{border-radius:13px}
 #gRed{background:color-mix(in srgb,#ff3b4a 45%,transparent);border-color:#ff5a6a;color:#fff}
 #gBlk{background:#000000a0;border-color:#ffffff55;color:#fff}
+/* ===== type: Bungee only for the logo, Rubik everywhere else ===== */
+.jp b{font:800 12px/1 Rubik,sans-serif;letter-spacing:.8px;text-transform:uppercase}
+.jb em{font:800 10px/1.3 Rubik,sans-serif}
+.jp span:last-child{font-family:Rubik,sans-serif;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:0}
+.big{font-family:Rubik,sans-serif;font-weight:900;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.lbl{font-family:Rubik,sans-serif;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.cell .v{font-family:Rubik,sans-serif;font-weight:900;letter-spacing:-.2px}
+.m output,.betgrp .val output{font-family:Rubik,sans-serif;font-weight:800;font-variant-numeric:tabular-nums}
+.key.round{font-family:Rubik,sans-serif;font-weight:600}
+.start{font-family:Rubik,sans-serif;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+.start small{text-transform:none;letter-spacing:0}
+.card{font-family:Rubik,sans-serif;font-weight:900}
+.sheet h2{font-family:Rubik,sans-serif;font-weight:900;letter-spacing:.5px;text-transform:uppercase}
+/* ===== phone breathing room ===== */
+.narrow{padding:12px 14px 20px}
+.narrow .jps{gap:6px}
+.narrow .jp b{font-size:10.5px;letter-spacing:.5px}
+.narrow .jp span:last-child{font-size:16px}
+.narrow .reelwrap{margin-top:2px}
+.narrow .deck{margin-top:12px;row-gap:12px;column-gap:8px}
+.narrow .deck>.m output{font-size:18px}
+.narrow .betgrp .val output{font-size:19px}
+.narrow .start{width:90px;height:90px;font-size:17px;margin:0}
+.narrow .start small{font-size:9.5px}
+.narrow #auto,.narrow #turbo,.narrow #gam,.narrow #more{min-height:var(--kh,62px);font-size:12.5px}
 </style>
 </head>
 <body>
