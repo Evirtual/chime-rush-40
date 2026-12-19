@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Chime Rush 40</title>
-<meta name="claude:search" content="Chime Rush 40 is a browser slot machine simulation with 5 reels, 4 rows and 40 fixed paylines of fruit symbols, wilds and dollar scatters. Landing 6 or more golden bells starts a hold-and-respin bonus where bells stick, respins reset, and Mini, Minor, Major and Grand jackpots can drop. It plays with free play credits only, has a red or black card gamble, autoplay, turbo and a paytable. The whole cabinet, with marquee topper, chasing lights, glossy arcade buttons and speaker grilles, scales to fit the window on a casino floor backdrop.">
+<meta name="claude:search" content="Chime Rush 40 is a browser slot machine simulation with 5 reels, 4 rows and 40 fixed paylines of fruit symbols, wilds and dollar scatters. Landing 6 or more golden bells starts a hold-and-respin bonus where bells stick, respins reset, and Mini, Minor, Major and Grand jackpots can drop. It plays with free play credits only, has a red or black card gamble, autoplay, turbo and a paytable. The game fills the screen: a phone layout with a Menu sheet, and a wide layout with an info column beside big reels on desktop.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -281,7 +281,16 @@ html.phone #stage{padding:env(safe-area-inset-top) env(safe-area-inset-right) en
 .narrow .cell{height:var(--ch)}
 .narrow .meters{margin-top:6px}
 .narrow .deck{margin:6px 0 0;padding:10px;gap:10px}
-.narrow .start{width:112px;height:112px}
+.narrow .start{width:116px;height:116px;font-size:20px;letter-spacing:.2px}
+.narrow .start small{font-size:10.5px;max-width:80%}
+.narrow{background:none;box-shadow:none;border-radius:0;padding:4px 6px 8px}
+.narrow .key.round{width:52px;height:52px;font-size:24px}
+.narrow .betgrp{padding:5px;gap:4px}
+.narrow .betgrp .val output{font-size:22px}
+.narrow .betgrp .val small{font-size:12px}
+.narrow .deck{border-radius:18px}
+.narrow .m{padding:4px 8px}
+.narrow .m small{font-size:12px}
 .narrow .base{margin:6px 0 0;padding:6px 8px;background:none;box-shadow:none}
 .narrow .bill{grid-template-columns:minmax(0,1fr) auto;justify-items:start;text-align:left;gap:2px 10px;font-size:11px}
 .narrow .bill #stats{grid-column:1}
@@ -295,6 +304,18 @@ html.phone #stage{padding:env(safe-area-inset-top) env(safe-area-inset-right) en
 .vol input{flex:1;accent-color:var(--gold);height:44px}
 .sheet .row{display:flex;gap:8px;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* no cabinet: on every screen the game itself is the machine */
+body{background:radial-gradient(120% 70% at 50% 0,var(--cab1),var(--cab2) 55%,#07020a)}
+body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.machine::after{display:none}
+.machine,.wide{background:none;box-shadow:none;border-radius:0}
+.topper{background:none;box-shadow:none;padding:6px 0 4px;margin:0 0 8px}
+.wide .topper{padding:4px 0 2px;margin:0 0 10px}
+.cab{background:none;box-shadow:none;padding:0}
+.base{background:none;box-shadow:none;grid-template-columns:minmax(0,1fr);margin-top:8px;padding:6px 0}
+.bill{grid-template-columns:minmax(0,1fr) auto auto;justify-items:start;align-items:center;text-align:left;gap:12px}
+.deck{background:#00000059;border:1px solid #ffffff1a;box-shadow:inset 0 1px 0 #ffffff12}
+.util .key{--c1:#3a3a46;--c2:#1f1f27}
+#moreSlot2 .bill{grid-template-columns:minmax(0,1fr)}
 </style>
 </head>
 <body>
@@ -494,7 +515,7 @@ function fit(){
   machine.style.transform='translate(-50%,-50%)';
   if(narrow||wide){
     // fill the width, then give any spare height to the reels
-    const W2=narrow?W+12:W,H2=narrow?H+12:H,base=narrow?85:100,max=narrow?130:175;
+    const W2=narrow?W+12:W,H2=narrow?H+6:H,base=narrow?85:100,max=narrow?130:175;
     let ch=base;
     if(wide){
       // reels fill the height of the info column beside them
