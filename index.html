@@ -101,11 +101,11 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 .cell.held::after{content:"";position:absolute;inset:3px;border-radius:10px;border:3px solid #ffd24a;box-shadow:0 0 10px #ffc83a,inset 0 0 14px #ffc83a77;pointer-events:none}
 .cell.held .lock{position:absolute;top:6px;right:7px;width:18px;height:18px;z-index:1;filter:drop-shadow(0 1px 1px #000)}
 .feat .reel{background:radial-gradient(140% 70% at 50% 50%,#2a0a16,#0c0207 80%)}
-.cell.X::after{content:"";position:absolute;inset:6px;border-radius:10px;border:2px dashed #ffffff22}
-.cell.X svg{display:none}
+.cell.X::after{content:"";position:absolute;inset:6px;border-radius:10px;border:1px dashed #ffffff1c}
+.cell.X svg{opacity:.42;filter:grayscale(.45)}
 .cell.spin{overflow:hidden}
 .cell.spin::after{border-color:#ffffff44}
-.cell.spin svg{display:block;animation:roll .14s linear infinite;filter:blur(2px);opacity:.55}
+.cell.spin svg{display:block;animation:roll .14s linear infinite;filter:blur(1.6px);opacity:.75}
 @keyframes roll{from{transform:translateY(-95%)}to{transform:translateY(95%)}}
 .cell.new{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes hit{to{transform:scale(1.06);filter:brightness(1.3)}}
@@ -712,7 +712,7 @@ reelsEl.innerHTML=[0,1,2,3,4].map(c=>`<div class="reel"><div class="strip" id="s
 const strips=[0,1,2,3,4].map(c=>$('s'+c));
 
 function cellHTML(x){
-  if(x.s==='X')return '<div class="cell X"></div>';
+  if(x.s==='X')return `<div class="cell X">${x.under?ART[x.under]:''}</div>`;
   if(x.s==='B')return `<div class="cell B">${bellSvg(x.jp)}<span class="v">${x.jp?x.jp:fmt(x.v*bet())}</span></div>`;
   return `<div class="cell">${ART[x.s]}</div>`;
 }
@@ -844,6 +844,8 @@ async function spin(){
 async function feature(g,b){
   phase='feature';renderBar();
   const cells=Engine.featureStart(g);
+  // spots without a bell keep showing the symbol from the triggering spin
+  cells.forEach((col,c)=>col.forEach((x,r)=>{if(x.s==='X')x.under=g[c][r].s}));
   for(let c=0;c<5;c++)for(let r=0;r<4;r++)if(cells[c][r].s==='B')cellEl(c,r).classList.add('hit');
   SFX.fanfare();disp('<div class="lbl">Bell Rush!</div><div class="sub">3 respins &mdash; every new bell resets them</div>','bigwin');
   await sleep(1900);
@@ -855,8 +857,10 @@ async function feature(g,b){
   while(spins>0&&Engine.bellCount(cells)<20){
     spins--;show();SFX.respin();
     // every empty spot spins; locked bells stay put
-    const empties=[];cells.forEach((col,c)=>col.forEach((x,r)=>{if(x.s==='X'){empties.push([c,r]);const e=cellEl(c,r);e.classList.add('spin');e.innerHTML=bellSvg()}}));
-    const spinTick=setInterval(()=>SFX.tick(),70);
+    const FR=['C','L','O','P','G','M','S'],rnd=()=>ART[FR[Math.random()*FR.length|0]];
+    const empties=[];cells.forEach((col,c)=>col.forEach((x,r)=>{if(x.s==='X'){empties.push([c,r]);const e=cellEl(c,r);e.classList.add('spin');e.innerHTML=rnd()}}));
+    // spinning spots flick through symbols; the locked bells stay put
+    const spinTick=setInterval(()=>empties.forEach(([c,r])=>{const e=cellEl(c,r);if(e.classList.contains('spin'))e.innerHTML=rnd()}),140);
     const add=Engine.respinStep(cells,Math.random);
     await sleep(500);
     for(let c=0;c<5;c++){
