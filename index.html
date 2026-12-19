@@ -214,6 +214,51 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
 .narrow .base{margin:12px -14px 0;padding:10px 14px 14px;grid-template-columns:minmax(0,1fr)}
 .narrow .grill{display:none}
 .narrow .bill .key{min-height:48px}
+/* wide screens: info column on the left, big reels on the right, one control bar */
+.wide{width:1320px;padding:18px;display:grid;grid-template-columns:330px minmax(0,1fr);column-gap:18px;align-items:start;--ch:100px;
+  border-radius:26px;background:linear-gradient(var(--cab1),var(--cab2) 40%,var(--cab3));box-shadow:0 0 0 3px var(--neon),0 0 0 7px #0a0206,0 0 30px 6px color-mix(in srgb,var(--neon) 33%,transparent)}
+.wide::before,.wide::after{top:40px;bottom:40px}
+.wide .cab{display:contents}
+.wide .topper{grid-column:1;grid-row:1;margin:0 0 12px;padding:16px 12px 14px;border-radius:22px}
+.wide .logo{font-size:34px}.wide .tag{font-size:12px}
+.wide .jps{grid-column:1;grid-row:2;grid-template-columns:minmax(0,1fr);gap:7px}
+.wide .jp span{font-size:24px}
+.wide .disp{grid-column:1;grid-row:3;height:118px;margin:12px 0}
+.wide .disp .big{font-size:42px}.wide .disp .lbl{font-size:18px}
+.wide .meters{grid-column:1;grid-row:4;grid-template-columns:minmax(0,1fr);gap:6px;margin:0}
+.wide .m{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;text-align:left}
+.wide .m small{font-size:14px}
+.wide .reelwrap{grid-column:2;grid-row:1/5;align-self:stretch;align-content:center}
+.wide .reels{height:calc(var(--ch)*4)}
+.wide .cell{height:var(--ch)}
+.wide .cell .v{font-size:20px}
+.wide .deck{grid-column:1/-1;grid-row:5;margin:16px 0 0;grid-template-columns:auto auto minmax(0,1fr) auto}
+.wide .keys{grid-template-columns:repeat(3,112px)}
+.wide .start{order:5}
+.wide .util{order:4;grid-column:auto;border-top:0;padding-top:0;padding-left:14px;border-left:1px solid #ffffff14}
+.wide .util .key{min-height:64px;flex-direction:column;gap:3px;font-size:14px;padding:4px}
+.wide .base{grid-column:1/-1;grid-row:6;margin:12px 0 0;padding:8px 14px;border-radius:12px;grid-template-columns:minmax(0,1fr)}
+.wide .grill,.wide .bill .slot{display:none}
+.wide .bill{grid-template-columns:minmax(0,1fr) auto auto;justify-items:start;align-items:center;text-align:left;gap:16px}
+/* phone: compact jackpots and message, 4 keys + START, the rest in the Menu sheet */
+.machine:not(.narrow) #more{display:none}
+#more{--c1:#1f7f8c;--c2:#0b3f47;--edge:#052327}
+.narrow .base{display:none}
+.narrow .keys{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.narrow .keys .key{min-height:var(--kh,58px);font-size:15px;flex-direction:column;gap:2px;padding:4px 2px}
+.shead{position:sticky;top:-18px;margin:-18px -18px 8px;padding:14px 18px 8px;background:#1d0610;display:flex;align-items:center;justify-content:space-between;z-index:2}
+.shead h2{margin:0}
+.x{width:40px;height:40px;border-radius:50%;border:2px solid #ffffff33;background:#0006;font-size:26px;line-height:1;color:#fff;display:grid;place-items:center}
+.sfoot{position:sticky;bottom:-18px;margin:12px -18px -18px;padding:12px 18px 14px;background:#1d0610;border-top:1px solid #ffffff1a}
+.sfoot .key{flex:1;min-height:48px}
+@media (pointer:coarse){.kbd{display:none}}
+#moreSlot2:not(:empty)::before{content:"Session";display:block;margin:16px 0 6px;color:#ffd98a;font-weight:700}
+#moreSlot .util{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border:0;padding:0;margin:4px 0 12px}
+#moreSlot .util .key{min-height:52px;font-size:15px}
+#moreSlot #themes{display:none}
+#moreSlot2 .bill{display:grid;gap:6px;justify-items:start;text-align:left;font-size:13px;margin-bottom:8px;padding:10px;border-radius:10px;background:#0006}
+#moreSlot2 .bill .slot{display:none}
+#moreSlot2 .bill .key{min-height:44px}
 /* phone: no casino backdrop or cabinet trim, the game fills the screen */
 html.phone body{background:linear-gradient(var(--cab1),var(--cab2) 45%,#08020a)}
 html.phone body::before,html.phone body::after,html.phone .vignette{display:none}
@@ -221,11 +266,16 @@ html.phone #stage{padding:env(safe-area-inset-top) env(safe-area-inset-right) en
 .narrow{width:440px;padding:0 4px;--ch:85px}
 .narrow::before,.narrow::after,.narrow .topper,.narrow .reelwrap .side,.narrow .grill,.narrow .bill .slot{display:none}
 .narrow .cab{padding:6px;background:none;box-shadow:none}
-.narrow .jps{gap:5px}
-.narrow .jp{padding:5px 8px}
-.narrow .jp span{font-size:17px}.narrow .jp b{font-size:10px}.narrow .jp{gap:4px}
-.narrow .disp{height:76px;margin:6px 0}
-.narrow .disp .big{font-size:36px}.narrow .disp .lbl{font-size:16px}.narrow .disp .sub{font-size:12px}
+.narrow .jps{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.narrow .jp{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:3px 4px;padding:6px 3px;border-radius:10px;text-align:center}
+.narrow .jp .jb{display:flex;align-items:center;gap:2px;width:auto;height:18px}
+.narrow .jp .jb svg{width:16px;height:16px}
+.narrow .jp .jb em{position:static;font-size:9.5px;padding:0 3px;border-radius:4px;line-height:1.4}
+.narrow .jp b{flex:none;font-size:10.5px}
+.narrow .jp span:last-child{grid-column:1/-1;font-size:14px;letter-spacing:-.3px}
+.narrow .disp{height:var(--dh,60px);margin:6px 0}
+.narrow .disp:has(.gamble){height:118px}
+.narrow .disp .big{font-size:32px}.narrow .disp .lbl{font-size:15px}.narrow .disp .sub{font-size:11.5px}
 .narrow .reelwrap{grid-template-columns:minmax(0,1fr);padding:4px;gap:0}
 .narrow .reels{height:calc(var(--ch)*4)}
 .narrow .cell{height:var(--ch)}
@@ -293,6 +343,7 @@ html.phone #stage{padding:env(safe-area-inset-top) env(safe-area-inset-right) en
       <button class="key blue" id="auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Auto</button>
       <button class="key violet" id="turbo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Turbo</button>
       <button class="key red" id="gam" disabled><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>Gamble</button>
+      <button class="key" id="more" aria-label="Settings, paytable and more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
     </div>
     <button class="start" id="spin">Start</button>
     <div class="util">
@@ -305,18 +356,20 @@ html.phone #stage{padding:env(safe-area-inset-top) env(safe-area-inset-right) en
   </div>
   <div class="base">
     <div class="grill"></div>
-    <div class="bill"><div class="slot"></div><span>Free play credits only &mdash; no real money is used, won or paid out. Space = start, arrows = bet.</span><span id="stats"></span><button class="key" id="refill">Reset to 5,000</button></div>
+    <div class="bill"><div class="slot"></div><span>Free play credits only &mdash; no real money is used, won or paid out.<span class="kbd"> Space = start, arrows = bet.</span></span><span id="stats"></span><button class="key" id="refill">Reset to 5,000</button></div>
     <div class="grill"></div>
   </div>
 </div></div>
 
 <div class="ov" id="th" role="dialog" aria-modal="true" aria-labelledby="thTitle"><div class="sheet">
-  <h2 id="thTitle">Themes</h2>
+  <div class="shead"><h2 id="thTitle">Themes</h2><button class="x" id="thX" aria-label="Close">&times;</button></div>
+  <div id="moreSlot"></div>
   <p>Your choices are saved in this browser on this device only, so every player can have their own look and sound.</p>
   <h3>Cabinet</h3><div class="opts" id="visOpts"></div>
   <h3>Sound</h3><div class="opts" id="sndOpts"></div>
   <label class="vol" for="vol">Volume <input type="range" id="vol" min="0" max="100" step="5"><output id="volOut"></output></label>
-  <div class="row"><button class="key" id="thTest">Play sample</button><button class="key" id="thClose">Done</button></div>
+  <div id="moreSlot2"></div>
+  <div class="row sfoot"><button class="key" id="thTest">Play sample</button><button class="key green" id="thClose">Done</button></div>
 </div></div>
 
 <div class="ov" id="wd" role="dialog" aria-modal="true" aria-labelledby="wdTitle"><div class="sheet">
@@ -416,7 +469,7 @@ return {NEED,jpCount,LINES,W,PAY,SCAT,NAMES,BELL,JP,TRIGGER,P_RESPIN,randomCell,
 const $=id=>document.getElementById(id);
 const BETS=[1,2,4,5,10,20,40,50,100];
 const JPS=['GRAND','MAJOR','MINOR','MINI'];
-const cellH=()=>machine.classList.contains('narrow')?parseFloat(machine.style.getPropertyValue('--ch'))||85:100; // cell height in machine pixels
+const cellH=()=>parseFloat(machine.style.getPropertyValue('--ch'))||100; // cell height in machine pixels
 const fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 let turbo=false;
 // waits can be cut short: a START tap during a win or the bonus speeds everything up
@@ -431,14 +484,36 @@ function fit(){
   const cs=getComputedStyle(stageEl);
   const W=stageEl.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-12;
   const H=stageEl.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-12;
-  const narrow=W/H<.82;
-  machine.classList.toggle('narrow',narrow);document.documentElement.classList.toggle('phone',narrow);
+  const narrow=W/H<.82,wide=!narrow&&W/H>1.02;
+  machine.classList.toggle('narrow',narrow);machine.classList.toggle('wide',wide);document.documentElement.classList.toggle('phone',narrow);
+  // phone: the utility keys and the free-play / reset strip live in the Menu sheet
+  const utilEl=document.querySelector('.util'),billEl=document.querySelector('.bill'),slot=document.getElementById('moreSlot');
+  if(narrow&&utilEl.parentNode!==slot){slot.append(utilEl);document.getElementById('moreSlot2').append(billEl)}
+  else if(!narrow&&utilEl.parentNode===slot){document.querySelector('.deck').append(utilEl);const b=document.querySelector('.base');b.insertBefore(billEl,b.lastElementChild)}
+  document.getElementById('thTitle').textContent=narrow?'Menu':'Themes';
   machine.style.transform='translate(-50%,-50%)';
-  if(narrow){
+  if(narrow||wide){
     // fill the width, then give any spare height to the reels
-    const W2=W+12,H2=H+12;machine.style.setProperty('--ch','85px');
-    const s0=W2/machine.offsetWidth,spare=H2/s0-machine.offsetHeight;
-    machine.style.setProperty('--ch',Math.max(64,Math.min(130,85+spare/4)).toFixed(1)+'px');
+    const W2=narrow?W+12:W,H2=narrow?H+12:H,base=narrow?85:100,max=narrow?130:175;
+    let ch=base;
+    if(wide){
+      // reels fill the height of the info column beside them
+      machine.style.setProperty('--ch','60px');
+      const rw=machine.querySelector('.reelwrap'),inner=rw.clientHeight-(rw.querySelector('.win-area').offsetHeight-$('reels').offsetHeight)-16;
+      ch=Math.min(max,Math.max(base,inner/4));
+      machine.style.setProperty('--ch',ch.toFixed(1)+'px');
+      const spare=H/(W/machine.offsetWidth)-machine.offsetHeight;if(spare>0)ch=Math.min(max,ch+spare/4);
+    }else{
+      // phone: reels grow with spare height up to a natural cell shape; what is left goes to the message panel
+      machine.style.setProperty('--dh','60px');machine.style.setProperty('--kh','58px');
+      const cap=Math.min(max,$('reels').clientWidth/5*1.3);
+      for(let i=0;i<3;i++){machine.style.setProperty('--ch',ch.toFixed(1)+'px');const spare=H2/(W2/machine.offsetWidth)-machine.offsetHeight;if(Math.abs(spare)<4)break;ch=Math.max(64,Math.min(cap,ch+spare/4))}
+      machine.style.setProperty('--ch',ch.toFixed(1)+'px');
+      const left=H2/(W2/machine.offsetWidth)-machine.offsetHeight;
+      if(left>0){const dh=Math.min(110,60+left);machine.style.setProperty('--dh',dh.toFixed(0)+'px');
+        const rest=left-(dh-60);if(rest>0)machine.style.setProperty('--kh',Math.min(84,58+rest/2).toFixed(0)+'px')}
+    }
+    machine.style.setProperty('--ch',ch.toFixed(1)+'px');
     const s=Math.min(W2/machine.offsetWidth,H2/machine.offsetHeight);
     machine.style.transform=`translate(-50%,-50%) scale(${s})`;return;
   }
@@ -894,7 +969,8 @@ function renderThemes(){
   $('vol').value=P.vol;$('volOut').textContent=P.vol+'%';
 }
 const sample=()=>{SFX.stop();setTimeout(()=>SFX.bell(0,1046),120);setTimeout(()=>SFX.win(false),450)};
-$('themes').onclick=()=>{SFX.click();renderThemes();$('th').classList.add('show');$('thClose').focus()};
+$('themes').onclick=()=>{SFX.click();renderThemes();$('th').classList.add('show');$('th').querySelector('.sheet').scrollTop=0;$('thX').focus({preventScroll:true})};
+$('thX').onclick=()=>$('thClose').click();
 $('thClose').onclick=()=>$('th').classList.remove('show');
 $('th').onclick=e=>{
   if(e.target.id==='th'){$('th').classList.remove('show');return}
@@ -939,7 +1015,8 @@ $('max').onclick=()=>setBet(BETS.length-1);
 $('auto').onclick=()=>{SFX.click();auto=!auto;renderBar();if(auto&&phase==='idle')spin()};
 $('turbo').onclick=()=>{SFX.click();turbo=!turbo;renderBar()};
 $('gam').onclick=()=>{SFX.click();startGamble()};
-$('info').onclick=()=>{SFX.click();openPt()};
+$('info').onclick=()=>{SFX.click();$('th').classList.remove('show');openPt()};
+$('more').onclick=()=>$('themes').onclick();
 $('close').onclick=()=>$('ov').classList.remove('show');
 $('ov').onclick=e=>{if(e.target.id==='ov')$('ov').classList.remove('show')};
 $('snd').onclick=()=>{S.mute=!S.mute;renderBar();save();SFX.click()};

@@ -1,5 +1,5 @@
 // Offline cache for Chime Rush 40. Bump VERSION when you change any file.
-const VERSION = 'chime-rush-v11';
+const VERSION = 'chime-rush-v12';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './sounds/card-fan-1.ogg', './sounds/card-place-1.ogg', './sounds/card-place-2.ogg', './sounds/chips-handle-1.ogg', './sounds/jingles_NES03.ogg', './sounds/jingles_NES08.ogg', './sounds/jingles_NES09.ogg', './sounds/jingles_NES10.ogg', './sounds/jingles_NES16.ogg', './sounds/jingles_PIZZI01.ogg', './sounds/jingles_PIZZI02.ogg', './sounds/jingles_PIZZI08.ogg', './sounds/jingles_PIZZI10.ogg', './sounds/jingles_PIZZI13.ogg', './sounds/jingles_SAX01.ogg', './sounds/jingles_SAX02.ogg', './sounds/jingles_SAX08.ogg', './sounds/jingles_SAX10.ogg', './sounds/jingles_SAX13.ogg', './sounds/jingles_STEEL01.ogg', './sounds/jingles_STEEL02.ogg', './sounds/jingles_STEEL08.ogg', './sounds/jingles_STEEL10.ogg', './sounds/jingles_STEEL13.ogg'];
 
 self.addEventListener('install', e => {
