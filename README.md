@@ -29,4 +29,4 @@ Once installed, it opens full-screen and works offline.
 
 ## Sound credits
 
-Reel stop, chip and card sounds: [Casino Audio](https://kenney.nl/assets/casino-audio) by Kenney (kenney.nl), CC0. Licence in `sounds/`. Other sounds are generated in the browser.
+Collect and card sounds: [Casino Audio](https://kenney.nl/assets/casino-audio); win and bonus jingles: [Music Jingles](https://kenney.nl/assets/music-jingles). Both by Kenney (kenney.nl), CC0. Licences in `sounds/`. Other sounds are generated in the browser.

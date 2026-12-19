@@ -486,7 +486,7 @@ function unlock(){
       const dry=ac.createGain(),conv=ac.createConvolver();wet=ac.createGain();conv.buffer=impulse(1.8,2.6);
       bus.connect(lp);lp.connect(dry).connect(comp);lp.connect(conv).connect(wet).connect(comp);comp.connect(ac.destination);
       noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const ch=noiseBuf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;
-      applySnd();loadClips();
+      applySnd();loadClips();loadJingles();
       const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0); // wakes iOS output
     }
     if(ac.state!=='running')ac.resume();
@@ -494,7 +494,7 @@ function unlock(){
 }
 addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
 const live=()=>ac&&ac.state==='running'&&!S.mute;
-function env(g,t0,v,a,d){g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+a);g.gain.exponentialRampToValueAtTime(.0001,t0+d)}
+function env(g,t0,v,a,d){a=Math.max(a,.008);d=Math.max(d,a+.04);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+a);g.gain.exponentialRampToValueAtTime(.0001,t0+d)}
 // plain voice
 function tone(f,{type='sine',t=0,d=.3,v=.2,a=.008,f2=0,det=0}={}){
   if(!live())return;const T=SND[P.snd];
@@ -527,7 +527,7 @@ function noise({t=0,d=.1,v=.2,freq=2000,q=1,type='bandpass',f2=0}={}){
   if(!live())return;const T=SND[P.snd];if(!T.noise)return;v*=T.noise;
   const t0=ac.currentTime+t,s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();
   s.buffer=noiseBuf;fl.type=type;fl.frequency.setValueAtTime(freq,t0);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t0+d);fl.Q.value=q;
-  env(g,t0,v,.005,d);s.connect(fl).connect(g).connect(bus);s.start(t0,Math.random()*.5);s.stop(t0+d+.05);
+  env(g,t0,v,.03,d);s.connect(fl).connect(g).connect(bus);s.start(t0,Math.random()*.5);s.stop(t0+d+.05);
 }
 // low whirr while the reels turn; returns a stop function
 function hum(){
@@ -540,8 +540,20 @@ function hum(){
   return ()=>{try{const t=ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.18);s.stop(t+.2)}catch{}};
 }
 // recorded clips (Kenney Casino Audio, CC0) — the synth stands in if a clip can't load or decode
-const SAMPLES={stop:['chip-lay-1','chip-lay-2','chip-lay-3'],coin:['chips-collide-1','chips-collide-2','chips-collide-3','chips-collide-4'],collect:['chips-handle-1'],big:['chips-handle-5'],stack:['chips-stack-3'],card:['card-place-1','card-place-2'],fan:['card-fan-1']};
-const clips={};let clipsLoading=false;
+const SAMPLES={collect:['chips-handle-1'],card:['card-place-1','card-place-2'],fan:['card-fan-1']};
+// win and bonus jingles (Kenney Music Jingles, CC0): one instrument per sound theme
+const JSET=(f,m)=>({win:[f+m[0],f+m[1]],big:[f+m[2]],bonus:[f+m[3]],lose:[f+m[4]]});
+const JINGLES={arcade:JSET('STEEL',['08','10','02','13','01']),classic:JSET('SAX',['08','10','02','13','01']),soft:JSET('PIZZI',['08','10','02','13','01']),retro:JSET('NES',['09','03','08','16','10'])};
+const clips={};let clipsLoading=false;const jLoaded={};
+function loadJingles(){
+  if(!ac||jLoaded[P.snd])return;jLoaded[P.snd]=1;
+  for(const n of new Set(Object.values(JINGLES[P.snd]).flat()))
+    fetch('sounds/jingles_'+n+'.ogg').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(d=>{clips['j'+n]=d}).catch(()=>{});
+}
+function jingle(kind,v=.8){
+  if(!live())return false;const l=JINGLES[P.snd][kind],b=clips['j'+l[Math.random()*l.length|0]];if(!b)return false;
+  const t0=ac.currentTime,src=ac.createBufferSource(),g=ac.createGain();src.buffer=b;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.01);src.connect(g).connect(bus);src.start(t0);return true;
+}
 function loadClips(){
   if(clipsLoading||!ac)return;clipsLoading=true;
   for(const n of new Set(Object.values(SAMPLES).flat()))
@@ -551,29 +563,30 @@ function play(kind,{t=0,v=1,rate=1}={}){
   if(!live()||SND[P.snd].chip)return false;
   const l=SAMPLES[kind],b=clips[l[Math.random()*l.length|0]];if(!b)return false;
   const t0=ac.currentTime+t,src=ac.createBufferSource(),g=ac.createGain();
-  src.buffer=b;src.playbackRate.value=rate;g.gain.value=v;src.connect(g).connect(bus);src.start(t0);return true;
+  src.buffer=b;src.playbackRate.value=rate;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.01);src.connect(g).connect(bus);src.start(t0);return true;
 }
 const C=[261.63,293.66,329.63,392,440,523.25,587.33,659.25,783.99,880,1046.5,1174.7,1318.5,1568,1760,2093];
 const SFX={
-  click(){tone(1760,{d:.06,v:.1,a:.002});tone(880,{type:'triangle',d:.05,v:.06,a:.002})},
-  start(){noise({d:.35,v:.14,freq:300,f2:1400,type:'lowpass',q:.7});tone(220,{type:'triangle',d:.28,v:.07,f2:440})},
-  tick(){tone(2200,{type:'triangle',d:.03,v:.035,a:.001})},
-  stop(){if(play('stop',{v:.9,rate:.85+Math.random()*.2})){tone(110,{d:.16,v:.22,f2:60,a:.002});return}tone(130,{d:.2,v:.45,f2:62,a:.002});tone(640,{type:'triangle',d:.06,v:.06,a:.001})},
-  bell(t=0,f=1046.5){chime(f,{t,v:.14})},
-  coin(){play('coin',{v:.55,rate:.95+Math.random()*.25})||chime(2093,{d:.35,v:.05,ratio:2.4,idx:.9})},
-  collect(){play('collect',{v:.9})||SFX.coin()},
+  click(){},
+  start(){noise({d:.4,v:.08,freq:250,f2:900,type:'lowpass',q:.5})},
+  tick(){},
+  stop(){tone(92,{d:.24,v:.26,f2:58,a:.01})},
+  bell(t=0,f=1046.5){chime(f,{t,v:.11,idx:1.4})},
+  coin(){chime(1568*(1+Math.random()*.25),{d:.6,v:.03,ratio:2,idx:.5})},
+  collect(){play('collect',{v:.45})||SFX.coin()},
   fan(){play('fan',{v:.8})},
   win(big){
-    play(big?'big':'stack',{v:.8});
+    if(jingle(big?'big':'win'))return;
     const n=big?[5,7,8,10,12,13,15]:[5,7,8,10];
     n.forEach((k,i)=>chime(C[k],{t:i*.09,d:1.1,v:.1,ratio:2,idx:1.2}));
     const at=n.length*.09;[0,2,3].forEach(k=>tone(C[k]*2,{type:'triangle',t:at,d:big?1.8:1.1,v:.045,a:.06,det:k*3}));
   },
   fanfare(){
+    if(jingle('bonus',.9)){[0,.15,.3].forEach((t,i)=>chime(C[10+i],{t:1+t,v:.08}));return}
     [[392,493.9,587.3],[440,554.4,659.3],[523.25,659.25,783.99]].forEach((ch,i)=>ch.forEach(f=>brass(f,{t:i*.2,d:i===2?.9:.3,v:.05})));
     [0,.12,.24,.36].forEach((t,i)=>chime(C[10+i],{t:.7+t,v:.1}));
   },
-  lose(){[392,329.6,261.6].forEach((f,i)=>tone(f,{t:i*.16,d:.3,v:.12,a:.01}))},
+  lose(){if(jingle('lose',.7))return;[392,329.6,261.6].forEach((f,i)=>tone(f,{t:i*.16,d:.3,v:.12,a:.01}))},
   jackpot(){for(let i=0;i<10;i++)chime(C[8+(i%6)],{t:i*.09,v:.1,d:1.2});SFX.win(true)},
   respin(){tone(440,{type:'triangle',d:.16,v:.08,f2:660})},
   card(){play('card',{v:.9})||noise({d:.09,v:.18,freq:2500,q:.6,f2:6000})},
@@ -623,7 +636,7 @@ function countUp(el,to,ms){
     if(reduce||ms<=0){el.textContent=fmt(to);return res()}
     const st=performance.now();let last=0;
     const f=now=>{const p=rush?1:Math.min(1,(now-st)/ms);el.textContent=fmt(to*p);
-      if(now-last>120){SFX.coin();last=now}
+      if(now-last>220){SFX.coin();last=now}
       p<1?requestAnimationFrame(f):res()};
     requestAnimationFrame(f);
   });
@@ -665,7 +678,7 @@ function animateReels(g){
     let done=false;
     const finish=()=>{if(done)return;done=true;
       s.classList.remove('blur');s.style.transition='none';s.style.transform='none';s.innerHTML=g[c].map(cellHTML).join('');
-      SFX.stop();if(g[c].some(x=>x.s==='B'))SFX.bell(0,1046+c*90);
+      SFX.stop();if(g[c].some(x=>x.s==='B'))SFX.bell(.02,1046+c*90);
       if(++stopped===5){clearInterval(ticking);stopHum()}
       res();};
     const tid=setTimeout(finish,dur);
@@ -848,7 +861,7 @@ $('th').onclick=e=>{
   if(e.target.id==='th'){$('th').classList.remove('show');return}
   const b=e.target.closest('.opt');if(!b)return;
   if(b.dataset.vis){P.vis=b.dataset.vis;applyVis();SFX.click()}
-  if(b.dataset.snd){P.snd=b.dataset.snd;applySnd();sample()}
+  if(b.dataset.snd){P.snd=b.dataset.snd;applySnd();loadJingles();setTimeout(sample,250)}
   savePrefs();renderThemes();
 };
 $('vol').oninput=e=>{P.vol=+e.target.value;applySnd();$('volOut').textContent=P.vol+'%';savePrefs()};
