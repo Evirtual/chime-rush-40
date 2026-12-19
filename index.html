@@ -62,7 +62,10 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 .jp::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff40 50%,transparent 70%);transform:translateX(-100%);animation:shine 5s infinite}
 .jp:nth-child(2)::after{animation-delay:1.2s}.jp:nth-child(3)::after{animation-delay:2.4s}.jp:nth-child(4)::after{animation-delay:3.6s}
 @keyframes shine{0%,70%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
-.jp b{font:400 14px Bungee,sans-serif}
+.jp b{font:400 14px Bungee,sans-serif;flex:1}
+.jb{position:relative;width:34px;height:34px;flex:none}.jb svg{width:100%;height:100%;filter:drop-shadow(0 2px 2px #0008)}
+.jb em{position:absolute;bottom:-5px;right:-10px;font:400 12px Bungee,sans-serif;font-style:normal;background:#000b;border:1px solid #fff6;border-radius:6px;padding:0 4px;color:#fff}
+.jp.done{box-shadow:0 0 0 3px #fff,0 0 18px #fff}
 .jp span{font:400 30px Bungee,sans-serif;color:#fff;text-shadow:0 2px 0 #0008;white-space:nowrap}
 .jp.GRAND{background:linear-gradient(#ff3b4a,#8a0716)}.jp.MAJOR{background:linear-gradient(#22c24a,#05501a)}
 .jp.MINOR{background:linear-gradient(#3d73ff,#0c2477)}.jp.MINI{background:linear-gradient(#b14cf0,#4a0c78)}
@@ -113,6 +116,7 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
 .m{background:linear-gradient(#050505,#141414);border:2px solid #3a3a3a;border-radius:10px;padding:5px 10px;text-align:center;box-shadow:inset 0 0 12px #000}
 .m small{display:block;font-size:13px;color:#c8b8a0}
 .m output{font:400 24px Bungee,sans-serif;color:#ffd24a;text-shadow:0 0 8px #ff8a1a88}
+.m.win{font:inherit;color:inherit;cursor:pointer}.m.win .det{display:none;color:#5dff9a}.m.win.has .det{display:inline}.m.win.has{border-color:#3ee07a88}
 .m.win output{color:#5dff9a;text-shadow:0 0 8px #19e36a88}
 
 /* button deck */
@@ -174,6 +178,9 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
 .pt div{background:#0006;border-radius:8px;padding:6px;display:flex;gap:8px;align-items:center;font-size:13px}
 .pt svg{width:44px;height:44px;flex:none}
 .sheet p,.sheet li{font-size:15px}
+.plines{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}.plines figure{margin:0;background:#0006;border-radius:8px;padding:6px;text-align:center}.plines .ls{width:100%;height:auto}.plines figcaption{font-size:13px;color:#d9c8b8}
+.wdt .ls{width:46px;height:37px;vertical-align:middle;margin-inline-end:8px;float:inline-start}
+.wdt{width:100%;border-collapse:collapse;margin:8px 0 16px;font-size:15px}.wdt th,.wdt td{text-align:start;padding:7px 6px;border-bottom:1px solid #ffffff1f}.wdt td:last-child,.wdt th:last-child{text-align:end;white-space:nowrap}.wdt th{color:#ffd98a;font-weight:600}.wdt td:nth-child(2){color:#d9c8b8}.wdt .tot td{font-weight:800;color:var(--gold);border-bottom:0}
 /* phone / portrait layout: narrower machine, bigger touch keys */
 .narrow{width:500px;padding:0 14px}
 .narrow .topper{margin:0 -14px 12px;padding:20px 14px 14px}
@@ -245,7 +252,7 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
     <div class="meters">
       <div class="m"><small>Credit</small><output id="credit">0</output></div>
       <div class="m"><small>Total bet</small><output id="bet2">0</output></div>
-      <div class="m win"><small>Win</small><output id="win">0</output></div>
+      <button class="m win" id="winBox" aria-label="Win, tap for details"><small>Win <span class="det">&middot; details</span></small><output id="win">0</output></button>
     </div>
   </div>
   <div class="deck">
@@ -284,16 +291,28 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
   <div class="row"><button class="key" id="thTest">Play sample</button><button class="key" id="thClose">Done</button></div>
 </div></div>
 
+<div class="ov" id="wd" role="dialog" aria-modal="true" aria-labelledby="wdTitle"><div class="sheet">
+  <h2 id="wdTitle">Win details</h2>
+  <p id="wdBet"></p>
+  <table class="wdt"><thead><tr><th>Combination</th><th>How it pays</th><th>Win</th></tr></thead><tbody id="wdList"></tbody></table>
+  <button class="key" id="wdClose">Close</button>
+</div></div>
+
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ptTitle"><div class="sheet">
   <h2 id="ptTitle">Paytable</h2>
+  <p><b>How a win is worked out:</b> line bet = total bet &divide; 40 lines. A line win = the multiplier below &times; line bet. Scatters pay a multiplier &times; total bet. Tap the Win box after any win to see the full breakdown.</p>
   <p>Wins in credits at your current bet. Line wins pay left to right from reel 1 on any of the 40 fixed lines, highest win per line. Wild appears on reels 2&ndash;4 and replaces fruits and 7s.</p>
   <div class="pt" id="pt"></div>
+  <h3>Paylines</h3>
+  <p>The 40 fixed lines. Each grid is the 5 reels &times; 4 rows; the coloured squares are the positions a line runs through. A line pays when 3, 4 or 5 matching symbols sit on its squares, starting from the leftmost reel.</p>
+  <div class="plines" id="plines"></div>
   <h3>Bell Rush (hold &amp; respin)</h3>
   <ul>
     <li>6 or more bells anywhere start the feature with 3 respins.</li>
     <li>Bells stay in place. Every new bell resets the respins to 3.</li>
-    <li>Bells show a credit value or a jackpot: Mini (10&times; bet), Minor (50&times; bet), Major or Grand (progressive).</li>
-    <li>Fill all 20 positions to also win the Grand.</li>
+    <li>Gold bells show a credit value, which is paid when the respins end.</li>
+    <li>Coloured bells count toward the jackpots at the top, in one Bell Rush: 3 red = Grand, 2 green = Major, 1 blue = Minor (50&times; bet), 1 purple = Mini (10&times; bet). Major and Grand grow with every spin. Coloured bells that fall short pay nothing.</li>
+    <li>Fill all 20 positions to win the Grand as well.</li>
     <li>When respins run out, all bell values are collected.</li>
   </ul>
   <h3>Gamble</h3>
@@ -318,8 +337,10 @@ G:{3:25,4:75,5:250},M:{3:25,4:75,5:250},S:{3:50,4:250,5:1000}};
 const SCAT={3:3,4:10,5:40}; // x total bet
 const NAMES={C:'Cherry',L:'Lemon',O:'Orange',P:'Plum',G:'Grapes',M:'Melon',S:'Seven',W:'Wild',D:'Dollar scatter',B:'Bell'};
 // bell outcomes: number = x bet, string = jackpot
-const BELL=[[1,28],[2,24],[3,15],[4,10],[5,8],[8,5],[10,3],[15,2],[20,1],[25,.6],['MINI',1.5],['MINOR',.35],['MAJOR',.03]];
+const BELL=[[1,28],[2,24],[3,15],[4,10],[5,8],[8,5],[10,3],[15,2],[20,1],[25,.6],['MINI',1.5],['MINOR',.5],['MAJOR',1],['GRAND',.16]];
 const JP={MINI:10,MINOR:50,MAJOR:100,GRAND:2000};
+// coloured bells needed in one Bell Rush to win each jackpot
+const NEED={GRAND:3,MAJOR:2,MINOR:1,MINI:1};
 const TRIGGER=6,P_RESPIN=.06;
 const pick=(pairs,rng)=>{let t=0;for(const p of pairs)t+=p[1];let x=rng()*t;for(const p of pairs)if((x-=p[1])<0)return p[0];return pairs[pairs.length-1][0]};
 const REEL=[0,1,2,3,4].map(c=>Object.keys(W).map(k=>[k,W[k][c]]).filter(p=>p[1]>0));
@@ -348,13 +369,17 @@ const featureStart=g=>g.map(col=>col.map(x=>x.s==='B'?{...x}:{s:'X'}));
 function respinStep(cells,rng){const add=[];cells.forEach((col,c)=>col.forEach((x,r)=>{if(x.s==='X'&&rng()<P_RESPIN){col[r]=bellCell(rng);add.push([c,r])}}));return add}
 function featureRun(g,rng){const cells=featureStart(g);let s=3;while(s>0&&bellCount(cells)<20){s--;if(respinStep(cells,rng).length)s=3}return cells}
 const jpValue=(k,bet,extra)=>JP[k]*bet+((extra&&extra[k])||0);
+const jpCount=cells=>{const n={GRAND:0,MAJOR:0,MINOR:0,MINI:0};cells.flat().forEach(x=>{if(x.s==='B'&&x.jp)n[x.jp]++});return n};
 function featureTotal(cells,bet,extra){
-  const items=[];cells.forEach((col,c)=>col.forEach((x,r)=>{if(x.s==='B')items.push({c,r,jp:x.jp,amt:x.jp?jpValue(x.jp,bet,extra):x.v*bet})}));
-  const full=items.length===20;
-  if(full)items.push({jp:'GRAND',amt:jpValue('GRAND',bet,extra)});
-  return {items,full,total:items.reduce((a,i)=>a+i.amt,0)};
+  const items=[];
+  cells.forEach((col,c)=>col.forEach((x,r)=>{if(x.s!=='B')return;items.push(x.jp?{c,r,jpBell:x.jp,amt:0}:{c,r,amt:x.v*bet})}));
+  const count=jpCount(cells),full=items.length===20;
+  const won=Object.keys(NEED).filter(k=>count[k]>=NEED[k]);
+  if(full&&!won.includes('GRAND'))won.push('GRAND');
+  won.forEach(k=>items.push({jp:k,amt:jpValue(k,bet,extra)}));
+  return {items,full,count,won,total:items.reduce((a,i)=>a+i.amt,0)};
 }
-return {LINES,W,PAY,SCAT,NAMES,BELL,JP,TRIGGER,P_RESPIN,randomCell,spinGrid,evaluate,bellCount,featureStart,respinStep,featureRun,featureTotal,jpValue};
+return {NEED,jpCount,LINES,W,PAY,SCAT,NAMES,BELL,JP,TRIGGER,P_RESPIN,randomCell,spinGrid,evaluate,bellCount,featureStart,respinStep,featureRun,featureTotal,jpValue};
 })();
 </script>
 
@@ -551,13 +576,16 @@ function cellHTML(x){
 const drawGrid=g=>strips.forEach((s,c)=>{s.style.transition='none';s.style.transform='none';s.innerHTML=g[c].map(cellHTML).join('')});
 const cellEl=(c,r)=>strips[c].children[r];
 
-function renderJps(){
-  $('jps').innerHTML=JPS.map(k=>`<div class="jp ${k}" id="jp${k}"><b>${k[0]+k.slice(1).toLowerCase()}</b><span>${fmt(Engine.jpValue(k,bet(),S.extra))}</span></div>`).join('');
+const cap=k=>k[0]+k.slice(1).toLowerCase();
+function renderJps(n){
+  $('jps').innerHTML=JPS.map(k=>{const need=Engine.NEED[k],got=n?Math.min(n[k],need):0;
+    return `<div class="jp ${k}${n&&got>=need?' done':''}" id="jp${k}"><span class="jb">${bellSvg(k)}<em>${n?got+'/'+need:need+'&times;'}</em></span><b>${cap(k)}</b><span>${fmt(Engine.jpValue(k,bet(),S.extra))}</span></div>`}).join('');
 }
 function renderBar(win){
   $('credit').textContent=fmt(S.credit);
   $('bet').textContent=$('bet2').textContent=fmt(bet());
   $('win').textContent=fmt(win??owed);
+  $('winBox').classList.toggle('has',lastWin.length>0);
   const st=S.stats;
   $('stats').textContent=st.spins?`${st.spins} spins \u00b7 returned ${(st.won/st.bet*100).toFixed(1)}% of ${fmt(st.bet)} bet this session`:'';
   const busy=phase!=='idle';
@@ -647,8 +675,11 @@ async function spin(){
   phase='spinning';rush=false;stage='reels';renderJps();renderBar(0);logo();save();
   const g=Engine.spinGrid(Math.random);
   await animateReels(g);grid=g;reelStops=[];setStage(null);
-  const res=Engine.evaluate(g,b);
+  const res=Engine.evaluate(g,b),lb=b/40;
   let win=res.total;
+  lastWin=[...res.wins.map(w=>({line:w.line,n:w.n,what:`Line ${w.line+1}: ${w.n} &times; ${Engine.NAMES[w.sym]}${w.cells.some(([c,r])=>g[c][r].s==='W')?' (wild helped)':''}`,calc:`${Engine.PAY[w.sym][w.n]} &times; line bet ${fmt(lb)}`,amt:w.pay})),
+    ...(res.scatter?[{what:`${res.scatter.n} &times; Dollar scatter, anywhere`,calc:`${Engine.SCAT[Math.min(res.scatter.n,5)]} &times; total bet ${fmt(b)}`,amt:res.scatter.pay}]:[])];
+  lastBet=b;
   if(Engine.bellCount(g)>=Engine.TRIGGER){
     setStage('feature');
     if(win){owed+=win;S.stats.won+=win;SFX.win(false);renderBar();disp(`<div class="big">${fmt(win)}</div><div class="sub">Line win &mdash; Bell Rush next</div>`);showWins(res);await sleep(1600);clearLines();win=0}
@@ -662,6 +693,7 @@ async function spin(){
     const ms=Math.min(2200,250+win/b*60);setStage('count');
     await Promise.all([countUp($('cnt'),owed,ms),countUp($('win'),owed,ms)]);
   }
+  if(!win&&!owed&&Engine.bellCount(g)===Engine.TRIGGER-1)disp(`<div class="lbl">${Engine.TRIGGER-1} bells</div><div class="sub">Just 1 more bell would have started Bell Rush</div>`);
   phase='idle';stage=null;rush=false;save();renderBar();
   if(auto)setTimeout(()=>{if(auto&&phase==='idle')spin()},win>=b*20?2600:win?1300:350);
 }
@@ -673,7 +705,7 @@ async function feature(g,b){
   SFX.fanfare();disp('<div class="lbl">Bell Rush!</div><div class="sub">3 respins &mdash; every new bell resets them</div>','bigwin');
   await sleep(1900);
   reelsEl.classList.add('feat');
-  drawGrid(cells);markHeld(cells);
+  drawGrid(cells);markHeld(cells);renderJps(Engine.jpCount(cells));
   let spins=3;
   const show=()=>disp(`<div class="lbl">${spins} ${spins===1?'respin':'respins'} remaining</div><div class="big">${Engine.bellCount(cells)}</div><div class="sub">bells collected &middot; held bells stay locked</div>`);
   show();await sleep(700);
@@ -690,7 +722,7 @@ async function feature(g,b){
       for(const [,r] of inCol){
         const x=cells[c][r];
         strips[c].children[r].outerHTML=cellHTML(x);
-        if(x.s==='B'){const e=cellEl(c,r);e.classList.add('held','new');lockCell(e);SFX.bell(0,x.jp?1568:1046+r*130)}
+        if(x.s==='B'){const e=cellEl(c,r);e.classList.add('held','new');lockCell(e);SFX.bell(0,x.jp?1568:1046+r*130);if(x.jp)renderJps(Engine.jpCount(cells))}
       }
       SFX.stop();
     }
@@ -703,12 +735,17 @@ async function feature(g,b){
   disp(`<div class="lbl">Collecting</div><div class="big" id="cnt">0.00</div>`);
   for(const it of ft.items){
     if(it.c!=null)cellEl(it.c,it.r).classList.add('hit');
-    if(it.jp){$('jp'+it.jp)?.classList.add('flash');SFX.jackpot()}else SFX.coin();
+    if(it.jp){$('jp'+it.jp)?.classList.add('flash');SFX.jackpot()}else if(it.jpBell)SFX.click();else SFX.coin();
     sum+=it.amt;const el=$('cnt');if(el)el.textContent=fmt(sum);
     $('win').textContent=fmt(before+sum);
     await sleep(it.jp?1000:170);
   }
-  const won=ft.items.filter(i=>i.jp).map(i=>i.jp);
+  const won=ft.won;
+  // breakdown: value bells grouped by value, then jackpots, then coloured bells that fell short
+  const byV={};ft.items.filter(i=>i.c!=null&&!i.jpBell).forEach(i=>{byV[i.amt]=(byV[i.amt]||0)+1});
+  Object.keys(byV).map(Number).sort((a,b)=>b-a).forEach(v=>lastWin.push({what:`${byV[v]} &times; bell ${fmt(v)}`,calc:`${v/b} &times; bet each`,amt:v*byV[v]}));
+  ft.items.filter(i=>i.jp).forEach(i=>lastWin.push({what:`${cap(i.jp)} jackpot`,calc:ft.full&&i.jp==='GRAND'&&ft.count.GRAND<Engine.NEED.GRAND?'all 20 spots filled':`${Math.max(ft.count[i.jp],Engine.NEED[i.jp])>Engine.NEED[i.jp]?ft.count[i.jp]:Engine.NEED[i.jp]} of ${Engine.NEED[i.jp]} ${cap(i.jp)} bells`,amt:i.amt}));
+  Object.keys(Engine.NEED).filter(k=>ft.count[k]&&!won.includes(k)).forEach(k=>lastWin.push({what:`${ft.count[k]} of ${Engine.NEED[k]} ${cap(k)} bells`,calc:'not enough for the jackpot',amt:0}));
   if(won.includes('MAJOR'))S.extra.MAJOR=0;
   if(won.includes('GRAND'))S.extra.GRAND=0;
   renderJps();SFX.win(true);
@@ -738,7 +775,7 @@ async function guess(red){
   const suits=[['\u2665',1],['\u2666',1],['\u2660',0],['\u2663',0]],s=suits[Math.random()*4|0],card={s:s[0],red:!!s[1]};
   ghist=[card,...ghist].slice(0,6);
   const before=owed;SFX.card();
-  if(card.red===red){owed*=2;gstep++;S.stats.won+=before;SFX.win(false)}else{S.stats.won-=before;owed=0;SFX.lose()}
+  if(card.red===red){owed*=2;gstep++;S.stats.won+=before;SFX.win(false);lastWin.push({what:'Gamble: right colour',calc:'win &times; 2',amt:before})}else{S.stats.won-=before;owed=0;SFX.lose();lastWin.push({what:'Gamble: wrong colour',calc:'win lost',amt:-before})}
   renderGamble(card);renderBar();save();
   $('gRed').disabled=$('gBlk').disabled=true;
   await sleep(900);
@@ -748,14 +785,35 @@ async function guess(red){
 }
 function endGamble(){phase='idle';SFX.coin();collect();logo();renderBar()}
 
+// ---------- payline diagrams ----------
+// small 5x4 grid: the line's positions filled, the first n (the paying ones) brighter
+function lineSvg(l,n=5){
+  const ln=Engine.LINES[l],col=COLORS[l%6];let cells='';
+  for(let c=0;c<5;c++)for(let r=0;r<4;r++){const on=ln[c]===r;cells+=`<rect x="${c*12+1}" y="${r*12+1}" width="10" height="10" rx="2" fill="${on?(c<n?col:col+'66'):'#ffffff14'}"/>`}
+  return `<svg class="ls" viewBox="0 0 60 48" aria-hidden="true">${cells}<polyline points="${ln.map((r,c)=>`${c*12+6},${r*12+6}`).join(' ')}" fill="none" stroke="#fff" stroke-width="1.2" opacity=".7"/></svg>`;
+}
+
+// ---------- win details ----------
+let lastWin=[],lastBet=0;
+function openWd(){
+  if(!lastWin.length)return;
+  const tot=lastWin.reduce((a,x)=>a+x.amt,0);
+  $('wdList').innerHTML=lastWin.map(x=>`<tr><td>${x.line!=null?lineSvg(x.line,x.n):''}${x.what}</td><td>${x.calc}</td><td>${x.amt<0?'&minus;'+fmt(-x.amt):fmt(x.amt)}</td></tr>`).join('')+`<tr class="tot"><td>Total</td><td></td><td>${fmt(tot)}</td></tr>`;
+  $('wdBet').textContent=`Total bet ${fmt(lastBet)} · line bet ${fmt(lastBet/40)} (total bet ÷ 40 lines)`;
+  $('wd').classList.add('show');$('wdClose').focus();
+}
+$('winBox').onclick=openWd;$('wdClose').onclick=()=>$('wd').classList.remove('show');
+$('wd').onclick=e=>{if(e.target.id==='wd')$('wd').classList.remove('show')};
+
 // ---------- paytable ----------
 const RTP='97%, plus about 0.6% fed into the Major and Grand meters';
 function openPt(){
   const b=bet(),lb=b/40;
-  $('pt').innerHTML=['S','G','M','C','L','O','P'].map(k=>`<div>${ART[k]}<span>${[5,4,3].map(n=>`${n}&times; ${fmt(lb*Engine.PAY[k][n])}`).join('<br>')}</span></div>`).join('')
+  $('pt').innerHTML=['S','G','M','C','L','O','P'].map(k=>`<div>${ART[k]}<span>${[5,4,3].map(n=>`${n}&times; = ${Engine.PAY[k][n]} &times; ${fmt(lb)} = <b>${fmt(lb*Engine.PAY[k][n])}</b>`).join('<br>')}</span></div>`).join('')
    +`<div>${ART.D}<span>${[5,4,3].map(n=>`${n}${n===5?'+':''}&times; ${fmt(b*Engine.SCAT[n])}`).join('<br>')}<br>anywhere</span></div>`
    +`<div>${ART.W}<span>Reels 2&ndash;4 only. Substitutes for fruits and 7s.</span></div>`
    +`<div>${bellSvg()}<span>${fmt(b)} to ${fmt(b*25)}, or a jackpot</span></div>`;
+  $('plines').innerHTML=Engine.LINES.map((_,l)=>`<figure>${lineSvg(l)}<figcaption>Line ${l+1}</figcaption></figure>`).join('');
   $('rtp').textContent=`Estimated return to player: about ${RTP} of total bet over the long run, from a 2,000,000-spin simulation of this game's maths (an estimate, not a guarantee; short sessions vary widely).`;
   $('ov').classList.add('show');$('close').focus();
 }
@@ -800,7 +858,7 @@ function release(){
   if(holding){holding=false;auto=false;renderBar()}
 }
 const sb=$('spin');
-sb.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();sb.setPointerCapture?.(e.pointerId);press()});
+sb.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();try{sb.setPointerCapture(e.pointerId)}catch{}press()});
 sb.addEventListener('pointerup',release);sb.addEventListener('pointercancel',release);sb.addEventListener('lostpointercapture',release);
 sb.addEventListener('contextmenu',e=>e.preventDefault());
 sb.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')release()});
@@ -818,7 +876,7 @@ $('ov').onclick=e=>{if(e.target.id==='ov')$('ov').classList.remove('show')};
 $('snd').onclick=()=>{S.mute=!S.mute;renderBar();save();SFX.click()};
 $('refill').onclick=()=>{if(phase!=='idle'&&phase!=='gamble')return;SFX.click();auto=false;phase='idle';owed=0;S.credit=5000;S.stats={spins:0,bet:0,won:0};clearLines();logo();renderBar();save()};
 addEventListener('keydown',e=>{
-  if($('ov').classList.contains('show')||$('th').classList.contains('show')){if(e.key==='Escape'){$('ov').classList.remove('show');$('th').classList.remove('show')}return}
+  if($('ov').classList.contains('show')||$('th').classList.contains('show')||$('wd').classList.contains('show')){if(e.key==='Escape')['ov','th','wd'].forEach(i=>$(i).classList.remove('show'));return}
   if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
   if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)press()}
   else if(e.key==='ArrowUp')$('betUp').click();else if(e.key==='ArrowDown')$('betDn').click();
