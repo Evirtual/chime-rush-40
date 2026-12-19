@@ -400,6 +400,10 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 .narrow .start{width:90px;height:90px;font-size:17px;margin:0}
 .narrow .start small{font-size:9.5px}
 .narrow #auto,.narrow #turbo,.narrow #gam,.narrow #more{min-height:var(--kh,62px);font-size:12.5px}
+.narrow .start{width:96px;height:96px;font-size:15px;letter-spacing:.3px;padding:0 6px}
+.narrow .start small{font-size:9px;max-width:76%;margin-top:2px}
+.start{overflow:hidden;white-space:nowrap}
+.start small{white-space:normal}
 </style>
 </head>
 <body>
@@ -616,7 +620,7 @@ function fit(){
     }else{
       // phone: reels grow with spare height up to a natural cell shape; what is left goes to the message panel
       machine.style.setProperty('--dh','44px');machine.style.setProperty('--kh','64px');machine.classList.remove('tall');
-      const cap=Math.min(max,$('reels').clientWidth/5*1.42);
+      const cap=Math.min(max,$('reels').clientWidth/5*1.12);
       for(let i=0;i<3;i++){machine.style.setProperty('--ch',ch.toFixed(1)+'px');const spare=H2/(W2/machine.offsetWidth)-machine.offsetHeight;if(Math.abs(spare)<4)break;ch=Math.max(64,Math.min(cap,ch+spare/4))}
       machine.style.setProperty('--ch',ch.toFixed(1)+'px');
       let left=H2/(W2/machine.offsetWidth)-machine.offsetHeight;
