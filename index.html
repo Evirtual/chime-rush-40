@@ -427,10 +427,10 @@ const VIS={
   candy:{name:'Candy',v:{neon:'#ff5ecf',side:'#4ff0ff',top1:'#8a1e7a',top2:'#401040',top3:'#1e0620',cab1:'#4a1450',cab2:'#26082a',cab3:'#16041a',disp1:'#7a1e7a',disp2:'#220626',reel1:'#8a2a86',reel2:'#3a0c3c',dot1:'#b02a8a',dot2:'#1e8aa0',sky:'#16041a',wall:'#2a0a2e',floor:'#4a1050',floor2:'#200628'}},
 };
 const SND={
-  arcade:{name:'Arcade',d:'Bright synth, punchy reels',map:{},vol:1,pitch:1,decay:1,noise:1},
-  classic:{name:'Classic cabinet',d:'Warm bells, soft mechanics',map:{square:'triangle',sawtooth:'triangle'},vol:.95,pitch:.85,decay:1.5,noise:.55},
-  retro:{name:'Retro 8-bit',d:'Chiptune beeps',map:{sine:'square',triangle:'square',sawtooth:'square'},vol:.6,pitch:1.1,decay:.75,noise:0},
-  soft:{name:'Soft',d:'Quiet and mellow',map:{square:'sine',sawtooth:'sine',triangle:'sine'},vol:.5,pitch:1,decay:1.2,noise:.3},
+  arcade:{name:'Casino',d:'Warm chimes with a little echo',map:{},vol:1,pitch:1,decay:1,verb:.28,cut:7500,noise:1},
+  classic:{name:'Classic chimes',d:'Bigger hall, bell-heavy',map:{sawtooth:'triangle'},vol:1,pitch:.9,decay:1.4,verb:.45,cut:6000,noise:.6},
+  retro:{name:'Retro 8-bit',d:'Chiptune beeps',map:{sine:'square',triangle:'square',sawtooth:'square'},vol:.45,pitch:1,decay:.7,verb:.05,cut:9000,noise:0,chip:true},
+  soft:{name:'Soft & quiet',d:'Mellow, low volume',map:{sawtooth:'sine',triangle:'sine',square:'sine'},vol:.55,pitch:1,decay:1.2,verb:.35,cut:4000,noise:.4},
 };
 let P={vis:'ruby',snd:'arcade',vol:80};
 try{P={...P,...JSON.parse(localStorage.getItem('chimeRush40prefs')||'{}')}}catch{}
@@ -439,54 +439,103 @@ const savePrefs=()=>{try{localStorage.setItem('chimeRush40prefs',JSON.stringify(
 function applyVis(){const v=VIS[P.vis].v,st=document.documentElement.style;for(const k in v)st.setProperty('--'+k,v[k]);document.querySelector('meta[name=theme-color]')?.setAttribute('content',v.sky)}
 applyVis();
 
-// ---------- sound: synthesised live, audio unlocked on first touch so nothing lags ----------
-let ac=null,master=null,noiseBuf=null;
+// ---------- sound: synthesised live through a warm filter and a small reverb; audio unlocks on first touch so nothing lags ----------
+let ac=null,bus=null,lp=null,wet=null,noiseBuf=null;
+function impulse(sec,decay){
+  const r=ac.sampleRate,n=Math.floor(r*sec),b=ac.createBuffer(2,n,r);
+  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay)}
+  return b;
+}
+function applySnd(){
+  if(!ac)return;const T=SND[P.snd];
+  lp.frequency.setTargetAtTime(T.cut,ac.currentTime,.02);
+  wet.gain.setTargetAtTime(T.verb,ac.currentTime,.02);
+  bus.gain.setTargetAtTime(1.3*T.vol*P.vol/80,ac.currentTime,.02);
+}
 function unlock(){
   try{
     if(!ac){
       ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
-      const comp=ac.createDynamicsCompressor();comp.threshold.value=-12;comp.knee.value=8;comp.ratio.value=4;comp.attack.value=.002;comp.release.value=.15;
-      master=ac.createGain();master.gain.value=1;master.connect(comp).connect(ac.destination);
+      const comp=ac.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=12;comp.ratio.value=3;comp.attack.value=.003;comp.release.value=.2;
+      bus=ac.createGain();lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=.4;
+      const dry=ac.createGain(),conv=ac.createConvolver();wet=ac.createGain();conv.buffer=impulse(1.8,2.6);
+      bus.connect(lp);lp.connect(dry).connect(comp);lp.connect(conv).connect(wet).connect(comp);comp.connect(ac.destination);
       noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const ch=noiseBuf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;
-      // a silent blip wakes the output on iOS
-      const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0);
+      applySnd();
+      const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0); // wakes iOS output
     }
     if(ac.state!=='running')ac.resume();
   }catch{}
 }
 addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
 const live=()=>ac&&ac.state==='running'&&!S.mute;
-function osc(f,{type='sine',t=0,d=.2,v=.2,a=.004,f2=0}={}){
-  if(!live())return;
-  const T=SND[P.snd];type=T.map[type]||type;f*=T.pitch;if(f2)f2*=T.pitch;d*=T.decay;v*=T.vol*P.vol/80;if(v<=0)return;
+function env(g,t0,v,a,d){g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+a);g.gain.exponentialRampToValueAtTime(.0001,t0+d)}
+// plain voice
+function tone(f,{type='sine',t=0,d=.3,v=.2,a=.008,f2=0,det=0}={}){
+  if(!live())return;const T=SND[P.snd];
+  type=T.map[type]||type;f*=T.pitch;if(f2)f2*=T.pitch;d*=T.decay;
   const t0=ac.currentTime+t,o=ac.createOscillator(),g=ac.createGain();
-  o.type=type;o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);
-  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+a);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
-  o.connect(g).connect(master);o.start(t0);o.stop(t0+d+.03);
+  o.type=type;o.detune.value=det;o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d*.8);
+  env(g,t0,v,a,d);o.connect(g).connect(bus);o.start(t0);o.stop(t0+d+.05);
 }
-function noise({t=0,d=.1,v=.3,freq=2000,q=1,type='bandpass',f2=0}={}){
-  if(!live())return;
-  const T=SND[P.snd];
-  if(!T.noise){osc(Math.min(freq/4,900),{type:'square',t,d:Math.min(d,.06),v:v*.25});return}
-  v*=T.noise*T.vol*P.vol/80;if(v<=0)return;
+// FM bell: a sine carrier bent by a decaying modulator gives a glassy chime
+function chime(f,{t=0,d=1.5,v=.15,ratio=3.5,idx=2}={}){
+  if(!live())return;const T=SND[P.snd];
+  if(T.chip){tone(f,{type:'square',t,d:.22,v:v*.6,a:.002});tone(f*2,{type:'square',t:t+.06,d:.16,v:v*.35,a:.002});return}
+  f*=T.pitch;d*=T.decay;
+  const t0=ac.currentTime+t,c=ac.createOscillator(),m=ac.createOscillator(),mg=ac.createGain(),g=ac.createGain();
+  c.frequency.value=f;m.frequency.value=f*ratio;
+  mg.gain.setValueAtTime(f*idx,t0);mg.gain.exponentialRampToValueAtTime(f*.05,t0+d*.6);
+  m.connect(mg).connect(c.frequency);env(g,t0,v,.003,d);c.connect(g).connect(bus);
+  c.start(t0);m.start(t0);c.stop(t0+d+.05);m.stop(t0+d+.05);
+}
+// soft brass: sawtooth through an opening filter
+function brass(f,{t=0,d=.5,v=.08}={}){
+  if(!live())return;const T=SND[P.snd];
+  const type=T.map.sawtooth||'sawtooth';f*=T.pitch;d*=T.decay;
+  const t0=ac.currentTime+t,fl=ac.createBiquadFilter(),g=ac.createGain();fl.type='lowpass';fl.Q.value=2;
+  fl.frequency.setValueAtTime(300,t0);fl.frequency.linearRampToValueAtTime(2600,t0+.07);fl.frequency.exponentialRampToValueAtTime(900,t0+d);
+  env(g,t0,v,.03,d);fl.connect(g).connect(bus);
+  for(const det of [-7,7]){const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.detune.value=det;o.connect(fl);o.start(t0);o.stop(t0+d+.05)}
+}
+function noise({t=0,d=.1,v=.2,freq=2000,q=1,type='bandpass',f2=0}={}){
+  if(!live())return;const T=SND[P.snd];if(!T.noise)return;v*=T.noise;
   const t0=ac.currentTime+t,s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();
   s.buffer=noiseBuf;fl.type=type;fl.frequency.setValueAtTime(freq,t0);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t0+d);fl.Q.value=q;
-  g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
-  s.connect(fl).connect(g).connect(master);s.start(t0,Math.random()*.5);s.stop(t0+d+.03);
+  env(g,t0,v,.005,d);s.connect(fl).connect(g).connect(bus);s.start(t0,Math.random()*.5);s.stop(t0+d+.05);
 }
+// low whirr while the reels turn; returns a stop function
+function hum(){
+  if(!live())return ()=>{};const T=SND[P.snd];
+  if(!T.noise)return ()=>{};
+  const t0=ac.currentTime,s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();
+  s.buffer=noiseBuf;s.loop=true;fl.type='lowpass';fl.frequency.value=380;fl.Q.value=.7;
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.12*T.noise,t0+.15);
+  s.connect(fl).connect(g).connect(bus);s.start(t0);
+  return ()=>{try{const t=ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.18);s.stop(t+.2)}catch{}};
+}
+const C=[261.63,293.66,329.63,392,440,523.25,587.33,659.25,783.99,880,1046.5,1174.7,1318.5,1568,1760,2093];
 const SFX={
-  click(){osc(1400,{type:'triangle',d:.05,v:.25});noise({d:.02,v:.2,freq:4000})},
-  start(){noise({d:.3,v:.35,freq:500,f2:2500,q:.8});osc(180,{type:'sawtooth',d:.22,v:.1,f2:520})},
-  tick(){noise({d:.03,v:.22,freq:3200,q:3});osc(900,{type:'square',d:.015,v:.04})},
-  stop(){osc(150,{d:.16,v:.7,f2:55});noise({d:.05,v:.4,freq:1500,q:.9});osc(420,{type:'triangle',d:.06,v:.12})},
-  bell(t=0,f=1046){[[1,.32,1.5],[2.76,.14,1],[5.4,.07,.6],[8.93,.04,.35]].forEach(([m,v,d])=>osc(f*m,{t,d,v,a:.002}))},
-  win(big){const n=big?[523,659,784,1047,1319,1568,2093]:[659,784,1047,1319];n.forEach((f,i)=>{osc(f,{type:'square',t:i*.075,d:.16,v:.09});osc(f*2,{type:'triangle',t:i*.075,d:.3,v:.12})})},
-  coin(){osc(1976,{type:'square',d:.05,v:.07});osc(2637,{type:'square',t:.04,d:.14,v:.07})},
-  fanfare(){[392,523,659,784,1047].forEach((f,i)=>{osc(f,{type:'sawtooth',t:i*.12,d:.32,v:.09});osc(f/2,{type:'triangle',t:i*.12,d:.38,v:.2})});[0,.18,.36].forEach((t,i)=>SFX.bell(.65+t,1046+i*262))},
-  lose(){[392,330,262,196].forEach((f,i)=>osc(f,{type:'sawtooth',t:i*.13,d:.22,v:.1}))},
-  jackpot(){for(let i=0;i<10;i++)SFX.bell(i*.1,[1046,1318,1568][i%3]);SFX.win(true)},
-  respin(){osc(330,{type:'triangle',d:.14,v:.3,f2:520})},
-  card(){noise({d:.08,v:.35,freq:2500,q:.6,f2:6000})},
+  click(){tone(1760,{d:.06,v:.1,a:.002});tone(880,{type:'triangle',d:.05,v:.06,a:.002})},
+  start(){noise({d:.35,v:.14,freq:300,f2:1400,type:'lowpass',q:.7});tone(220,{type:'triangle',d:.28,v:.07,f2:440})},
+  tick(){tone(2200,{type:'triangle',d:.03,v:.035,a:.001})},
+  stop(){tone(130,{d:.2,v:.45,f2:62,a:.002});tone(640,{type:'triangle',d:.06,v:.06,a:.001})},
+  bell(t=0,f=1046.5){chime(f,{t,v:.14})},
+  coin(){chime(2093,{d:.35,v:.05,ratio:2.4,idx:.9})},
+  win(big){
+    const n=big?[5,7,8,10,12,13,15]:[5,7,8,10];
+    n.forEach((k,i)=>chime(C[k],{t:i*.09,d:1.1,v:.1,ratio:2,idx:1.2}));
+    const at=n.length*.09;[0,2,3].forEach(k=>tone(C[k]*2,{type:'triangle',t:at,d:big?1.8:1.1,v:.045,a:.06,det:k*3}));
+  },
+  fanfare(){
+    [[392,493.9,587.3],[440,554.4,659.3],[523.25,659.25,783.99]].forEach((ch,i)=>ch.forEach(f=>brass(f,{t:i*.2,d:i===2?.9:.3,v:.05})));
+    [0,.12,.24,.36].forEach((t,i)=>chime(C[10+i],{t:.7+t,v:.1}));
+  },
+  lose(){[392,329.6,261.6].forEach((f,i)=>tone(f,{t:i*.16,d:.3,v:.12,a:.01}))},
+  jackpot(){for(let i=0;i<10;i++)chime(C[8+(i%6)],{t:i*.09,v:.1,d:1.2});SFX.win(true)},
+  respin(){tone(440,{type:'triangle',d:.16,v:.08,f2:660})},
+  card(){noise({d:.09,v:.18,freq:2500,q:.6,f2:6000})},
+  hum,
 };
 
 // ---------- render ----------
@@ -529,7 +578,7 @@ function countUp(el,to,ms){
     if(reduce||ms<=0){el.textContent=fmt(to);return res()}
     const st=performance.now();let last=0;
     const f=now=>{const p=rush?1:Math.min(1,(now-st)/ms);el.textContent=fmt(to*p);
-      if(now-last>85){SFX.coin();last=now}
+      if(now-last>120){SFX.coin();last=now}
       p<1?requestAnimationFrame(f):res()};
     requestAnimationFrame(f);
   });
@@ -559,7 +608,7 @@ function showWins(res){
 function animateReels(g){
   const base=turbo||reduce?[5,6,7,8,9]:[14,18,22,26,30];
   SFX.start();
-  let ticking=setInterval(()=>SFX.tick(),turbo?55:75);
+  let ticking=setInterval(()=>SFX.tick(),turbo?70:95);const stopHum=SFX.hum();
   let stopped=0;reelStops=[];
   return Promise.all(strips.map((s,c)=>new Promise(res=>{
     const N=base[c],filler=Array.from({length:N},()=>Engine.randomCell(c,Math.random));
@@ -572,7 +621,7 @@ function animateReels(g){
     const finish=()=>{if(done)return;done=true;
       s.classList.remove('blur');s.style.transition='none';s.style.transform='none';s.innerHTML=g[c].map(cellHTML).join('');
       SFX.stop();if(g[c].some(x=>x.s==='B'))SFX.bell(0,1046+c*90);
-      if(++stopped===5)clearInterval(ticking);
+      if(++stopped===5){clearInterval(ticking);stopHum()}
       res();};
     const tid=setTimeout(finish,dur);
     // quick stop: slam this reel to its result in 110 ms
@@ -724,10 +773,10 @@ $('th').onclick=e=>{
   if(e.target.id==='th'){$('th').classList.remove('show');return}
   const b=e.target.closest('.opt');if(!b)return;
   if(b.dataset.vis){P.vis=b.dataset.vis;applyVis();SFX.click()}
-  if(b.dataset.snd){P.snd=b.dataset.snd;sample()}
+  if(b.dataset.snd){P.snd=b.dataset.snd;applySnd();sample()}
   savePrefs();renderThemes();
 };
-$('vol').oninput=e=>{P.vol=+e.target.value;$('volOut').textContent=P.vol+'%';savePrefs()};
+$('vol').oninput=e=>{P.vol=+e.target.value;applySnd();$('volOut').textContent=P.vol+'%';savePrefs()};
 $('vol').onchange=()=>SFX.win(false);
 $('thTest').onclick=sample;
 $('fs').onclick=async()=>{SFX.click();try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{$('fs').textContent='Not here'}};
