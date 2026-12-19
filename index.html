@@ -404,6 +404,35 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 .narrow .start small{font-size:9px;max-width:76%;margin-top:2px}
 .start{overflow:hidden;white-space:nowrap}
 .start small{white-space:normal}
+/* ===== phone control geometry: true circles, START centred in its row ===== */
+.betgrp .key.round,.narrow .betgrp .key.round{padding:0;flex:none;box-sizing:border-box;aspect-ratio:1/1;width:40px;height:40px;min-width:0;min-height:0;line-height:1}
+.narrow .deck{row-gap:14px}
+.narrow #auto,.narrow #turbo,.narrow #gam,.narrow #more{min-height:0;height:72px;align-self:center}
+.narrow .start{align-self:center;width:88px;height:88px;margin:0;
+  box-shadow:inset 0 2px 0 #fff9,inset 0 -5px 8px #7a3a0099,0 0 0 3px #00000080,0 0 0 4px #ffc83a77,0 6px 14px #000a}
+.narrow .start.collect{box-shadow:inset 0 2px 0 #fff9,inset 0 -5px 8px #064a1d99,0 0 0 3px #00000080,0 0 0 4px #3ee07a88,0 6px 14px #000a}
+.narrow .start.busy{box-shadow:inset 0 2px 0 #fff6,0 0 0 3px #00000080,0 0 0 4px #ff5a6a88,0 6px 14px #000a}
+.narrow .start:active:not(:disabled){transform:scale(.95);box-shadow:inset 0 2px 0 #fff9,0 0 0 3px #00000080,0 0 0 4px #ffc83a77}
+/* ===== win celebration ===== */
+#cel{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:radial-gradient(60% 50% at 50% 45%,#2a0a1ccc,#000000e6);cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#cel.show{display:grid;animation:celIn .3s ease-out}
+#cel canvas{position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none}
+#cel .rays{position:absolute;left:50%;top:45%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;pointer-events:none;opacity:.35;
+  background:repeating-conic-gradient(from 0deg,var(--rc,#ffc83a) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 10%,transparent 70%);mask:radial-gradient(closest-side,#000 10%,transparent 70%);animation:spinRays 14s linear infinite}
+#cel .box{position:relative;z-index:1;text-align:center;padding:28px 22px;transform:translateY(-4vh);background:radial-gradient(closest-side,#000000c0,#00000080 60%,transparent);border-radius:50%}
+#cel .tier{font:400 clamp(44px,11vw,104px)/1 Bungee,sans-serif;background:linear-gradient(#fffbe0,#ffd24a 45%,#ff8a1a 80%,#c2410c);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 4px 0 #5a0d00) drop-shadow(0 0 24px #ff8a1aaa);animation:tierPop .6s cubic-bezier(.2,1.7,.4,1) both}
+#cel .tier.jp{font-size:clamp(34px,8.5vw,80px)}
+#cel .sub{font:800 clamp(14px,3.4vw,22px) Rubik,sans-serif;letter-spacing:3px;text-transform:uppercase;color:#ffe9b0;margin-top:6px;animation:fadeUp .5s .25s both}
+#cel .amt{font:900 clamp(40px,10vw,92px)/1.1 Rubik,sans-serif;color:#fff;font-variant-numeric:tabular-nums;margin-top:14px;text-shadow:0 0 18px #ffc83a,0 4px 0 #0008;animation:fadeUp .5s .35s both}
+#cel .hint{font:600 13px Rubik,sans-serif;color:#ffffffa0;margin-top:22px;animation:fadeUp .5s 1s both}
+@keyframes celIn{from{opacity:0}}
+@keyframes spinRays{to{transform:rotate(360deg)}}
+@keyframes tierPop{0%{transform:scale(.2) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes fadeUp{from{transform:translateY(14px);opacity:0}}
+#cel.pulse .amt{animation:amtPulse .5s ease-out}
+@keyframes amtPulse{40%{transform:scale(1.15)}}
+@media (prefers-reduced-motion:reduce){#cel .rays{animation:none}#cel .tier,#cel .amt,#cel .sub{animation:none}}
 </style>
 </head>
 <body>
@@ -922,6 +951,52 @@ function quickStop(){reelStops.forEach((f,c)=>f&&f(c*45))}
 const setStage=x=>{stage=x;renderBar()};
 // ---------- game flow ----------
 function collect(){if(owed>0){S.credit+=owed;owed=0;save()}}
+// ---------- win celebration: full-screen overlay for big wins and jackpots ----------
+const cel=document.createElement('div');cel.id='cel';cel.setAttribute('role','dialog');cel.setAttribute('aria-live','assertive');
+cel.innerHTML='<div class="rays"></div><canvas></canvas><div class="box"><div class="tier"></div><div class="sub"></div><div class="amt">0.00</div><div class="hint">Tap to continue</div></div>';
+document.body.append(cel);
+const TIERS=[[50,'Epic win','#ff5ad1'],[25,'Mega win','#5ad1ff'],[10,'Big win','#ffc83a']];
+let lastFeatureJp=[];
+function celebrate(amount,b,jp=[]){
+  return new Promise(done=>{
+    const ratio=amount/b,tier=TIERS.find(x=>ratio>=x[0]);
+    const isJp=jp.length>0,name=isJp?jp.slice().sort((a,c)=>Engine.JP[c]-Engine.JP[a])[0]:null;
+    const col=isJp?{GRAND:'#ff3b4a',MAJOR:'#22c24a',MINOR:'#3d73ff',MINI:'#b14cf0'}[name]:tier[2];
+    cel.style.setProperty('--rc',col);
+    const tEl=cel.querySelector('.tier'),sEl=cel.querySelector('.sub'),aEl=cel.querySelector('.amt');
+    tEl.className='tier'+(isJp?' jp':'');tEl.textContent=isJp?cap(name)+' jackpot':tier[1];
+    sEl.textContent=isJp?(jp.length>1?'+ '+jp.filter(k=>k!==name).map(cap).join(' + ')+' jackpot':'Bell Rush'):(Math.floor(ratio)+'x your bet');
+    aEl.textContent=fmt(0);
+    cel.classList.add('show');isJp?SFX.jackpot():SFX.win(true);
+    // falling coins on a canvas
+    const cv=cel.querySelector('canvas'),ctx=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);
+    const W=cv.width=innerWidth*dpr,H=cv.height=innerHeight*dpr;
+    const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const area=Math.min(1,innerWidth*innerHeight/(1100*800)),N=calm?14:Math.round((isJp?120:tier[0]>=50?100:tier[0]>=25?75:50)*(.35+.65*area)),cs=Math.min(1,Math.max(.55,innerWidth/900));
+    const coins=Array.from({length:N},()=>({x:Math.random()*W,y:-Math.random()*H*1.2,vx:(Math.random()-.5)*2*dpr,vy:(2+Math.random()*4)*dpr,r:(8+Math.random()*8)*cs*dpr,a:Math.random()*6.28,va:.05+Math.random()*.15}));
+    let raf=0,alive=true;
+    const draw=()=>{if(!alive)return;ctx.clearRect(0,0,W,H);
+      for(const c of coins){c.vy+=.12*dpr;c.x+=c.vx;c.y+=c.vy;c.a+=c.va;if(c.y-c.r>H){c.y=-c.r*2;c.vy=(2+Math.random()*3)*dpr;c.x=Math.random()*W}
+        const sx=Math.abs(Math.cos(c.a))*.9+.1;ctx.save();ctx.translate(c.x,c.y);ctx.scale(sx,1);
+        const g=ctx.createRadialGradient(-c.r*.3,-c.r*.3,c.r*.1,0,0,c.r);g.addColorStop(0,'#fff6b8');g.addColorStop(.5,'#ffc21a');g.addColorStop(1,'#a85a00');
+        ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,c.r,0,6.283);ctx.fill();ctx.strokeStyle='#7a3f00';ctx.lineWidth=1.5*dpr;ctx.stroke();
+        ctx.beginPath();ctx.arc(0,0,c.r*.62,0,6.283);ctx.strokeStyle='#ffe58a';ctx.lineWidth=1.2*dpr;ctx.stroke();ctx.restore()}
+      raf=requestAnimationFrame(draw)};
+    draw();
+    // count up, then hold; a tap finishes the count, the next tap closes
+    const ms=isJp?4200:Math.min(5000,1800+ratio*45),t0=performance.now();let counting=true,lastCoin=0,closeT=0;
+    const step=now=>{if(!counting)return;const p=Math.min(1,(now-t0)/ms),v=amount*(1-Math.pow(1-p,3));aEl.textContent=fmt(v);
+      if(now-lastCoin>240){SFX.coin();lastCoin=now}
+      if(p<1)requestAnimationFrame(step);else finish()};
+    const finish=()=>{if(!counting)return;counting=false;aEl.textContent=fmt(amount);cel.classList.remove('pulse');void cel.offsetWidth;cel.classList.add('pulse');closeT=setTimeout(close,auto?1600:3500)};
+    const close=()=>{clearTimeout(closeT);alive=false;cancelAnimationFrame(raf);cel.classList.remove('show','pulse');cel.onpointerdown=null;removeEventListener('keydown',key,true);done()};
+    const tap=()=>{counting?finish():close()};
+    const key=e=>{if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopPropagation();tap()}};
+    cel.onpointerdown=e=>{e.preventDefault();tap()};addEventListener('keydown',key,true);
+    requestAnimationFrame(step);
+  });
+}
+
 async function spin(){
   if(phase==='gamble'){endGamble();return}
   if(phase!=='idle')return;
@@ -944,10 +1019,11 @@ async function spin(){
     if(win){owed+=win;S.stats.won+=win;SFX.win(false);renderBar();disp(`<div class="big">${fmt(win)}</div><div class="sub">Line win &mdash; Bell Rush next</div>`);showWins(res);await sleep(1600);clearLines();win=0}
     win+=await feature(g,b);
     if(win>0){owed+=win;S.stats.won+=win}
+    if(lastFeatureJp.length||win>=b*10){await celebrate(win,b,lastFeatureJp);renderBar()}
   }else if(win>0){
     owed+=win;S.stats.won+=win;
-    const big=win>=b*15;
-    SFX.win(big);showWins(res);
+    const big=win>=b*10;
+    if(big){showWins(res);await celebrate(win,b);rush=true}else SFX.win(false);showWins(res);
     disp(`${big?'<div class="lbl">Big win!</div>':''}<div class="big" id="cnt">0.00</div>`,big?'bigwin':'');
     const ms=Math.min(2200,250+win/b*60);setStage('count');
     await Promise.all([countUp($('cnt'),owed,ms),countUp($('win'),owed,ms)]);
@@ -1015,6 +1091,7 @@ async function feature(g,b){
   disp(`<div class="lbl">${ft.full?'Full screen &mdash; Grand jackpot!':`${ft.items.length} bells collected`}</div><div class="big">${fmt(ft.total)}</div><div class="sub">${won.length?'Jackpots: '+won.map(k=>k[0]+k.slice(1).toLowerCase()).join(', '):'Bell Rush complete'}</div>`,'bigwin');
   await sleep(2400);
   reelsEl.classList.remove('feat');
+  lastFeatureJp=ft.won.slice();
   return ft.total;
 }
 const LOCK='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2" fill="#ffd24a" stroke="#6a3500" stroke-width="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#ffd24a" stroke-width="3"/></svg>';
