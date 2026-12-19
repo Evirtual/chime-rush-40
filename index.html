@@ -174,9 +174,15 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
 .sheet{max-width:640px;max-height:88vh;overflow:auto;background:#1d0610;border:3px solid var(--gold);border-radius:16px;padding:18px}
 .sheet h2{font:400 24px Bungee,sans-serif;color:var(--gold);margin:0 0 8px}
 .sheet h3{margin:16px 0 6px;color:#ffd98a}
-.pt{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
-.pt div{background:#0006;border-radius:8px;padding:6px;display:flex;gap:8px;align-items:center;font-size:13px}
-.pt svg{width:44px;height:44px;flex:none}
+.pt{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px}
+.pt>div{background:#0006;border-radius:8px;padding:8px 10px;display:flex;gap:10px;align-items:center;font-size:13px;line-height:1.35;min-width:0}
+.pt svg{width:40px;height:40px;flex:none}
+.pt table{border-collapse:collapse;flex:1;white-space:nowrap}
+.pt td{padding:1px 0}
+.pt td.n{font-weight:700;padding-right:8px}
+.pt td.f{opacity:.6;font-size:11.5px;padding-right:8px}
+.pt td.a{text-align:right;font-weight:700;color:#ffd75e}
+.pt .tx{flex:1;min-width:0}
 .sheet p,.sheet li{font-size:15px}
 .plines{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}.plines figure{margin:0;background:#0006;border-radius:8px;padding:6px;text-align:center}.plines .ls{width:100%;height:auto}.plines figcaption{font-size:13px;color:#d9c8b8}
 .wdt .ls{width:46px;height:37px;vertical-align:middle;margin-inline-end:8px;float:inline-start}
@@ -839,10 +845,11 @@ $('wd').onclick=e=>{if(e.target.id==='wd')$('wd').classList.remove('show')};
 const RTP='97%, plus about 0.6% fed into the Major and Grand meters';
 function openPt(){
   const b=bet(),lb=b/40;
-  $('pt').innerHTML=['S','G','M','C','L','O','P'].map(k=>`<div>${ART[k]}<span>${[5,4,3].map(n=>`${n}&times; = ${Engine.PAY[k][n]} &times; ${fmt(lb)} = <b>${fmt(lb*Engine.PAY[k][n])}</b>`).join('<br>')}</span></div>`).join('')
-   +`<div>${ART.D}<span>${[5,4,3].map(n=>`${n}${n===5?'+':''}&times; ${fmt(b*Engine.SCAT[n])}`).join('<br>')}<br>anywhere</span></div>`
-   +`<div>${ART.W}<span>Reels 2&ndash;4 only. Substitutes for fruits and 7s.</span></div>`
-   +`<div>${bellSvg()}<span>${fmt(b)} to ${fmt(b*25)}, or a jackpot</span></div>`;
+  const row=(n,f,a)=>`<tr><td class="n">${n}</td><td class="f">${f}</td><td class="a">${a}</td></tr>`;
+  $('pt').innerHTML=['S','G','M','C','L','O','P'].map(k=>`<div>${ART[k]}<table>${[5,4,3].map(n=>row(n+'&times;',Engine.PAY[k][n]+' &times; '+fmt(lb),fmt(lb*Engine.PAY[k][n]))).join('')}</table></div>`).join('')
+   +`<div>${ART.D}<table>${[5,4,3].map(n=>row(n+(n===5?'+':'')+'&times;',Engine.SCAT[n]+' &times; bet',fmt(b*Engine.SCAT[n]))).join('')}<tr><td colspan="3" class="f">anywhere on the reels</td></tr></table></div>`
+   +`<div>${ART.W}<span class="tx">Reels 2&ndash;4 only. Substitutes for fruits and 7s.</span></div>`
+   +`<div>${bellSvg()}<span class="tx">${fmt(b)} to ${fmt(b*25)} each, or a jackpot. Pays only in Bell Rush (6+ bells).</span></div>`;
   $('plines').innerHTML=Engine.LINES.map((_,l)=>`<figure>${lineSvg(l)}<figcaption>Line ${l+1}</figcaption></figure>`).join('');
   $('rtp').textContent=`Estimated return to player: about ${RTP} of total bet over the long run, from a 2,000,000-spin simulation of this game's maths (an estimate, not a guarantee; short sessions vary widely).`;
   $('ov').classList.add('show');$('close').focus();
