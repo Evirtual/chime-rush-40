@@ -723,7 +723,7 @@ async function spin(){
     const ms=Math.min(2200,250+win/b*60);setStage('count');
     await Promise.all([countUp($('cnt'),owed,ms),countUp($('win'),owed,ms)]);
   }
-  if(!win&&!owed&&Engine.bellCount(g)===Engine.TRIGGER-1)disp(`<div class="lbl">${Engine.TRIGGER-1} bells</div><div class="sub">Just 1 more bell would have started Bell Rush</div>`);
+  if(!win&&!owed&&Engine.bellCount(g)===Engine.TRIGGER-1)disp(`<div class="lbl">${Engine.TRIGGER-1} bells</div><div class="sub">Bell values and coloured bells only pay inside Bell Rush, which needs 6 bells. 1 more would have started it.</div>`);
   phase='idle';stage=null;rush=false;save();renderBar();
   if(auto)setTimeout(()=>{if(auto&&phase==='idle')spin()},win>=b*20?2600:win?1300:350);
 }
