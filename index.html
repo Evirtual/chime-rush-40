@@ -581,6 +581,20 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 .machine.narrow .jp,.machine.narrow .jp.GRAND{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:center;align-items:center;column-gap:5px;row-gap:1px}
 .machine.narrow .jp b{flex:none;width:auto;margin:0;padding:0;text-align:center}
 .machine.narrow .jp span:last-child,.machine.narrow .jp.GRAND span:last-child{flex:0 0 100%}
+/* phone: "Win" label mirrors "Credit"; a small arrow says it opens the details */
+.machine.narrow #winBox .det{display:none}
+.machine.narrow #winBox.has small::after{content:" \203A";color:#5dff9a;font-weight:900}
+.machine.narrow .deck>.m small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* idle message: gold text with a shimmer sweeping across; other messages pop in */
+.lbl.shine{background:linear-gradient(100deg,#ffc83a 0%,#ffc83a 40%,#fff6cf 50%,#ffc83a 60%,#ffc83a 100%);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 2.8s ease-in-out infinite}
+@keyframes shimmer{0%{background-position:100% 0}60%,100%{background-position:-50% 0}}
+.machine.narrow .pop.idle .lbl{font-size:18px;letter-spacing:3px;filter:drop-shadow(0 0 8px #ffb43a55)}
+.pop:not(.idle){animation:msgIn .32s cubic-bezier(.2,.9,.3,1.25)}
+.pop.idle{animation:fadeIn .4s ease-out}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes msgIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.lbl.shine,.pop{animation:none}}
 </style>
 </head>
 <body>
@@ -1031,7 +1045,7 @@ function shrinkToFit(el,fill){el.style.fontSize='';const w=el.clientWidth;if(!w)
   if(tw>w*fill+.5){const f=parseFloat(getComputedStyle(el).fontSize);el.style.fontSize=Math.max(9,f*w*fill/tw).toFixed(1)+'px'}}
 const PHONE={credit:{fill:.94,min:11},win:{fill:.94,min:11}};
 function fitAmt(el,cfg){const v=+el.dataset.v||0;el.style.fontSize='';const w=el.clientWidth;if(!w)return;
-  const opts=[fmt(v)];if(v>=1e4)opts.push(Math.floor(v).toLocaleString('en-US'));
+  const opts=[fmt(v)]; // always the exact amount with cents; the font shrinks if it doesn't fit
   for(const o of opts){el.textContent=o;if(textW(el)<=w*cfg.fill){done();return}}
   // even the short form is too wide: shrink it, but not below the minimum size
   const f=parseFloat(getComputedStyle(el).fontSize),tw=textW(el);el.style.fontSize=Math.max(cfg.min,f*w*cfg.fill/tw).toFixed(1)+'px';done();
@@ -1066,10 +1080,8 @@ function renderBar(win){
   $('sndTxt').textContent=S.mute?'Muted':'Sound';$('sndWave').style.display=S.mute?'none':'';
 }
 const disp=(h,cls='')=>{$('disp').innerHTML=`<div class="pop ${cls}">${h}</div>`};
-// idle message = the Bell Rush meter: one marker per bell on screen, 6 start Bell Rush
-const logo=(n=grid?Engine.bellCount(grid):0)=>{const k=Math.min(n,Engine.TRIGGER);
-  disp(`<div class="meter" role="img" aria-label="${k} of ${Engine.TRIGGER} bells for Bell Rush"><span class="mlbl">Bell Rush</span><span class="pips">${
-    Array.from({length:Engine.TRIGGER},(_,i)=>`<i class="${i<k?'on':''}">${bellSvg()}</i>`).join('')}</span><span class="mcnt">${k}/${Engine.TRIGGER}</span></div>`,'idle')};
+// idle message: "Good luck!" with a light shimmer (phones show just this line)
+const logo=()=>disp('<div class="lbl shine">Good luck!</div><div class="sub">6 or more bells start the Bell Rush respins</div>','idle');
 
 function countUp(el,to,ms){
   return new Promise(res=>{
@@ -1191,7 +1203,7 @@ async function spin(){
   if(S.credit<b){auto=false;disp('<div class="lbl">Not enough credits</div><div class="sub">Lower the bet or reset to 5,000</div>');renderBar();return}
   S.credit-=b;S.stats.spins++;S.stats.bet+=b;
   S.extra.MAJOR+=b*.004;S.extra.GRAND+=b*.002;
-  phase='spinning';rush=false;stage='reels';renderJps();renderBar(0);logo(0);save();
+  phase='spinning';rush=false;stage='reels';renderJps();renderBar(0);logo();save();
   const g=Engine.spinGrid(Math.random);
   await animateReels(g);grid=g;reelStops=[];setStage(null);
   const res=Engine.evaluate(g,b),lb=b/40;
