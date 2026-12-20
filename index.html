@@ -478,6 +478,11 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 .start{font-size:22px;letter-spacing:.5px}
 .narrow .start{font-size:18px}
 .narrow .start.collect{font-size:15px}
+/* amounts: stay inside their own column; JS shrinks the font when a number is too long */
+#credit,#bet,#bet2,#win,.jp span:last-child{display:block;min-width:0;max-width:100%;white-space:nowrap;overflow:visible}
+.deck>.m,.meters>.m,.betgrp .val{min-width:0}
+.narrow .betgrp .val{flex:1 1 0;text-align:center}
+.narrow .deck{column-gap:10px}
 </style>
 </head>
 <body>
@@ -915,6 +920,11 @@ const drawGrid=g=>strips.forEach((s,c)=>{s.style.transition='none';s.style.trans
 const cellEl=(c,r)=>strips[c].children[r];
 
 const cap=k=>k[0]+k.slice(1).toLowerCase();
+// amounts shrink to fit their space (long credit, big jackpots) instead of running into each other
+function fitNum(el){if(!el)return;el.style.fontSize='';const w=el.clientWidth,sw=el.scrollWidth;
+  if(w>0&&sw>w+.5){const f=parseFloat(getComputedStyle(el).fontSize);el.style.fontSize=Math.max(9,f*w/sw*.97).toFixed(1)+'px'}}
+function fitNums(){['credit','bet','bet2','win'].forEach(id=>fitNum($(id)));document.querySelectorAll('.jp span:last-child').forEach(fitNum)}
+addEventListener('resize',()=>requestAnimationFrame(fitNums));
 function renderJps(n){
   $('jps').innerHTML=JPS.map(k=>{const need=Engine.NEED[k],got=n?Math.min(n[k],need):0;
     return `<div class="jp ${k}${n&&got>=need?' done':''}" id="jp${k}"><span class="jb">${bellSvg(k)}<em>${n?got+'/'+need:need+'&times;'}</em></span><b>${cap(k)}</b><span>${fmt(Engine.jpValue(k,bet(),S.extra))}</span></div>`}).join('');
@@ -922,7 +932,7 @@ function renderJps(n){
 function renderBar(win){
   $('credit').textContent=fmt(S.credit);
   $('bet').textContent=$('bet2').textContent=fmt(bet());
-  $('win').textContent=fmt(win??owed);
+  $('win').textContent=fmt(win??owed);fitNums();
   $('winBox').classList.toggle('has',lastWin.length>0);
   const st=S.stats;
   $('stats').textContent=st.spins?`${st.spins} spins \u00b7 returned ${(st.won/st.bet*100).toFixed(1)}% of ${fmt(st.bet)} bet this session`:'';
@@ -943,7 +953,7 @@ function countUp(el,to,ms){
   return new Promise(res=>{
     if(reduce||ms<=0){el.textContent=fmt(to);return res()}
     const st=performance.now();let last=0;
-    const f=now=>{const p=rush?1:Math.min(1,(now-st)/ms);el.textContent=fmt(to*p);
+    const f=now=>{const p=rush?1:Math.min(1,(now-st)/ms);el.textContent=fmt(to*p);if(el.id==='win')fitNum(el);
       if(now-last>220){SFX.coin();last=now}
       p<1?requestAnimationFrame(f):res()};
     requestAnimationFrame(f);
@@ -1129,7 +1139,7 @@ async function feature(g,b){
     if(it.c!=null)cellEl(it.c,it.r).classList.add('hit');
     if(it.jp){$('jp'+it.jp)?.classList.add('flash');SFX.jackpot()}else if(it.jpBell)SFX.click();else SFX.coin();
     sum+=it.amt;const el=$('cnt');if(el)el.textContent=fmt(sum);
-    $('win').textContent=fmt(before+sum);
+    $('win').textContent=fmt(before+sum);fitNum($('win'));
     await sleep(it.jp?1000:170);
   }
   const won=ft.won;
@@ -1287,11 +1297,11 @@ function start(d){
   if(saved&&typeof saved.credit==='number')S={...S,...saved,extra:{...S.extra,...saved.extra},stats:{...S.stats,...saved.stats}};
   grid=Engine.spinGrid(Math.random);
   while(Engine.bellCount(grid)>=Engine.TRIGGER)grid=Engine.spinGrid(Math.random);
-  renderJps();drawGrid(grid);logo();renderBar();fit();
+  renderJps();drawGrid(grid);logo();renderBar();fit();fitNums();
 }
 window.claude?.hot?.snapshot?.(()=>({...S,credit:S.credit+owed}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-document.fonts?.ready.then(fit);
+document.fonts?.ready.then(()=>{fit();fitNums()});
 // automated tests (tests/ui.html) open the page with ?test and read game state through this; off otherwise
 if(/[?&]test\b/.test(location.search))window.__game=src=>eval(src);
 // installable app: works when hosted on your own https site (blocked inside the claude.ai viewer)

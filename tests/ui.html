@@ -84,6 +84,17 @@ async function layoutChecks(label,w,h){
     const s=$('spin');ok(s.scrollWidth<=s.clientWidth+1,'START text is cut off');
     ok(!s.querySelector('small'),'START still has a hint line');
   });
+  await t(`${label}: huge amounts shrink to fit and keep clear of each other`,async()=>{
+    const keep=ev('JSON.stringify({c:S.credit,o:owed,i:S.betIdx})');
+    try{
+      ev('S.credit=987654321.55;owed=123456789.12;S.betIdx=BETS.length-1;renderJps();renderBar()');await sleep(60);
+      const ids=['credit','bet','win'];
+      for(const id of ids){const e=$(id);ok(e.scrollWidth<=e.clientWidth+1,`#${id} text overflows its space (${e.scrollWidth} > ${e.clientWidth})`)}
+      const R=id=>$(id).getBoundingClientRect(),c=R('credit'),dn=R('betDn'),up=R('betUp'),wn=R('win');
+      if(w/h<.82){ok(dn.left-c.right>=6,'credit is '+Math.round(dn.left-c.right)+'px from the bet - button');ok(wn.left-up.right>=6||wn.top>=up.bottom,'win runs into the bet + button')}
+      W.document.querySelectorAll('.jp span:last-child').forEach(e=>ok(e.scrollWidth<=e.clientWidth+1,'a jackpot amount overflows'));
+    }finally{ev('{const k='+keep+';S.credit=k.c;owed=k.o;S.betIdx=k.i;renderJps();renderBar()}')}
+  });
   await t(`${label}: page does not scroll`,async()=>{
     const d=W.document.documentElement;ok(d.scrollHeight<=h+2&&d.scrollWidth<=w+2,`page is ${d.scrollWidth}x${d.scrollHeight}`)});
 }
