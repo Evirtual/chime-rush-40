@@ -952,6 +952,7 @@ const poly=l=>`<polyline points="${Engine.LINES[l].map((r,c)=>`${c*100+50},${r*1
 function showWins(res){
   const list=[...res.wins.map(w=>({cells:w.cells,line:w.line,txt:`Line ${w.line+1}: ${w.n} &times; ${Engine.NAMES[w.sym]} pays ${fmt(w.pay)}`})),
     ...(res.scatter?[{cells:res.scatter.cells,txt:`${res.scatter.n} &times; scatter pays ${fmt(res.scatter.pay)}`}]:[])];
+  clearInterval(lineTimer);lineTimer=null; // never leave an older cycle running
   if(!list.length)return;
   const all=()=>{document.querySelectorAll('.strip .cell').forEach(e=>{e.classList.add('dim');e.classList.remove('hit')})};
   all();
@@ -1069,7 +1070,7 @@ async function spin(){
   }else if(win>0){
     owed+=win;S.stats.won+=win;
     const big=win>=b*10;
-    if(big){showWins(res);await celebrate(win,b);rush=true}else SFX.win(false);showWins(res);
+    showWins(res);if(big){await celebrate(win,b);rush=true}else SFX.win(false);
     disp(`${big?'<div class="lbl">Big win!</div>':''}<div class="big" id="cnt">0.00</div>`,big?'bigwin':'');
     const ms=Math.min(2200,250+win/b*60);setStage('count');
     await Promise.all([countUp($('cnt'),owed,ms),countUp($('win'),owed,ms)]);
