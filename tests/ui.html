@@ -95,6 +95,15 @@ async function layoutChecks(label,w,h){
       W.document.querySelectorAll('.jp span:last-child').forEach(e=>ok(e.scrollWidth<=e.clientWidth+1,'a jackpot amount overflows'));
     }finally{ev('{const k='+keep+';S.credit=k.c;owed=k.o;S.betIdx=k.i;renderJps();renderBar()}')}
   });
+  await t(`${label}: amount row is symmetric`,async()=>{
+    if(w/h>=.82)return;
+    const R=id=>$(id).getBoundingClientRect(),c=R('credit'),wn=R('win'),p=$('bet').closest('.betgrp').getBoundingClientRect(),s=R('spin');
+    ok(Math.abs(c.width-wn.width)<1.5,'Credit and Win columns differ: '+c.width.toFixed(1)+' vs '+wn.width.toFixed(1));
+    ok(Math.abs((c.left-0)-(w-wn.right))<2.5,'Credit and Win are not mirrored ('+c.left.toFixed(1)+' vs '+(w-wn.right).toFixed(1)+')');
+    ok(Math.abs((p.left+p.right)/2-w/2)<2,'bet pill is not centred');
+    ok(Math.abs((s.left+s.right)/2-w/2)<2,'START is not centred');
+    ok(getComputedStyle($('credit')).fontSize===getComputedStyle($('win')).fontSize,'Credit and Win use different sizes');
+  });
   await t(`${label}: page does not scroll`,async()=>{
     const d=W.document.documentElement;ok(d.scrollHeight<=h+2&&d.scrollWidth<=w+2,`page is ${d.scrollWidth}x${d.scrollHeight}`)});
 }
@@ -104,6 +113,22 @@ async function layoutChecks(label,w,h){
     for(const s of SIZES)await layoutChecks(...s);
 
     await load(412,923);
+    await t('phone: amounts are full numbers (no K/M), never more than you have, tap Credit shows the exact amount',async()=>{
+      const keep=ev('S.credit');
+      const parse=t=>{ok(/^\d{1,3}(,\d{3})*(\.\d\d)?$/.test(t),'not a full number: "'+t+'"');return +t.replace(/,/g,'')};
+      try{
+        const widths=new Set();
+        for(const v of [4321.5,98765.43,234396.61,999999.99,12345678.9,987654321.55]){
+          ev('S.credit='+v+';renderBar()');const c=$('credit'),txt=c.textContent,shown=parse(txt);
+          ok(shown<=v+1e-6,v+' is shown as '+txt+', more than the real amount');
+          ok(v-shown<1,v+' is shown as '+txt+', off by a whole unit or more');
+          ok(c.scrollWidth<=c.clientWidth+1,txt+' overflows');widths.add(c.clientWidth);
+          if(txt!==ev('fmt('+v+')')){c.closest('.m').click();await sleep(50);
+            const tip=c.closest('.m').querySelector('.tip');ok(tip&&tip.classList.contains('show')&&tip.textContent===ev('fmt('+v+')'),'tap did not show the exact amount for '+txt)}
+        }
+        ok(widths.size===1,'the Credit space changes width with its text: '+[...widths].join(', '));
+      }finally{ev('S.credit='+keep+';renderBar()')}
+    });
     await t('losing spin takes exactly the bet',async()=>{
       const c0=num($('credit').textContent),b=ev('bet()');force(loseGrid);pressStart();await idle();
       eq(num($('credit').textContent),c0-b,'credit');eq(ev('owed'),0,'win');

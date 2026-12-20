@@ -483,6 +483,68 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 .deck>.m,.meters>.m,.betgrp .val{min-width:0}
 .narrow .betgrp .val{flex:1 1 0;text-align:center}
 .narrow .deck{column-gap:10px}
+/* ===== phone amount row: big Credit | bet pill | Win ===== */
+.narrow .deck>.mcr{grid-column:1/8;position:relative;cursor:default}
+.narrow .betgrp{grid-column:8/13;align-self:end;position:relative;display:flex;align-items:center;gap:0;height:38px;padding:3px;
+  background:#ffffff0f;border:1px solid #ffffff22;border-radius:999px;margin-bottom:1px}
+.narrow .betgrp .key.round{width:30px;height:30px;font-size:17px;background:#ffffff14;border:0}
+.narrow .betgrp .val{flex:1 1 0;min-width:0;text-align:center;line-height:1}
+.narrow .betgrp .val small{position:absolute;left:0;right:0;top:-17px;text-align:center}
+.narrow .betgrp .val output{font-size:17px}
+.narrow .deck>#winBox{grid-column:13/17}
+.narrow .deck>.mcr output{font-size:30px;line-height:1.05;color:#ffd24a}
+.narrow .deck>#winBox output{font-size:21px;line-height:1.05}
+.narrow .deck>.m{justify-content:flex-end}
+.narrow #credit.abbr{text-decoration:underline dotted #ffd24a88;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.narrow #credit.abbr{cursor:pointer}
+.mcr .tip{position:absolute;left:0;bottom:calc(100% + 6px);padding:6px 10px;border-radius:10px;background:#1d1424;border:1px solid #ffd24a55;
+  color:#ffe9a3;font:800 15px Rubik,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 6px 16px #000a;
+  opacity:0;transform:translateY(4px);transition:.18s;pointer-events:none;z-index:5}
+.mcr .tip.show{opacity:1;transform:none}
+.narrow .deck>.m output{align-self:stretch;width:100%;box-sizing:border-box}
+/* symmetric phone row: Credit 5 cols | bet pill 6 cols (centred, same centre as START) | Win 5 cols */
+.narrow .deck>.mcr{grid-column:1/6}
+.narrow .betgrp{grid-column:6/12}
+.narrow .deck>#winBox{grid-column:12/17}
+.narrow .deck>.mcr output,.narrow .deck>#winBox output{font-size:24px;line-height:1.1}
+.narrow .deck>.mcr,.narrow .deck>#winBox{padding-left:0;padding-right:0}
+/* ===== phone v4: one spacing system around the reel frame ===== */
+.machine.narrow{display:flex;flex-direction:column;justify-content:center;gap:var(--g,12px);padding:0 14px;box-sizing:border-box}
+.machine.narrow>.topper,.machine.narrow>.cab{flex:none;margin:0}
+.machine.narrow .cab{display:flex;flex-direction:column;justify-content:flex-start;gap:var(--g,12px);padding:0}
+.machine.narrow .cab>*{margin:0}
+.machine.narrow .meters{display:none}
+/* logo (tall phones only): just the name */
+.machine.narrow.tall>.topper{display:block;padding:0;text-align:center}
+.machine.narrow .topper .tag{display:none}
+.machine.narrow .topper .logo{font-size:30px;line-height:1}
+/* jackpots: GRAND banner over three equal tiles; same radius and border as the reel frame */
+.machine.narrow .jps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.machine.narrow .jp{border-radius:14px;border:1px solid #ffffff33;box-shadow:inset 0 1px 0 #ffffff40;height:54px;box-sizing:border-box;padding:6px 4px;
+  display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;justify-content:center;align-content:center;align-items:center;gap:2px 6px}
+.machine.narrow .jp .jb{height:18px}
+.machine.narrow .jp b{font-size:11px;letter-spacing:1px}
+.machine.narrow .jp span:last-child{grid-column:1/-1;font-size:18px;text-align:center}
+.machine.narrow .jp.GRAND{grid-column:1/-1;height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;box-shadow:inset 0 1px 0 #ffffff55,0 0 16px #ff3b4a55}
+.machine.narrow .jp.GRAND b{flex:1;text-align:left;font-size:14px;letter-spacing:2px}
+.machine.narrow .jp.GRAND span:last-child{font-size:28px;text-align:right}
+/* message: fixed height so nothing jumps; one line when idle */
+.machine.narrow .disp{height:var(--dh,44px);margin:0;display:flex;align-items:center;justify-content:center}
+.machine.narrow .disp:has(.gamble){height:118px}
+.machine.narrow .pop.idle .sub{display:none}
+.machine.narrow .pop.idle .lbl{font-size:16px;letter-spacing:2px}
+.machine.narrow .disp .big{font-size:28px;line-height:1.05}
+.machine.narrow .disp .sub{font-size:12px;line-height:1.3}
+/* controls: amounts row + buttons, no divider */
+.machine.narrow .deck{margin:0;padding:0;border:0;row-gap:var(--g,12px)}
+.machine.narrow .reelwrap{margin:0}
+/* amount row: three labels on one line, three values centred on the pill's line */
+.machine.narrow .deck>.m{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:16px 38px;justify-items:stretch;align-items:center;align-content:start;height:auto;gap:0}
+.machine.narrow .deck>.m small{align-self:center;line-height:16px}
+.machine.narrow .deck>.m output{align-self:center}
+.machine.narrow .betgrp{align-self:start;margin:16px 0 0}
+.machine.narrow .betgrp .val small{top:-17px;line-height:16px}
+.machine.narrow.tall .topper .logo{font-size:34px}
 </style>
 </head>
 <body>
@@ -697,19 +759,17 @@ function fit(){
       machine.style.setProperty('--ch',ch.toFixed(1)+'px');
       const spare=H/(W/machine.offsetWidth)-machine.offsetHeight;if(spare>0)ch=Math.min(max,ch+spare/4);
     }else{
-      // phone: reels grow with spare height up to a natural cell shape; what is left goes to the message panel
-      machine.style.setProperty('--dh','44px');machine.style.setProperty('--kh','64px');machine.classList.remove('tall');machine.style.height='';
-      const cap=Math.min(max,$('reels').clientWidth/5*1.12);
-      for(let i=0;i<3;i++){machine.style.setProperty('--ch',ch.toFixed(1)+'px');const spare=H2/(W2/machine.offsetWidth)-machine.offsetHeight;if(Math.abs(spare)<4)break;ch=Math.max(64,Math.min(cap,ch+spare/4))}
+      // phone: one spacing system around the reels. Gaps between blocks are all --g.
+      // Spare height goes first to the reels (up to a gently tall cell), then the logo, then evenly wider gaps;
+      // whatever is still left is split equally above and below (the column is centred).
+      machine.style.setProperty('--dh','44px');machine.style.setProperty('--kh','64px');machine.style.setProperty('--g','12px');
+      machine.classList.remove('tall');machine.style.height='';
+      const avail=()=>H2/(W2/machine.offsetWidth)-machine.offsetHeight;
+      const cap=Math.min(max,$('reels').clientWidth/5*1.38);
+      for(let i=0;i<4;i++){machine.style.setProperty('--ch',ch.toFixed(1)+'px');const spare=avail();if(Math.abs(spare)<2)break;ch=Math.max(60,Math.min(cap,ch+spare/4))}
       machine.style.setProperty('--ch',ch.toFixed(1)+'px');
-      let left=H2/(W2/machine.offsetWidth)-machine.offsetHeight;
-      // tall phones: room for the logo at the top
-      if(left>90){machine.classList.add('tall');left=H2/(W2/machine.offsetWidth)-machine.offsetHeight;if(left<0){machine.classList.remove('tall');left=H2/(W2/machine.offsetWidth)-machine.offsetHeight}}
-      if(left>0){const dh=Math.min(64,44+left);machine.style.setProperty('--dh',dh.toFixed(0)+'px');
-        const rest=left-(dh-44);if(rest>0)machine.style.setProperty('--kh',Math.min(78,64+rest/2).toFixed(0)+'px')}
-      // whatever height is still free goes to the reels (up to a gently tall cell)
-      const left2=H2/(W2/machine.offsetWidth)-machine.offsetHeight;
-      if(left2>8){ch=Math.min($('reels').clientWidth/5*1.3,ch+left2/4);machine.style.setProperty('--ch',ch.toFixed(1)+'px')}
+      if(avail()>110){machine.classList.add('tall');if(avail()<0)machine.classList.remove('tall')}
+      const left=avail();if(left>0){const n=machine.classList.contains('tall')?5:4;machine.style.setProperty('--g',Math.min(22,12+left/n).toFixed(1)+'px')}
     }
     machine.style.setProperty('--ch',ch.toFixed(1)+'px');
     let s=Math.min(W2/machine.offsetWidth,H2/machine.offsetHeight);
@@ -722,6 +782,7 @@ function fit(){
   machine.style.transform=`translate(-50%,-50%) scale(${s})`;
 }
 addEventListener('resize',fit);
+new ResizeObserver(()=>machine.classList.contains('narrow')&&fit()).observe(document.getElementById('disp'));
 new ResizeObserver(fit).observe(document.documentElement);
 
 // marquee lights around the topper
@@ -921,25 +982,40 @@ const cellEl=(c,r)=>strips[c].children[r];
 
 const cap=k=>k[0]+k.slice(1).toLowerCase();
 // amounts shrink to fit their space (long credit, big jackpots) instead of running into each other
-// On phones Credit / Bet / Win sit in fixed columns: a number may use at most 80% of its column so
-// neighbours never look cramped. Elsewhere (sized by their own text) they only shrink if they overflow.
-const ROOMY=['credit','bet','win'];
-function fitNum(el){if(!el)return;el.style.fontSize='';const w=el.clientWidth;if(!w)return;
-  const fill=machine.classList.contains('narrow')&&ROOMY.includes(el.id)?.8:1;
-  const r=document.createRange();r.selectNodeContents(el);const tw=r.getBoundingClientRect().width;
-  if(tw>w*fill+.5){const FILL=fill;const f=parseFloat(getComputedStyle(el).fontSize);el.style.fontSize=Math.max(9,f*w*FILL/tw).toFixed(1)+'px'}}
-function fitNums(){['credit','bet','bet2','win'].forEach(id=>fitNum($(id)));document.querySelectorAll('.jp span:last-child').forEach(fitNum);
-  // phone: Credit, Bet and Win share one size (the smallest that fits) so the row reads evenly
-  if(machine.classList.contains('narrow')){const els=ROOMY.map($),m=Math.min(...els.map(e=>parseFloat(getComputedStyle(e).fontSize)));els.forEach(e=>e.style.fontSize=m+'px')}}
+// ----- amounts -----
+// Each amount keeps its exact value in data-v. On phones the row is symmetric: Credit | bet pill | Win,
+// Credit and Win in mirrored equal columns at one shared size. Numbers are always shown in full; above 10,000 the
+// cents may be dropped (rounded down, never showing more than you have) and tapping Credit shows the exact figure.
+// If a number still doesn't fit, the font shrinks. Elsewhere amounts show in full and only shrink if they overflow.
+function setAmt(id,v){const e=$(id);e.dataset.v=v;e.textContent=fmt(v)}
+const floorTo=(v,d)=>Math.floor(v*10**d+1e-9)/10**d;
+// text width in layout pixels (the game is scaled to the screen, and ranges report on-screen pixels)
+const textW=el=>{const r=document.createRange();r.selectNodeContents(el);const k=el.getBoundingClientRect().width;return k?r.getBoundingClientRect().width*el.offsetWidth/k:0};
+function shrinkToFit(el,fill){el.style.fontSize='';const w=el.clientWidth;if(!w)return;const tw=textW(el);
+  if(tw>w*fill+.5){const f=parseFloat(getComputedStyle(el).fontSize);el.style.fontSize=Math.max(9,f*w*fill/tw).toFixed(1)+'px'}}
+const PHONE={credit:{fill:.94,min:11},win:{fill:.94,min:11}};
+function fitAmt(el,cfg){const v=+el.dataset.v||0;el.style.fontSize='';const w=el.clientWidth;if(!w)return;
+  const opts=[fmt(v)];if(v>=1e4)opts.push(Math.floor(v).toLocaleString('en-US'));
+  for(const o of opts){el.textContent=o;if(textW(el)<=w*cfg.fill){done();return}}
+  // even the short form is too wide: shrink it, but not below the minimum size
+  const f=parseFloat(getComputedStyle(el).fontSize),tw=textW(el);el.style.fontSize=Math.max(cfg.min,f*w*cfg.fill/tw).toFixed(1)+'px';done();
+  function done(){const ab=el.textContent!==fmt(v);el.classList.toggle('abbr',ab);el.closest('.m')?.setAttribute('title',ab?'Exact: '+fmt(v):'')}}
+function fitNums(){
+  const narrow=machine.classList.contains('narrow');
+  for(const id of ['credit','win']){const e=$(id);if(narrow)fitAmt(e,PHONE[id]);else{e.textContent=fmt(+e.dataset.v||0);e.classList.remove('abbr');shrinkToFit(e,1)}}
+  // symmetric row: Credit and Win share the smaller of their two sizes
+  if(narrow){const c=$('credit'),w=$('win'),m=Math.min(parseFloat(getComputedStyle(c).fontSize),parseFloat(getComputedStyle(w).fontSize))+'px';c.style.fontSize=w.style.fontSize=m}
+  const b=$('bet'),bv=+b.dataset.v||0;b.textContent=narrow&&Number.isInteger(bv)?bv.toLocaleString('en-US'):fmt(bv);shrinkToFit(b,1);
+  shrinkToFit($('bet2'),1);document.querySelectorAll('.jp span:last-child').forEach(e=>shrinkToFit(e,1));
+}
 addEventListener('resize',()=>requestAnimationFrame(fitNums));
 function renderJps(n){
   $('jps').innerHTML=JPS.map(k=>{const need=Engine.NEED[k],got=n?Math.min(n[k],need):0;
     return `<div class="jp ${k}${n&&got>=need?' done':''}" id="jp${k}"><span class="jb">${bellSvg(k)}<em>${n?got+'/'+need:need+'&times;'}</em></span><b>${cap(k)}</b><span>${fmt(Engine.jpValue(k,bet(),S.extra))}</span></div>`}).join('');
 }
 function renderBar(win){
-  $('credit').textContent=fmt(S.credit);
-  $('bet').textContent=$('bet2').textContent=fmt(bet());
-  $('win').textContent=fmt(win??owed);fitNums();
+  setAmt('credit',S.credit);setAmt('bet',bet());$('bet2').textContent=fmt(bet());
+  setAmt('win',win??owed);fitNums();
   $('winBox').classList.toggle('has',lastWin.length>0);
   const st=S.stats;
   $('stats').textContent=st.spins?`${st.spins} spins \u00b7 returned ${(st.won/st.bet*100).toFixed(1)}% of ${fmt(st.bet)} bet this session`:'';
@@ -954,13 +1030,13 @@ function renderBar(win){
   $('sndTxt').textContent=S.mute?'Muted':'Sound';$('sndWave').style.display=S.mute?'none':'';
 }
 const disp=(h,cls='')=>{$('disp').innerHTML=`<div class="pop ${cls}">${h}</div>`};
-const logo=()=>disp('<div class="lbl">Good luck!</div><div class="sub">6 or more bells start the Bell Rush respins</div>');
+const logo=()=>disp('<div class="lbl">Good luck!</div><div class="sub">6 or more bells start the Bell Rush respins</div>','idle');
 
 function countUp(el,to,ms){
   return new Promise(res=>{
-    if(reduce||ms<=0){el.textContent=fmt(to);return res()}
+    if(reduce||ms<=0){if(el.id==='win'){setAmt('win',to);fitNums()}else el.textContent=fmt(to);return res()}
     const st=performance.now();let last=0;
-    const f=now=>{const p=rush?1:Math.min(1,(now-st)/ms);el.textContent=fmt(to*p);if(el.id==='win')fitNums();
+    const f=now=>{const p=rush?1:Math.min(1,(now-st)/ms);if(el.id==='win'){setAmt('win',to*p);fitNums()}else el.textContent=fmt(to*p);
       if(now-last>220){SFX.coin();last=now}
       p<1?requestAnimationFrame(f):res()};
     requestAnimationFrame(f);
@@ -1146,7 +1222,7 @@ async function feature(g,b){
     if(it.c!=null)cellEl(it.c,it.r).classList.add('hit');
     if(it.jp){$('jp'+it.jp)?.classList.add('flash');SFX.jackpot()}else if(it.jpBell)SFX.click();else SFX.coin();
     sum+=it.amt;const el=$('cnt');if(el)el.textContent=fmt(sum);
-    $('win').textContent=fmt(before+sum);fitNums();
+    setAmt('win',before+sum);fitNums();
     await sleep(it.jp?1000:170);
   }
   const won=ft.won;
@@ -1275,6 +1351,10 @@ sb.addEventListener('pointerup',release);sb.addEventListener('pointercancel',rel
 sb.addEventListener('contextmenu',e=>e.preventDefault());
 // Space/Enter act like holding START: the release can happen anywhere, so listen on the window
 addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')release()});
+{const cm=$('credit').closest('.m');let tipT=0;
+  cm.addEventListener('click',()=>{if(!$('credit').classList.contains('abbr'))return;let t=cm.querySelector('.tip');
+    if(!t){t=document.createElement('span');t.className='tip';cm.append(t)}t.textContent=fmt(+$('credit').dataset.v);t.classList.add('show');
+    clearTimeout(tipT);tipT=setTimeout(()=>t.classList.remove('show'),2200)})}
 $('betUp').onclick=()=>setBet(S.betIdx+1);
 $('betDn').onclick=()=>setBet(S.betIdx-1);
 $('max').onclick=()=>setBet(BETS.length-1);
@@ -1309,6 +1389,8 @@ function start(d){
 window.claude?.hot?.snapshot?.(()=>({...S,credit:S.credit+owed}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 document.fonts?.ready.then(()=>{fit();fitNums()});
+// web fonts can arrive after 'ready'; amounts are measured with the real font, so refit when any font finishes loading
+document.fonts?.addEventListener?.('loadingdone',()=>requestAnimationFrame(fitNums));
 // automated tests (tests/ui.html) open the page with ?test and read game state through this; off otherwise
 if(/[?&]test\b/.test(location.search))window.__game=src=>eval(src);
 // installable app: works when hosted on your own https site (blocked inside the claude.ai viewer)
