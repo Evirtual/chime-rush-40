@@ -118,6 +118,23 @@ async function layoutChecks(label,w,h){
       pressStart();await sleep(200);force(loseGrid);pressStart();await idle();await sleep(3300);
       ok($('lines').innerHTML==='','old win line came back after a big win');
     });
+    await t('celebration: fast tapping speeds up the count but never closes it before the full amount',async()=>{
+      force(g=>{for(let c=0;c<5;c++){g[c][0]={s:'S'};g[c][1]={s:'S'}}});pressStart();
+      let seen=false;for(let i=0;i<60&&!seen;i++){await sleep(100);seen=$('cel').classList.contains('show')}
+      ok(seen,'celebration did not open');
+      const final=ev('fmt(owed)'),t0=Date.now();let fullAt=0,closedAt=0,lastAmt='';
+      while(Date.now()-t0<8000&&!closedAt){
+        tap($('cel'));await sleep(40);
+        lastAmt=$('cel').querySelector('.amt').textContent;
+        if(!fullAt&&lastAmt===final)fullAt=Date.now();
+        if(!$('cel').classList.contains('show'))closedAt=Date.now();
+      }
+      ok(fullAt,'the full amount '+final+' was never shown (last: '+lastAmt+')');
+      ok(closedAt,'celebration never closed');
+      ok(closedAt-fullAt>=900,'closed only '+(closedAt-fullAt)+' ms after the full amount appeared');
+      ok(fullAt-t0<2500,'tapping did not speed up the count ('+(fullAt-t0)+' ms)');
+      await idle();
+    });
     await t('gamble: right colour doubles, wrong colour loses',async()=>{
       for(let i=0;i<8;i++){
         force(g=>{loseGrid(g);for(let c=0;c<3;c++)g[c][0]={s:'C'}});pressStart();await idle();

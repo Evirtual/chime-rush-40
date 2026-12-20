@@ -1034,14 +1034,16 @@ function celebrate(amount,b,jp=[]){
         ctx.beginPath();ctx.arc(0,0,c.r*.62,0,6.283);ctx.strokeStyle='#ffe58a';ctx.lineWidth=1.2*dpr;ctx.stroke();ctx.restore()}
       raf=requestAnimationFrame(draw)};
     draw();
-    // count up, then hold; a tap finishes the count, the next tap closes
-    const ms=isJp?4200:Math.min(5000,1800+ratio*45),t0=performance.now();let counting=true,lastCoin=0,closeT=0;
-    const step=now=>{if(!counting)return;const p=Math.min(1,(now-t0)/ms),v=amount*(1-Math.pow(1-p,3));aEl.textContent=fmt(v);
+    // count up all the way, then hold. A tap during the count speeds it up (never skips it);
+    // the screen can only close once the full amount has been on screen for a moment.
+    const ms=isJp?4200:Math.min(5000,1800+ratio*45),HOLD=1000;let counting=true,lastCoin=0,closeT=0,pos=0,rate=1/ms,last=performance.now(),shownAt=0;
+    const step=now=>{if(!counting)return;pos=Math.min(1,pos+(now-last)*rate);last=now;aEl.textContent=fmt(amount*(1-Math.pow(1-pos,3)));
       if(now-lastCoin>240){SFX.coin();lastCoin=now}
-      if(p<1)requestAnimationFrame(step);else finish()};
-    const finish=()=>{if(!counting)return;counting=false;aEl.textContent=fmt(amount);cel.classList.remove('pulse');void cel.offsetWidth;cel.classList.add('pulse');closeT=setTimeout(close,auto?1600:3500)};
+      if(pos<1)requestAnimationFrame(step);else finish()};
+    const hurry=()=>{rate=Math.max(rate,(1-pos)/700)};
+    const finish=()=>{if(!counting)return;counting=false;aEl.textContent=fmt(amount);shownAt=performance.now();cel.classList.remove('pulse');void cel.offsetWidth;cel.classList.add('pulse');closeT=setTimeout(close,auto?1600:3500)};
     const close=()=>{clearTimeout(closeT);alive=false;cancelAnimationFrame(raf);cel.classList.remove('show','pulse');cel.onpointerdown=null;removeEventListener('keydown',key,true);done()};
-    const tap=()=>{counting?finish():close()};
+    const tap=()=>{if(counting)hurry();else if(performance.now()-shownAt>=HOLD)close()};
     const key=e=>{if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopPropagation();tap()}};
     cel.onpointerdown=e=>{e.preventDefault();tap()};addEventListener('keydown',key,true);
     requestAnimationFrame(step);
