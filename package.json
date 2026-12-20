@@ -1,0 +1,7 @@
+{
+  "name": "chime-rush-40",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/engine.test.mjs"
+  }
+}

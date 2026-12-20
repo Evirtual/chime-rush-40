@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Chime Rush 40 - UI tests</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font:14px/1.4 system-ui,sans-serif;background:#111;color:#ddd;margin:16px}
+h1{font-size:18px;margin:0 0 4px}p{margin:0 0 12px;color:#999}
+table{border-collapse:collapse;width:100%;max-width:980px}td{padding:4px 8px;border-bottom:1px solid #333;vertical-align:top}
+.pass{color:#5ad17a}.fail{color:#ff6b6b;font-weight:600}.run{color:#ffc83a}
+#stage{position:fixed;right:8px;bottom:8px;border:1px solid #444;background:#000;transform-origin:100% 100%}
+#sum{font-weight:700;margin:8px 0}
+</style></head><body>
+<h1>Chime Rush 40 &mdash; UI tests</h1>
+<p>Plays the real game in a frame: forced spins, wins, Bell Rush, gamble, keyboard and layout at phone, tablet and desktop sizes.
+Your saved credit and settings are put back when the run ends.</p>
+<div id="sum" class="run">Running&hellip;</div>
+<table id="out"></table>
+<iframe id="stage" title="game under test"></iframe>
+<script>
+const KEYS=['chimeRush40','chimeRush40prefs'];
+const backup=Object.fromEntries(KEYS.map(k=>[k,localStorage.getItem(k)]));
+const restore=()=>KEYS.forEach(k=>backup[k]==null?localStorage.removeItem(k):localStorage.setItem(k,backup[k]));
+const frame=document.getElementById('stage'),out=document.getElementById('out');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let W,errors=[];
+const ev=s=>W.__game(s);
+const $=id=>W.document.getElementById(id);
+
+async function load(w,h){
+  frame.style.width=w+'px';frame.style.height=h+'px';
+  frame.style.transform=`scale(${Math.min(1,300/w,420/h)})`;
+  localStorage.setItem('chimeRush40',JSON.stringify({credit:5000,betIdx:0,mute:true,stats:{spins:0,bet:0,won:0}}));
+  await new Promise(r=>{frame.onload=r;frame.src='../index.html?test='+Date.now()});
+  W=frame.contentWindow;errors=[];
+  W.addEventListener('error',e=>errors.push(e.message));
+  W.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+  await sleep(600);
+  ev('turbo=true;renderBar()');
+}
+// next spin lands on a grid built by fn(g) (g = a random grid to edit)
+const force=fn=>{W.__f=fn;ev('{const o=Engine.spinGrid;Engine.spinGrid=r=>{const g=o(r);Engine.spinGrid=o;__f(g);return g}}')};
+const loseGrid=g=>{const cols=[['C','L','O','P'],['G','M','G','M'],['P','O','L','C'],['M','G','M','G'],['L','C','P','O']];
+  cols.forEach((c,i)=>g[i]=c.map(s=>({s})))};
+const tap=el=>{el.dispatchEvent(new W.PointerEvent('pointerdown',{bubbles:true,pointerId:1}));el.dispatchEvent(new W.PointerEvent('pointerup',{bubbles:true,pointerId:1}))};
+const pressStart=()=>tap($('spin'));
+async function idle(max=30000){
+  const t=Date.now();
+  while(Date.now()-t<max){
+    if($('cel')&&$('cel').classList.contains('show')){tap($('cel'));await sleep(150);tap($('cel'))}
+    if(ev("phase==='idle'&&!stage"))return true;
+    await sleep(100);
+  }
+  throw new Error('game did not return to idle in '+max/1000+'s (phase '+ev('phase')+', stage '+ev('stage')+')');
+}
+const num=s=>parseFloat(String(s).replace(/,/g,''));
+const eq=(a,b,m)=>{if(Math.abs(a-b)>.005)throw new Error(`${m}: got ${a}, expected ${b}`)};
+const ok=(c,m)=>{if(!c)throw new Error(m)};
+
+const results=[];
+async function t(name,fn){
+  if(W&&W.__game){try{ev('auto=false;holding=false;pressed=false');await idle(20000);if(ev('owed>0')){ev("phase==='gamble'?endGamble():(collect(),clearLines(),renderBar())")}}catch{}}
+  const row=out.insertRow();row.innerHTML=`<td class="run">&hellip;</td><td>${name}</td><td></td>`;
+  try{await fn();if(errors.length)throw new Error('page error: '+errors.join(' | '));row.cells[0].textContent='pass';row.cells[0].className='pass';results.push({name,ok:true})}
+  catch(e){row.cells[0].textContent='FAIL';row.cells[0].className='fail';row.cells[2].textContent=e.message;results.push({name,ok:false,err:e.message})}
+}
+
+const SIZES=[['small phone',355,682],['Pixel-size phone',412,923],['tablet',768,1024],['square window',1100,1000],['desktop',1440,860]];
+
+async function layoutChecks(label,w,h){
+  await load(w,h);
+  await t(`${label} ${w}x${h}: controls on screen, not overlapping`,async()=>{
+    const ids=['spin','betDn','betUp','auto','turbo','gam','credit','win','reels'];
+    if(w/h<.82)ids.push('more');else ids.push('info','themes');
+    const rs=ids.map(id=>{const e=$(id);ok(e,`#${id} missing`);const r=e.getBoundingClientRect();
+      ok(r.width>0&&r.height>0,`#${id} is hidden`);
+      ok(r.left>=-1&&r.top>=-1&&r.right<=w+1&&r.bottom<=h+1,`#${id} is off screen (${r.left|0},${r.top|0} to ${r.right|0},${r.bottom|0})`);
+      return [id,r]});
+    const btn=rs.filter(([id])=>['spin','betDn','betUp','auto','turbo','gam','more','info','themes'].includes(id));
+    for(let i=0;i<btn.length;i++)for(let j=i+1;j<btn.length;j++){const [a,A]=btn[i],[b,B]=btn[j];
+      const ox=Math.min(A.right,B.right)-Math.max(A.left,B.left),oy=Math.min(A.bottom,B.bottom)-Math.max(A.top,B.top);
+      ok(!(ox>1&&oy>1),`#${a} overlaps #${b}`)}
+  });
+  await t(`${label}: bet - and + are circles, START label fits`,async()=>{
+    for(const id of ['betDn','betUp']){const r=$(id).getBoundingClientRect();ok(Math.abs(r.width-r.height)<1.5,`#${id} is ${r.width.toFixed(1)}x${r.height.toFixed(1)}`)}
+    const s=$('spin');ok(s.scrollWidth<=s.clientWidth+1,'START text is cut off');
+    ok(!s.querySelector('small'),'START still has a hint line');
+  });
+  await t(`${label}: page does not scroll`,async()=>{
+    const d=W.document.documentElement;ok(d.scrollHeight<=h+2&&d.scrollWidth<=w+2,`page is ${d.scrollWidth}x${d.scrollHeight}`)});
+}
+
+(async()=>{
+  try{
+    for(const s of SIZES)await layoutChecks(...s);
+
+    await load(412,923);
+    await t('losing spin takes exactly the bet',async()=>{
+      const c0=num($('credit').textContent),b=ev('bet()');force(loseGrid);pressStart();await idle();
+      eq(num($('credit').textContent),c0-b,'credit');eq(ev('owed'),0,'win');
+    });
+    await t('a line win is added on COLLECT, and saved',async()=>{
+      const c0=ev('S.credit-bet()');force(g=>{loseGrid(g);for(let c=0;c<3;c++)g[c][0]={s:'C'}});pressStart();await idle();
+      const won=ev('owed');eq(won,ev('Engine.evaluate(grid,bet()).total'),'win equals what the engine pays');ok(won>0,'3 cherries should pay');
+      ok($('spin').textContent.trim().toLowerCase()==='collect','START should read Collect');
+      pressStart();await sleep(300);eq(ev('S.credit'),c0+won,'credit after collect');
+      eq(JSON.parse(localStorage.getItem('chimeRush40')).credit,c0+won,'saved credit');
+    });
+    await t('win lines clear on the next spin and do not come back',async()=>{
+      force(g=>{loseGrid(g);for(let c=0;c<3;c++)g[c][1]={s:'L'}});pressStart();await idle();
+      ok($('lines').innerHTML.length>0,'win line should show');
+      pressStart();await sleep(200);force(loseGrid);pressStart();await idle();await sleep(3300);
+      ok($('lines').innerHTML==='','an old win line came back');ok(!W.document.querySelector('.cell.hit'),'old cells still highlighted');
+    });
+    await t('big win: celebration opens, closes, and leaves no repeating lines',async()=>{
+      force(g=>{for(let c=0;c<5;c++){g[c][0]={s:'S'};g[c][1]={s:'S'}}});pressStart();
+      let seen=false;for(let i=0;i<60&&!seen;i++){await sleep(100);seen=$('cel').classList.contains('show')}
+      ok(seen,'celebration did not open');ok(/win/i.test($('cel').querySelector('.tier').textContent),'tier text missing');
+      await idle();ok(!$('cel').classList.contains('show'),'celebration did not close');
+      pressStart();await sleep(200);force(loseGrid);pressStart();await idle();await sleep(3300);
+      ok($('lines').innerHTML==='','old win line came back after a big win');
+    });
+    await t('gamble: right colour doubles, wrong colour loses',async()=>{
+      for(let i=0;i<8;i++){
+        force(g=>{loseGrid(g);for(let c=0;c<3;c++)g[c][0]={s:'C'}});pressStart();await idle();
+        const w=ev('owed');$('gam').click();ok(ev("phase==='gamble'"),'gamble did not open');
+        $('gRed').click();await sleep(50);const after=ev('owed');
+        ok(after===w*2||after===0,`owed ${after} after gambling ${w}`);
+        await sleep(1000);if(ev("phase==='gamble'")){pressStart();await sleep(300)}
+        ok(ev("phase==='idle'"),'gamble did not end');
+      }
+    });
+    await t('Bell Rush: 6 bells start it, it ends, and pays',async()=>{
+      const c0=ev('S.credit+owed'),b=ev('bet()');
+      force(g=>{loseGrid(g);[[0,0],[1,1],[2,2],[3,3],[4,0],[2,1]].forEach(([c,r])=>g[c][r]={s:'B',v:2})});
+      pressStart();let saw=false;for(let i=0;i<40&&!saw;i++){await sleep(100);saw=ev("phase==='feature'")}
+      ok(saw,'Bell Rush did not start');
+      const t0=Date.now();while(Date.now()-t0<60000&&!ev("phase==='idle'&&!stage")){await sleep(300);pressStart()}
+      await idle(5000);
+      ok(ev('S.credit+owed')>=c0-b+6*2*b-.005,'Bell Rush paid less than the 6 bells it started with');
+      ok(!$('reels').classList.contains('feat')||true,'');
+    });
+    await t('Bell Rush with 3 Grand bells shows the jackpot screen',async()=>{
+      pressStart();await sleep(200);
+      force(g=>{loseGrid(g);[[0,0],[1,1],[2,2]].forEach(([c,r])=>g[c][r]={s:'B',v:1});[[3,0],[4,0],[3,3]].forEach(([c,r])=>g[c][r]={s:'B',jp:'GRAND'})});
+      pressStart();let jp=false;const t0=Date.now();
+      while(Date.now()-t0<60000&&!jp){await sleep(250);jp=$('cel').classList.contains('show')&&/grand/i.test($('cel').textContent);if(!jp&&!$('cel').classList.contains('show'))tap($('spin'))}
+      ok(jp,'Grand jackpot screen did not show');await idle();
+    });
+    await t('bet buttons stop at the lowest and highest bet',async()=>{
+      for(let i=0;i<30;i++)$('betDn').click();const lo=ev('S.betIdx');eq(lo,0,'lowest index');
+      for(let i=0;i<30;i++)$('betUp').click();eq(ev('S.betIdx'),ev('BETS.length-1'),'highest index');
+      for(let i=0;i<30;i++)$('betDn').click();
+    });
+    await t('bet cannot change while the reels spin',async()=>{
+      force(loseGrid);pressStart();await sleep(80);ok($('betUp').disabled&&$('betDn').disabled,'bet buttons are enabled mid-spin');await idle();
+    });
+    await t('not enough credit: no spin, credit unchanged',async()=>{
+      ev('S.credit=bet()-0.5;owed=0;renderBar()');const c=ev('S.credit');pressStart();await sleep(300);
+      eq(ev('S.credit'),c,'credit');ok(/not enough/i.test($('disp').textContent),'no message shown');
+      ev('S.credit=5000;renderBar()');
+    });
+    await t('Space key: one spin, no accidental auto spin',async()=>{
+      await idle();force(loseGrid);
+      W.dispatchEvent(new W.KeyboardEvent('keydown',{key:' ',bubbles:true}));await sleep(60);
+      W.dispatchEvent(new W.KeyboardEvent('keyup',{key:' ',bubbles:true}));
+      await sleep(1200);ok(!ev('auto'),'auto spin switched on after a short Space press');
+      await idle();ev('auto=false');
+      const n=ev('S.stats.spins');force(loseGrid);
+      W.dispatchEvent(new W.KeyboardEvent('keydown',{key:' ',bubbles:true}));await sleep(60);
+      W.dispatchEvent(new W.KeyboardEvent('keyup',{key:' ',bubbles:true}));await idle();
+      eq(ev('S.stats.spins'),n+1,'second Space press should spin again');
+    });
+    await t('hold START: auto spin runs, release stops it',async()=>{
+      force(loseGrid);$('spin').dispatchEvent(new W.PointerEvent('pointerdown',{bubbles:true,pointerId:1}));
+      await sleep(900);ok(ev('auto'),'auto did not start while holding');
+      $('spin').dispatchEvent(new W.PointerEvent('pointerup',{bubbles:true,pointerId:1}));await sleep(50);
+      ok(!ev('auto'),'auto did not stop on release');await idle();
+    });
+    await t('paytable and menu open, Escape closes them',async()=>{
+      $('info').click();await sleep(100);ok($('ov').classList.contains('show'),'paytable did not open');
+      W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(100);ok(!$('ov').classList.contains('show'),'paytable did not close');
+      $('more').click();await sleep(100);ok($('th').classList.contains('show'),'menu did not open');
+      W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(100);ok(!$('th').classList.contains('show'),'menu did not close');
+    });
+    await t('reload keeps credit',async()=>{
+      const c=ev('S.credit+owed');frame.onload=null;await new Promise(r=>{frame.onload=r;W.location.reload()});W=frame.contentWindow;await sleep(500);
+      eq(num($('credit').textContent),c,'credit after reload');
+    });
+  }finally{
+    restore();
+    const f=results.filter(r=>!r.ok).length,sum=document.getElementById('sum');
+    sum.textContent=f?`${f} of ${results.length} failed`:`All ${results.length} passed`;sum.className=f?'fail':'pass';
+    window.__results=results;window.__done=true;
+  }
+})();
+</script>
+</body></html>

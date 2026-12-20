@@ -30,3 +30,8 @@ Once installed, it opens full-screen and works offline.
 ## Sound credits
 
 Collect and card sounds: [Casino Audio](https://kenney.nl/assets/casino-audio); win and bonus jingles: [Music Jingles](https://kenney.nl/assets/music-jingles). Both by Kenney (kenney.nl), CC0. Licences in `sounds/`. Other sounds are generated in the browser.
+
+## Tests
+
+- **Engine tests** (no install needed, Node 18+): `npm test`. They read the game engine straight out of `index.html`, check paylines, wilds, scatters, Bell Rush and the jackpot rules, and run a 300,000-spin simulation that prints an estimated return to player (about 94%; an estimate, not an exact figure).
+- **UI tests**: serve the folder and open `tests/ui.html`. It plays the real game in a frame at five screen sizes with forced spins: losing spin, line win and collect, win lines clearing, big-win celebration, gamble, Bell Rush, Grand jackpot screen, bet limits, not enough credit, Space key, hold-to-auto, menus and reload. Your saved credit and settings are put back when it finishes.

@@ -474,6 +474,10 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 .narrow{display:flex;flex-direction:column;box-sizing:border-box}
 .narrow .cab{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
 .narrow .deck{margin-top:auto}
+/* START: one clear word, no hint line */
+.start{font-size:22px;letter-spacing:.5px}
+.narrow .start{font-size:18px}
+.narrow .start.collect{font-size:15px}
 </style>
 </head>
 <body>
@@ -928,7 +932,7 @@ function renderBar(win){
   const sp=$('spin'),col=!stage&&(phase==='gamble'||(owed>0&&phase==='idle'&&!auto));
   const [lab,hint]=stage==='reels'?['Stop','tap = quick stop']:stage?[rush?'Fast':'Skip','tap = speed up']
     :col?['Collect',phase==='gamble'?'take the win':'tap again = spin']:auto?['Auto',holding?'release = stop':'tap = stop auto']:['Start','hold = auto spin'];
-  sp.innerHTML=lab+'<small>'+hint+'</small>';sp.classList.toggle('collect',col);sp.classList.toggle('busy',!!stage);
+  sp.textContent=lab;sp.title=hint.charAt(0).toUpperCase()+hint.slice(1);sp.setAttribute('aria-description',hint);sp.classList.toggle('collect',col);sp.classList.toggle('busy',!!stage);
   $('auto').classList.toggle('on',auto);$('turbo').classList.toggle('on',turbo);
   $('sndTxt').textContent=S.mute?'Muted':'Sound';$('sndWave').style.display=S.mute?'none':'';
 }
@@ -1250,9 +1254,8 @@ const sb=$('spin');
 sb.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();try{sb.setPointerCapture(e.pointerId)}catch{}press()});
 sb.addEventListener('pointerup',release);sb.addEventListener('pointercancel',release);sb.addEventListener('lostpointercapture',release);
 sb.addEventListener('contextmenu',e=>e.preventDefault());
-sb.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')release()});
-addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')){e.preventDefault();e.stopPropagation();if(!e.repeat)press()}});
-sb.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')release()});
+// Space/Enter act like holding START: the release can happen anywhere, so listen on the window
+addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')release()});
 $('betUp').onclick=()=>setBet(S.betIdx+1);
 $('betDn').onclick=()=>setBet(S.betIdx-1);
 $('max').onclick=()=>setBet(BETS.length-1);
@@ -1267,7 +1270,7 @@ $('snd').onclick=()=>{S.mute=!S.mute;renderBar();save();SFX.click()};
 $('refill').onclick=()=>{if(phase!=='idle'&&phase!=='gamble')return;SFX.click();auto=false;phase='idle';owed=0;S.credit=5000;S.stats={spins:0,bet:0,won:0};clearLines();logo();renderBar();save()};
 addEventListener('keydown',e=>{
   if($('ov').classList.contains('show')||$('th').classList.contains('show')||$('wd').classList.contains('show')){if(e.key==='Escape')['ov','th','wd'].forEach(i=>$(i).classList.remove('show'));return}
-  if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
+  if(e.target.tagName==='BUTTON'&&e.target.id!=='spin'&&(e.key===' '||e.key==='Enter'))return;
   if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)press()}
   else if(e.key==='ArrowUp')$('betUp').click();else if(e.key==='ArrowDown')$('betDn').click();
   else if(e.key==='g'||e.key==='G')startGamble();
@@ -1287,6 +1290,8 @@ function start(d){
 window.claude?.hot?.snapshot?.(()=>({...S,credit:S.credit+owed}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 document.fonts?.ready.then(fit);
+// automated tests (tests/ui.html) open the page with ?test and read game state through this; off otherwise
+if(/[?&]test\b/.test(location.search))window.__game=src=>eval(src);
 // installable app: works when hosted on your own https site (blocked inside the claude.ai viewer)
 try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}
 }
