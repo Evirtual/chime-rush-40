@@ -1,14 +1,11 @@
 // Engine tests. Run with:  node --test tests/
-// The engine lives inside index.html (<script id="engine">), so the test pulls it out of the built page:
-// what is tested is exactly what players get.
+// The engine is js/engine.js, the same file the page loads, so what is tested is exactly what players get.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const m = html.match(/<script id="engine">([\s\S]*?)<\/script>/);
-if (!m) throw new Error('engine script not found in index.html');
-const Engine = new Function(m[1] + ';return Engine')();
+const src = readFileSync(new URL('../js/engine.js', import.meta.url), 'utf8');
+const Engine = new Function(src + ';return Engine')();
 
 // small seeded RNG so random tests are repeatable
 const rng = seed => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);

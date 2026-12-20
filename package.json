@@ -2,6 +2,9 @@
   "name": "chime-rush-40",
   "private": true,
   "scripts": {
-    "test": "node --test tests/engine.test.mjs"
+    "test": "node --test tests/engine.test.mjs",
+    "test:ui": "node tools/run-ui-tests.mjs",
+    "serve": "node tools/serve.mjs . 5192",
+    "kit": "node ../arcade-kit/sync.mjs ."
   }
 }

@@ -25,7 +25,8 @@ Once installed, it opens full-screen and works offline.
 | --- | --- |
 | `index.html` | The whole game |
 | `manifest.webmanifest`, icons | Install details |
-| `sw.js` | Offline cache. Bump `VERSION` in it after changing any file. |
+| `sw.js`, `precache.json` | Offline cache and its file list (see below). |
+| `css/app.css`, `js/engine.js`, `js/app.js` | Styles, game engine (no DOM), screen and controls. |
 
 ## Sound credits
 
@@ -33,5 +34,11 @@ Collect and card sounds: [Casino Audio](https://kenney.nl/assets/casino-audio); 
 
 ## Tests
 
-- **Engine tests** (no install needed, Node 18+): `npm test`. They read the game engine straight out of `index.html`, check paylines, wilds, scatters, Bell Rush and the jackpot rules, and run a 300,000-spin simulation that prints an estimated return to player (about 94%; an estimate, not an exact figure).
-- **UI tests**: serve the folder and open `tests/ui.html`. It plays the real game in a frame at five screen sizes with forced spins: losing spin, line win and collect, win lines clearing, big-win celebration, gamble, Bell Rush, Grand jackpot screen, bet limits, not enough credit, Space key, hold-to-auto, menus and reload. Your saved credit and settings are put back when it finishes.
+- **Engine tests** (no install needed, Node 18+): `npm test`. They load `js/engine.js`, the same file the page uses, check paylines, wilds, scatters, Bell Rush and the jackpot rules, and run a 300,000-spin simulation that prints an estimated return to player (about 94%; an estimate, not an exact figure).
+- **UI tests**: `npm run serve`, then open http://127.0.0.1:5192/tests/ui.html (or `npm run test:ui` from the command line). It plays the real game in a frame at five screen sizes with forced spins: losing spin, line win and collect, win lines clearing, big-win celebration, gamble, Bell Rush, Grand jackpot screen, bet limits, not enough credit, Space key, hold-to-auto, menus and reload. Your saved credit and settings are put back when it finishes.
+
+## Deploys and shared tooling
+
+Shared tooling comes from arcade-kit (a folder named `arcade-kit` next to this one; not on GitHub yet): `sw.js`, `js/version.js`, `tools/serve.mjs`, `tools/precache.mjs`, `tools/run-ui-tests.mjs` and `.github/workflows/deploy.yml`. Edit them there, then run `npm run kit` here (with arcade-kit checked out next to this folder).
+
+Deploys: every push to main runs the engine tests and the UI tests in headless Chromium on GitHub Actions. Only if they all pass is the commit published to GitHub Pages. The deploy stamps the commit id into `sw.js` (so installed copies update) and writes `version.json`, shown at the bottom of the Menu. There is nothing to bump by hand. After adding or removing a sound, image, script or stylesheet, run `npm run kit` (or `node tools/precache.mjs`) to refresh `precache.json`, the offline file list; CI fails if it is out of date.
