@@ -921,9 +921,16 @@ const cellEl=(c,r)=>strips[c].children[r];
 
 const cap=k=>k[0]+k.slice(1).toLowerCase();
 // amounts shrink to fit their space (long credit, big jackpots) instead of running into each other
-function fitNum(el){if(!el)return;el.style.fontSize='';const w=el.clientWidth,sw=el.scrollWidth;
-  if(w>0&&sw>w+.5){const f=parseFloat(getComputedStyle(el).fontSize);el.style.fontSize=Math.max(9,f*w/sw*.97).toFixed(1)+'px'}}
-function fitNums(){['credit','bet','bet2','win'].forEach(id=>fitNum($(id)));document.querySelectorAll('.jp span:last-child').forEach(fitNum)}
+// On phones Credit / Bet / Win sit in fixed columns: a number may use at most 80% of its column so
+// neighbours never look cramped. Elsewhere (sized by their own text) they only shrink if they overflow.
+const ROOMY=['credit','bet','win'];
+function fitNum(el){if(!el)return;el.style.fontSize='';const w=el.clientWidth;if(!w)return;
+  const fill=machine.classList.contains('narrow')&&ROOMY.includes(el.id)?.8:1;
+  const r=document.createRange();r.selectNodeContents(el);const tw=r.getBoundingClientRect().width;
+  if(tw>w*fill+.5){const FILL=fill;const f=parseFloat(getComputedStyle(el).fontSize);el.style.fontSize=Math.max(9,f*w*FILL/tw).toFixed(1)+'px'}}
+function fitNums(){['credit','bet','bet2','win'].forEach(id=>fitNum($(id)));document.querySelectorAll('.jp span:last-child').forEach(fitNum);
+  // phone: Credit, Bet and Win share one size (the smallest that fits) so the row reads evenly
+  if(machine.classList.contains('narrow')){const els=ROOMY.map($),m=Math.min(...els.map(e=>parseFloat(getComputedStyle(e).fontSize)));els.forEach(e=>e.style.fontSize=m+'px')}}
 addEventListener('resize',()=>requestAnimationFrame(fitNums));
 function renderJps(n){
   $('jps').innerHTML=JPS.map(k=>{const need=Engine.NEED[k],got=n?Math.min(n[k],need):0;
@@ -953,7 +960,7 @@ function countUp(el,to,ms){
   return new Promise(res=>{
     if(reduce||ms<=0){el.textContent=fmt(to);return res()}
     const st=performance.now();let last=0;
-    const f=now=>{const p=rush?1:Math.min(1,(now-st)/ms);el.textContent=fmt(to*p);if(el.id==='win')fitNum(el);
+    const f=now=>{const p=rush?1:Math.min(1,(now-st)/ms);el.textContent=fmt(to*p);if(el.id==='win')fitNums();
       if(now-last>220){SFX.coin();last=now}
       p<1?requestAnimationFrame(f):res()};
     requestAnimationFrame(f);
@@ -1139,7 +1146,7 @@ async function feature(g,b){
     if(it.c!=null)cellEl(it.c,it.r).classList.add('hit');
     if(it.jp){$('jp'+it.jp)?.classList.add('flash');SFX.jackpot()}else if(it.jpBell)SFX.click();else SFX.coin();
     sum+=it.amt;const el=$('cnt');if(el)el.textContent=fmt(sum);
-    $('win').textContent=fmt(before+sum);fitNum($('win'));
+    $('win').textContent=fmt(before+sum);fitNums();
     await sleep(it.jp?1000:170);
   }
   const won=ft.won;
