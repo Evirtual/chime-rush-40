@@ -545,6 +545,42 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 .machine.narrow .betgrp{align-self:start;margin:16px 0 0}
 .machine.narrow .betgrp .val small{top:-17px;line-height:16px}
 .machine.narrow.tall .topper .logo{font-size:34px}
+/* ===== screen design v5: centred jackpot ladder + Bell Rush meter band ===== */
+.machine.narrow .jps{gap:8px}
+.machine.narrow .jp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:56px;padding:4px 4px 5px;
+  border:1.5px solid color-mix(in srgb,#ffd24a 70%,transparent);box-shadow:inset 0 1px 0 #ffffff55,inset 0 -8px 14px #0000004d,0 0 0 1px #00000066}
+.machine.narrow .jp .jb{position:absolute;left:6px;top:5px;height:auto}
+.machine.narrow .jp .jb svg{width:14px;height:14px}
+.machine.narrow .jp .jb em{font-size:8.5px}
+.machine.narrow .jp b{font-size:10.5px;letter-spacing:1.5px;opacity:.95}
+.machine.narrow .jp span:last-child{font-size:19px;line-height:1.1;text-align:center;max-width:100%}
+.machine.narrow .jp.GRAND{height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:4px 16px;
+  border:2px solid #ffd24a;box-shadow:inset 0 1px 0 #ffffff66,inset 0 -10px 18px #00000059,0 0 0 1px #000a,0 0 18px #ff3b4a66}
+.machine.narrow .jp.GRAND .jb{left:12px;top:50%;transform:translateY(-50%)}
+.machine.narrow .jp.GRAND .jb svg{width:24px;height:24px}
+.machine.narrow .jp.GRAND b{flex:none;text-align:center;font-size:12px;letter-spacing:3px}
+.machine.narrow .jp.GRAND span:last-child{font-size:32px;text-align:center}
+.machine.narrow .jp .jb{display:flex;align-items:center;gap:2px}
+/* Bell Rush meter (the idle message) */
+.meter{display:flex;align-items:center;justify-content:center;gap:10px}
+.meter .mlbl{font:800 12px Rubik,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#ffd24a}
+.meter .mcnt{font:800 12px Rubik,sans-serif;color:#cdb8c8;min-width:22px;text-align:left;font-variant-numeric:tabular-nums}
+.meter .pips{display:flex;gap:5px}
+.meter .pips i{display:block;width:20px;height:20px;opacity:.22;filter:grayscale(1);transition:opacity .25s,filter .25s,transform .25s}
+.meter .pips i svg{width:100%;height:100%;display:block}
+.meter .pips i.on{opacity:1;filter:drop-shadow(0 0 5px #ffc83acc);transform:scale(1.08)}
+.meter .mlbl{min-width:0}
+.machine.narrow .disp .pop.idle{width:100%}
+@media (prefers-reduced-motion:reduce){.meter .pips i{transition:none}}
+/* plaques: centred "bell + count + NAME" line over the value, same pattern on all four */
+.machine.narrow .jp,.machine.narrow .jp.GRAND{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;justify-content:center;align-content:center;align-items:center;column-gap:5px;row-gap:1px}
+.machine.narrow .jp .jb,.machine.narrow .jp.GRAND .jb{position:static;transform:none;display:flex;align-items:center;gap:2px}
+.machine.narrow .jp span:last-child,.machine.narrow .jp.GRAND span:last-child{grid-column:1/-1}
+.machine.narrow .jp.GRAND .jb svg{width:16px;height:16px}
+.machine.narrow .jp.GRAND .jb em{font-size:9.5px}
+.machine.narrow .jp,.machine.narrow .jp.GRAND{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:center;align-items:center;column-gap:5px;row-gap:1px}
+.machine.narrow .jp b{flex:none;width:auto;margin:0;padding:0;text-align:center}
+.machine.narrow .jp span:last-child,.machine.narrow .jp.GRAND span:last-child{flex:0 0 100%}
 </style>
 </head>
 <body>
@@ -1030,7 +1066,10 @@ function renderBar(win){
   $('sndTxt').textContent=S.mute?'Muted':'Sound';$('sndWave').style.display=S.mute?'none':'';
 }
 const disp=(h,cls='')=>{$('disp').innerHTML=`<div class="pop ${cls}">${h}</div>`};
-const logo=()=>disp('<div class="lbl">Good luck!</div><div class="sub">6 or more bells start the Bell Rush respins</div>','idle');
+// idle message = the Bell Rush meter: one marker per bell on screen, 6 start Bell Rush
+const logo=(n=grid?Engine.bellCount(grid):0)=>{const k=Math.min(n,Engine.TRIGGER);
+  disp(`<div class="meter" role="img" aria-label="${k} of ${Engine.TRIGGER} bells for Bell Rush"><span class="mlbl">Bell Rush</span><span class="pips">${
+    Array.from({length:Engine.TRIGGER},(_,i)=>`<i class="${i<k?'on':''}">${bellSvg()}</i>`).join('')}</span><span class="mcnt">${k}/${Engine.TRIGGER}</span></div>`,'idle')};
 
 function countUp(el,to,ms){
   return new Promise(res=>{
@@ -1152,7 +1191,7 @@ async function spin(){
   if(S.credit<b){auto=false;disp('<div class="lbl">Not enough credits</div><div class="sub">Lower the bet or reset to 5,000</div>');renderBar();return}
   S.credit-=b;S.stats.spins++;S.stats.bet+=b;
   S.extra.MAJOR+=b*.004;S.extra.GRAND+=b*.002;
-  phase='spinning';rush=false;stage='reels';renderJps();renderBar(0);logo();save();
+  phase='spinning';rush=false;stage='reels';renderJps();renderBar(0);logo(0);save();
   const g=Engine.spinGrid(Math.random);
   await animateReels(g);grid=g;reelStops=[];setStage(null);
   const res=Engine.evaluate(g,b),lb=b/40;
@@ -1175,6 +1214,7 @@ async function spin(){
     await Promise.all([countUp($('cnt'),owed,ms),countUp($('win'),owed,ms)]);
   }
   if(!win&&!owed&&Engine.bellCount(g)===Engine.TRIGGER-1)disp(`<div class="lbl">${Engine.TRIGGER-1} bells</div><div class="sub">Bell values and coloured bells only pay inside Bell Rush, which needs 6 bells. 1 more would have started it.</div>`);
+  if(!win&&!owed&&Engine.bellCount(g)<Engine.TRIGGER-1)logo();
   phase='idle';stage=null;rush=false;save();renderBar();
   if(auto)setTimeout(()=>{if(auto&&phase==='idle')spin()},win>=b*20?2600:win?1300:350);
 }
