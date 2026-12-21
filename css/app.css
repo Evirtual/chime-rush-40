@@ -639,3 +639,6 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 .opts>.opt:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 4px)}
 .opt{justify-content:center;text-align:center;gap:8px;padding:8px;font-size:clamp(13px,3.9vw,15px)}
 #moreSlot2 .bill{justify-items:center;text-align:center}
+
+/* jackpot tiles: a little air between the name and the amount */
+.machine.narrow .jp,.machine.narrow .jp.GRAND{row-gap:4px}
