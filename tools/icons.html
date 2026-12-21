@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Chime Rush 40 - icon maker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
+<style>body{background:#222;color:#ddd;font:14px system-ui;margin:16px}canvas{margin:6px;vertical-align:top;background:#444}</style>
+</head><body>
+<p>Draws the app icons. With <code>?save</code> and <code>npm run serve</code> running, it writes them into the project.</p>
+<div id="out"></div>
+<script>
+// a gold bell on a wine-red tile, with a 40 badge on its rim
+function draw(size, maskable) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'), s = size;
+  const bg = g.createRadialGradient(s * .5, s * .4, 0, s * .5, s * .5, s * .78);
+  bg.addColorStop(0, '#a3264f'); bg.addColorStop(.55, '#5a0f2c'); bg.addColorStop(1, '#2a0614');
+  g.fillStyle = bg;
+  if (maskable) g.fillRect(0, 0, s, s); else { g.beginPath(); g.roundRect(0, 0, s, s, s * .2); g.fill(); }
+  if (!maskable) { g.lineWidth = s * .022; g.strokeStyle = '#f5c451'; g.beginPath(); g.roundRect(s * .03, s * .03, s * .94, s * .94, s * .18); g.stroke(); }
+  const k = maskable ? .8 : 1;
+  g.save(); g.translate(s / 2, s / 2); g.scale(k, k); g.translate(-s / 2, -s / 2);
+  // a soft light behind the bell
+  const glow = g.createRadialGradient(s * .5, s * .46, 0, s * .5, s * .46, s * .44);
+  glow.addColorStop(0, '#ffd56a66'); glow.addColorStop(1, '#ffd56a00');
+  g.fillStyle = glow; g.fillRect(0, 0, s, s);
+  // sparkles, mirrored left and right
+  const star = (x, y, r) => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * .3 : r; g.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } g.closePath(); g.fill(); };
+  g.fillStyle = '#fff1b8';
+  star(s * .17, s * .27, s * .045); star(s * .83, s * .27, s * .045); star(s * .12, s * .55, s * .028); star(s * .88, s * .55, s * .028);
+  // swing lines
+  g.strokeStyle = '#ffd56aaa'; g.lineWidth = s * .018; g.lineCap = 'round';
+  for (const d of [-1, 1]) for (const [r, a] of [[.36, .32], [.42, .28]]) { g.beginPath(); g.arc(s * .5, s * .5, s * r, -Math.PI / 2 + d * (Math.PI / 2 - a) - .16, -Math.PI / 2 + d * (Math.PI / 2 - a) + .16); g.stroke(); }
+  // top loop
+  g.strokeStyle = '#c8861e'; g.lineWidth = s * .03;
+  g.beginPath(); g.arc(s * .5, s * .17, s * .045, Math.PI * .9, Math.PI * .1); g.stroke();
+  // the bell: a waisted shape that flares into a rim
+  const body = new Path2D();
+  body.moveTo(s * .5, s * .19);
+  body.bezierCurveTo(s * .63, s * .19, s * .69, s * .27, s * .69, s * .42);
+  body.bezierCurveTo(s * .69, s * .56, s * .72, s * .64, s * .8, s * .7);
+  body.lineTo(s * .2, s * .7);
+  body.bezierCurveTo(s * .28, s * .64, s * .31, s * .56, s * .31, s * .42);
+  body.bezierCurveTo(s * .31, s * .27, s * .37, s * .19, s * .5, s * .19);
+  body.closePath();
+  g.shadowColor = '#0008'; g.shadowBlur = s * .05; g.shadowOffsetY = s * .02;
+  const gold = g.createLinearGradient(s * .2, 0, s * .8, 0);
+  gold.addColorStop(0, '#a86a12'); gold.addColorStop(.28, '#f7c948'); gold.addColorStop(.42, '#fff2b0'); gold.addColorStop(.6, '#f2b632'); gold.addColorStop(1, '#8a5208');
+  g.fillStyle = gold; g.fill(body);
+  g.shadowColor = 'transparent';
+  // a band around the shoulder
+  g.save(); g.clip(body);
+  g.fillStyle = '#00000026'; g.fillRect(0, s * .5, s, s * .035);
+  g.fillStyle = '#ffffff55'; g.fillRect(0, s * .535, s, s * .01);
+  g.restore();
+  // clapper, below the rim
+  const cl = g.createRadialGradient(s * .48, s * .77, 0, s * .5, s * .78, s * .07);
+  cl.addColorStop(0, '#fff2b0'); cl.addColorStop(1, '#b0741a');
+  g.fillStyle = cl; g.beginPath(); g.arc(s * .5, s * .78, s * .06, 0, Math.PI * 2); g.fill();
+  // rim
+  const rim = g.createLinearGradient(0, s * .68, 0, s * .76);
+  rim.addColorStop(0, '#ffe08a'); rim.addColorStop(1, '#b0741a');
+  g.fillStyle = rim; g.beginPath(); g.roundRect(s * .16, s * .68, s * .68, s * .07, s * .035); g.fill();
+  // 40 on the bell, centred
+  g.fillStyle = '#6a1030'; g.font = `${s * .15}px Bungee`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('40', s * .5, s * .405);
+  g.restore();
+  return c;
+}
+const SETS = [['icon-192', 192, false], ['icon-512', 512, false], ['icon-maskable-512', 512, true], ['apple-touch-icon', 180, true]];
+document.fonts.load('40px Bungee').then(async () => {
+  const save = new URLSearchParams(location.search).has('save');
+  const log = [];
+  for (const [name, size, mask] of SETS) {
+    const c = draw(size, mask); c.title = name; document.getElementById('out').append(c);
+    if (save) {
+      const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+      const res = await fetch('/__icon/' + name + '.png', { method: 'PUT', body: blob });
+      log.push(name + ': ' + res.status);
+    }
+  }
+  document.title = save ? 'saved ' + log.join(', ') : 'drawn';
+});
+</script>
+</body></html>
