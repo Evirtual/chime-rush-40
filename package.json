@@ -3,8 +3,12 @@
   "private": true,
   "scripts": {
     "test": "node --test tests/engine.test.mjs",
-    "test:ui": "node tools/run-ui-tests.mjs",
-    "serve": "node tools/serve.mjs . 5192",
-    "kit": "node ../arcade-kit/sync.mjs ."
+    "test:ui": "arcade-kit test-ui",
+    "serve": "arcade-kit serve 5192",
+    "kit": "arcade-kit sync",
+    "precache": "arcade-kit precache"
+  },
+  "devDependencies": {
+    "arcade-kit": "github:Evirtual/arcade-kit#v1.0.0"
   }
 }
