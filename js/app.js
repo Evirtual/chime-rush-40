@@ -120,7 +120,7 @@ let P={vis:'ruby',snd:'arcade',vol:80};
 try{P={...P,...JSON.parse(localStorage.getItem('chimeRush40prefs')||'{}')}}catch{}
 if(!VIS[P.vis])P.vis='ruby';if(!SND[P.snd])P.snd='arcade';
 const savePrefs=()=>{try{localStorage.setItem('chimeRush40prefs',JSON.stringify(P))}catch{}};
-function applyVis(){const v=VIS[P.vis].v,st=document.documentElement.style;for(const k in v)st.setProperty('--'+k,v[k]);document.querySelector('meta[name=theme-color]')?.setAttribute('content',v.sky)}
+function applyVis(){const v=VIS[P.vis].v,st=document.documentElement.style;for(const k in v)st.setProperty('--'+k,v[k]);document.querySelector('meta[name=theme-color]')?.setAttribute('content',v.cab1)}
 applyVis();
 
 // ---------- sound: synthesised live through a warm filter and a small reverb; audio unlocks on first touch so nothing lags ----------

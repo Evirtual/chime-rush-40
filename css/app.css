@@ -287,7 +287,7 @@ html.phone #stage{padding:env(safe-area-inset-top) env(safe-area-inset-right) en
 .sheet .row{display:flex;gap:8px;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* no cabinet: on every screen the game itself is the machine */
-body{background:radial-gradient(120% 70% at 50% 0,var(--cab1),var(--cab2) 55%,#07020a)}
+body{background:linear-gradient(var(--cab1),transparent 72px) fixed,radial-gradient(120% 70% at 50% 0,var(--cab1),var(--cab2) 55%,#07020a)}
 body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.machine::after{display:none}
 .machine,.wide{background:none;box-shadow:none;border-radius:0}
 .topper{background:none;box-shadow:none;padding:6px 0 4px;margin:0 0 8px}
