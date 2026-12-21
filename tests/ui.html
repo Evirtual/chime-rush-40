@@ -115,7 +115,7 @@ async function layoutChecks(label,w,h){
     await load(412,923);
     for(const [w,h] of [[355,682],[414,736],[412,883]]){
       await load(w,h);
-      await t(`phone ${w}x${h}: every banner state is the same two lines: heading at the title's size, one 13px line, same place; inside the banner and clear of the bells`,async()=>{
+      await t(`phone ${w}x${h}: every banner state is a heading at the title's size over a 13px line, centred in the banner; inside it and clear of the bells`,async()=>{
         const dp=$('disp'),states=["logo()",
           "say('Lost','The card was \\u2660')","say('Gamble','Red or black: double it or lose it')","say('Low credit','Not enough for this bet: lower it or reset to 5,000')",
           "say('Bell Rush!','3 respins: every new bell resets them','bigwin')","say('5 bells','Bell Rush needs 6: one more would have started it')",
@@ -129,12 +129,13 @@ async function layoutChecks(label,w,h){
           ok(hd&&sub,`${st}: not heading + line`);hd.style.animation='none';
           const m={hs:W.getComputedStyle(hd).fontSize,ss:W.getComputedStyle(sub).fontSize,top:Math.round(hd.getBoundingClientRect().top)};
           if(!ref)ref=m;else{eq(m.hs,ref.hs,`${st}: heading size`);eq(m.ss,ref.ss,`${st}: line size`)}
-          eq(m.ss,'13px',`${st}: line size`);if(ref!==m)eq(m.top,ref.top,`${st}: heading moved`);ok(sub.scrollHeight<=sub.clientHeight+1,`${st}: the line under the heading runs past 2 lines`);ok(parseFloat(m.hs)>=20,`${st}: heading ${m.hs}`);
+          eq(m.ss,'13px',`${st}: line size`);ok(sub.scrollHeight<=sub.clientHeight+1,`${st}: the line under the heading runs past 2 lines`);ok(parseFloat(m.hs)>=20,`${st}: heading ${m.hs}`);
           const a=dp.getBoundingClientRect();
           for(const el of [hd,sub]){const rg=W.document.createRange();rg.selectNodeContents(el);
             for(const r of rg.getClientRects()){ok(r.top>=a.top-1&&r.bottom<=a.bottom+1,`"${el.textContent}" spills out of the banner`);
               for(const deg of [-16,16])for(const b of bells){b.style.transform=`rotate(${deg}deg)`;const q=b.getBoundingClientRect();
                 if(q.bottom>r.top&&q.top<r.bottom){const g=b.classList.contains('bl')?r.left-q.right:q.left-r.right;ok(g>=6,`a bell swings to ${g.toFixed(1)}px from "${el.textContent}"`)}}}}
+          {const rs=[hd,sub].flatMap(el=>{const rg=W.document.createRange();rg.selectNodeContents(el);return [...rg.getClientRects()]}),top=Math.min(...rs.map(r=>r.top)),bot=Math.max(...rs.map(r=>r.bottom)),off=(top+bot)/2-(a.top+a.bottom)/2;ok(Math.abs(off)<=3,`${st}: the message sits ${off.toFixed(1)}px off the middle of the banner`)}
           ok(hd.scrollWidth<=hd.clientWidth+1,`heading "${hd.textContent}" is cut`);
         }}finally{bells.forEach(b=>{b.style.animation='';b.style.transform=''});ev('logo()')}
       });

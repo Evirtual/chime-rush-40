@@ -674,4 +674,5 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 .machine.narrow .disp .pop .sub{font-size:13px;line-height:1.3;display:block}
 .machine.narrow .disp .pop .sub.shine{font-size:13px;letter-spacing:3px}
 .bigwin .hd{animation:pulse .5s infinite alternate}
-.machine.narrow .disp .pop .sub{min-height:2.6em;max-height:2.6em;overflow:hidden}
+/* the line under the heading takes one or two lines as it needs, so the message is always centred in the banner */
+.machine.narrow .disp .pop .sub{max-height:2.6em;overflow:hidden}
