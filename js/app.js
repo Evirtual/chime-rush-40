@@ -121,7 +121,9 @@ let P={vis:'ruby',snd:'arcade',vol:80};
 try{P={...P,...JSON.parse(localStorage.getItem('chimeRush40prefs')||'{}')}}catch{}
 if(!VIS[P.vis])P.vis='ruby';if(!SND[P.snd])P.snd='arcade';
 const savePrefs=()=>{try{localStorage.setItem('chimeRush40prefs',JSON.stringify(P))}catch{}};
-function applyVis(){const v=VIS[P.vis].v,st=document.documentElement.style;for(const k in v)st.setProperty('--'+k,v[k]);document.querySelector('meta[name=theme-color]')?.setAttribute('content',v.cab1)}
+function applyVis(){const v=VIS[P.vis].v,st=document.documentElement.style;for(const k in v)st.setProperty('--'+k,v[k]);statusBar(v.cab1)}
+// the phone's status bar: the colour at the very top of the page (the cabinet's), or black while a big win dims the screen
+function statusBar(c){document.querySelector('meta[name=theme-color]')?.setAttribute('content',c)}
 applyVis();
 
 // ---------- sound: synthesised live through a warm filter and a small reverb; audio unlocks on first touch so nothing lags ----------
@@ -403,7 +405,7 @@ function celebrate(amount,b,jp=[]){
     tEl.className='tier'+(isJp?' jp':'');tEl.textContent=isJp?cap(name)+' jackpot':tier[1];
     sEl.textContent=isJp?(jp.length>1?'+ '+jp.filter(k=>k!==name).map(cap).join(' + ')+' jackpot':'Bell Rush'):(Math.floor(ratio)+'x your bet');
     aEl.textContent=fmt(0);
-    cel.classList.add('show');isJp?SFX.jackpot():SFX.win(true);
+    cel.classList.add('show');statusBar('#000000');isJp?SFX.jackpot():SFX.win(true);
     // falling coins on a canvas
     const cv=cel.querySelector('canvas'),ctx=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);
     const W=cv.width=innerWidth*dpr,H=cv.height=innerHeight*dpr;
@@ -427,7 +429,7 @@ function celebrate(amount,b,jp=[]){
       if(pos<1)requestAnimationFrame(step);else finish()};
     const hurry=()=>{rate=Math.max(rate,(1-pos)/700)};
     const finish=()=>{if(!counting)return;counting=false;aEl.textContent=fmt(amount);shownAt=performance.now();cel.classList.remove('pulse');void cel.offsetWidth;cel.classList.add('pulse');closeT=setTimeout(close,auto?1600:3500)};
-    const close=()=>{clearTimeout(closeT);alive=false;cancelAnimationFrame(raf);cel.classList.remove('show','pulse');cel.onpointerdown=null;removeEventListener('keydown',key,true);done()};
+    const close=()=>{clearTimeout(closeT);alive=false;cancelAnimationFrame(raf);cel.classList.remove('show','pulse');statusBar(VIS[P.vis].v.cab1);cel.onpointerdown=null;removeEventListener('keydown',key,true);done()};
     const tap=()=>{if(counting)hurry();else if(performance.now()-shownAt>=HOLD)close()};
     const key=e=>{if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopPropagation();tap()}};
     cel.onpointerdown=e=>{e.preventDefault();tap()};addEventListener('keydown',key,true);

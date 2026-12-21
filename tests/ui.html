@@ -135,6 +135,35 @@ async function layoutChecks(label,w,h){
       { const mf = await (await fetch(new URL('../manifest.webmanifest', location.href))).json(), v = k => W.getComputedStyle(W.document.documentElement).getPropertyValue(k).trim();
         eq(mf.theme_color, v('--nav'), 'navigation bar colour (fixed at install) = the colour the page fades into at the bottom'); eq(mf.background_color, mf.theme_color, 'splash colour = navigation bar'); }
     });
+    await t('status bar: the colour at the top of the page in every cabinet look, nothing glows onto that edge, and black while a big win dims the screen', async () => {
+      const meta = () => W.document.querySelector('meta[name=theme-color]').content.toLowerCase();
+      const css = k => W.getComputedStyle(W.document.documentElement).getPropertyValue(k).trim().toLowerCase();
+      const keep = ev('P.vis');
+      try {
+        for (const k of ev('Object.keys(VIS)')) {
+          ev(`P.vis=${JSON.stringify(k)};applyVis()`);
+          eq(meta(), css('--cab1'), k + ': status bar = cabinet colour');
+          const probe = W.document.createElement('i'); probe.style.color = css('--cab1'); W.document.body.append(probe);
+          const rgb = W.getComputedStyle(probe).color; probe.remove();
+          ok(W.getComputedStyle(W.document.body).backgroundImage.includes('linear-gradient(' + rgb), k + ': the page does not start in the cabinet colour');
+        }
+        // no outer glow may reach the top edge of the screen (it lit it up, and the status bar no longer matched)
+        for (const el of W.document.querySelectorAll('.cab *')) {
+          const r = el.getBoundingClientRect(); if (!r.height || r.top > 40) continue;
+          for (const sh of W.getComputedStyle(el).boxShadow.split(/,(?![^(]*\))/)) {
+            if (/inset|none/.test(sh)) continue;
+            const [x, y, blur = 0, spread = 0] = (sh.match(/-?[\d.]+px/g) || []).map(parseFloat);
+            ok(r.top + y - blur - spread >= 0, `${el.id || el.className}: its glow reaches ${(blur + spread - y - r.top).toFixed(1)}px past the top edge`);
+          }
+        }
+        ev("celebrate(500,10)"); await sleep(150);
+        eq(meta(), '#000000', 'status bar during the big win');
+        ok(W.document.getElementById('cel').getBoundingClientRect().height >= W.innerHeight - 1, 'the win screen covers the whole page');
+        for (let i = 0; i < 60 && W.document.getElementById('cel').classList.contains('show'); i++) { W.document.getElementById('cel').dispatchEvent(new W.PointerEvent('pointerdown')); await sleep(100); }
+        ok(!W.document.getElementById('cel').classList.contains('show'), 'the win screen closes');
+        eq(meta(), css('--cab1'), 'status bar back to the cabinet colour after the win');
+      } finally { ev(`P.vis=${JSON.stringify(keep)};applyVis()`); }
+    });
     await t('phone: Credit always shows the exact amount with cents (no K/M, no dropped cents)',async()=>{
       const keep=ev('S.credit');
       const parse=t=>{ok(/^\d{1,3}(,\d{3})*(\.\d\d)?$/.test(t),'not a full number: "'+t+'"');return +t.replace(/,/g,'')};
