@@ -1,3 +1,6 @@
+/* the Android navigation bar is painted in the manifest's theme_color, fixed when the app is installed:
+   --nav is that colour, the bottom of the page in the default look, and every look fades into it at the bottom */
+:root{--nav:#08020a}
 :root{color-scheme:dark;--ink:#fff4dc;--gold:#ffc83a;--neon:#ff2d55;--side:#19e3c1;--teal:#19e3c1;--top1:#8a1238;--top2:#3a0716;--top3:#1c040c;--cab1:#3a0d1c;--cab2:#1a0510;--cab3:#12040b;--disp1:#6a1236;--disp2:#1a0410;--reel1:#7a1a30;--reel2:#3a0814;--dot1:#7a1530;--dot2:#1d3a8a;--sky:#14040d;--wall:#2a0a1a;--floor:#3a0c1e;--floor2:#1a0610}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -242,7 +245,7 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
 #moreSlot2 .bill .slot{display:none}
 #moreSlot2 .bill .key{min-height:44px}
 /* phone: no casino backdrop or cabinet trim, the game fills the screen */
-html.phone body{background:linear-gradient(transparent calc(100% - 72px),var(--cab1)) fixed,linear-gradient(var(--cab1),var(--cab2) 45%,#08020a)}
+html.phone body{background:linear-gradient(transparent calc(100% - 40px),var(--nav)) fixed,linear-gradient(var(--cab1),var(--cab2) 45%,#08020a)}
 html.phone body::before,html.phone body::after,html.phone .vignette{display:none}
 html.phone #stage{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .narrow{width:440px;padding:0 4px;--ch:85px}
@@ -287,7 +290,7 @@ html.phone #stage{padding:env(safe-area-inset-top) env(safe-area-inset-right) en
 .sheet .row{display:flex;gap:8px;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* no cabinet: on every screen the game itself is the machine */
-body{background:linear-gradient(var(--cab1),transparent 72px) fixed,linear-gradient(transparent calc(100% - 72px),var(--cab1)) fixed,radial-gradient(120% 70% at 50% 0,var(--cab1),var(--cab2) 55%,#07020a)}
+body{background:linear-gradient(var(--cab1),transparent 72px) fixed,linear-gradient(transparent calc(100% - 40px),var(--nav)) fixed,radial-gradient(120% 70% at 50% 0,var(--cab1),var(--cab2) 55%,#07020a)}
 body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.machine::after{display:none}
 .machine,.wide{background:none;box-shadow:none;border-radius:0}
 .topper{background:none;box-shadow:none;padding:6px 0 4px;margin:0 0 8px}
