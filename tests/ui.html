@@ -113,6 +113,24 @@ async function layoutChecks(label,w,h){
     for(const s of SIZES)await layoutChecks(...s);
 
     await load(412,923);
+    for(const [w,h] of [[355,682],[412,883]]){
+      await load(w,h);
+      await t(`phone ${w}x${h}: Gamble opens inside the banner without moving the reels; START has room above for its glow and below`,async()=>{
+        const reelTop=()=>$('reels').getBoundingClientRect().top,d=$('disp'),h0=d.offsetHeight,r0=reelTop();
+        ev("owed=40;phase='idle';auto=false;ghist=[{s:'\\u2665',red:true},{s:'\\u2660',red:false},{s:'\\u2666',red:true},{s:'\\u2663',red:false},{s:'\\u2665',red:true},{s:'\\u2660',red:false}];startGamble()");
+        await sleep(300);
+        ok(ev("phase==='gamble'"),'gamble did not open');
+        eq(d.offsetHeight,h0,'banner height while gambling');ok(Math.abs(reelTop()-r0)<1,`reels moved ${(reelTop()-r0).toFixed(1)}px when Gamble opened`);
+        const g=W.document.querySelector('.gamble').getBoundingClientRect(),b=d.getBoundingClientRect();
+        ok(g.top>=b.top-1&&g.bottom<=b.bottom+1&&g.left>=b.left-1&&g.right<=b.right+1,'Gamble spills out of the banner');
+        ev("owed=0;phase='idle';logo();renderBar()");await sleep(100);
+        ok(Math.abs(reelTop()-r0)<1,'reels did not return');
+        const deck=W.document.querySelector('.deck'),dr=deck.getBoundingClientRect(),panelBottom=dr.top+parseFloat(W.getComputedStyle(deck,'::before').height)*dr.height/deck.offsetHeight,st=$('spin').getBoundingClientRect();
+        ok(st.top-panelBottom>=12,`START is ${(st.top-panelBottom).toFixed(1)}px under the panel; its glow needs 12`);
+        ok(h-st.bottom>=16,`START is ${(h-st.bottom).toFixed(1)}px from the bottom; needs 16`);
+      });
+    }
+    await load(412,923);
     await t('navigation bar: the page ends in the colour Android paints the bar with, so there is no seam', async () => {
       { const mf = await (await fetch(new URL('../manifest.webmanifest', location.href))).json(), v = k => W.getComputedStyle(W.document.documentElement).getPropertyValue(k).trim();
         eq(mf.theme_color, v('--nav'), 'navigation bar colour (fixed at install) = the colour the page fades into at the bottom'); eq(mf.background_color, mf.theme_color, 'splash colour = navigation bar'); }

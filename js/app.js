@@ -32,7 +32,8 @@ function fit(){
   machine.style.transform='translate(-50%,-50%)';
   if(narrow||wide){
     // fill the width, then give any spare height to the reels
-    const W2=narrow?W+12:W,H2=H,base=narrow?85:100,max=narrow?130:175;
+    // phone: 16px is kept free under the bottom row, so it does not sit on the navigation bar
+    const W2=narrow?W+12:W,H2=narrow?H-16:H,base=narrow?85:100,max=narrow?130:175;
     let ch=base;
     if(wide){
       // reels fill the height of the info column beside them
@@ -60,7 +61,7 @@ function fit(){
     let s=Math.min(W2/machine.offsetWidth,H2/machine.offsetHeight);
     // phone: stretch the column to the real screen height so header sits at the top and controls at the bottom
     if(narrow){machine.style.height='';const full=H2/s;if(full>machine.offsetHeight)machine.style.height=full.toFixed(1)+'px'}else machine.style.height='';
-    machine.style.transform=`translate(-50%,-50%) scale(${s})`;return;
+    machine.style.transform=narrow?`translate(-50%,calc(-50% - 8px)) scale(${s})`:`translate(-50%,-50%) scale(${s})`;return;
   }
   machine.style.removeProperty('--ch');machine.style.height='';
   const s=Math.min(W/machine.offsetWidth,H/machine.offsetHeight);
