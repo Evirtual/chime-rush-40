@@ -1,6 +1,10 @@
 /* the Android navigation bar is painted in the manifest's theme_color, fixed when the app is installed:
    --nav is that colour, the bottom of the page in the default look, and every look fades into it at the bottom */
 :root{--nav:#08020a}
+/* no word left alone on a line: text wraps "pretty"; buttons, table cells, headings and labels split their lines evenly.
+   Only the wrap style is set, so text kept on one line (white-space:nowrap) stays that way. */
+*{text-wrap-style:pretty}
+button,button *,td,td *,th,th *,h1,h2,h3,label,label *{text-wrap-style:balance}
 :root{color-scheme:dark;--ink:#fff4dc;--gold:#ffc83a;--neon:#ff2d55;--side:#19e3c1;--teal:#19e3c1;--top1:#8a1238;--top2:#3a0716;--top3:#1c040c;--cab1:#3a0d1c;--cab2:#1a0510;--cab3:#12040b;--disp1:#6a1236;--disp2:#1a0410;--reel1:#7a1a30;--reel2:#3a0814;--dot1:#7a1530;--dot2:#1d3a8a;--sky:#14040d;--wall:#2a0a1a;--floor:#3a0c1e;--floor2:#1a0610}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}

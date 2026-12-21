@@ -250,6 +250,38 @@ async function layoutChecks(label,w,h){
       $('spin').dispatchEvent(new W.PointerEvent('pointerup',{bubbles:true,pointerId:1}));await sleep(50);
       ok(!ev('auto'),'auto did not stop on release');await idle();
     });
+  await t('355x640: no text ends with one short word alone on its last line (main screen and every Menu page)', async () => {
+    await load(355, 640);
+    const D = W.document, rg = D.createRange(), cs = e => W.getComputedStyle(e);
+    // a block whose last line is one word, less than half as wide as its widest line
+    const lone = b => {
+      const tw = D.createTreeWalker(b, 4), ws = [];
+      for (let n; (n = tw.nextNode());) {
+        const pe = n.parentElement; if (pe !== b && !cs(pe).display.startsWith('inline')) continue;
+        const re = /[^\s\u00a0]+/g; let m;
+        while ((m = re.exec(n.data))) { rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const r = rg.getBoundingClientRect(); if (r.height) ws.push({ r, w: m[0] }); }
+      }
+      if (ws.length < 3) return null;
+      const lines = [];
+      for (const { r, w } of ws) { let l = lines.find(l => Math.abs(l.top - r.top) < 6); if (!l) lines.push(l = { top: r.top, left: r.left, right: r.right, words: [] }); l.left = Math.min(l.left, r.left); l.right = Math.max(l.right, r.right); l.words.push(w); }
+      const end = lines.reduce((a, l) => l.top > a.top ? l : a);
+      return lines.length > 1 && end.words.length === 1 && end.words[0].length > 1 && end.right - end.left < 0.5 * Math.max(...lines.map(l => l.right - l.left)) ? end.words[0] : null;
+    };
+    const bad = [];
+    const scan = (root, where) => {
+      for (const b of root.querySelectorAll('*')) {
+        if (!b.getClientRects().length || cs(b).display.startsWith('inline') && !cs(b).display.includes('block')) continue;
+        if (![...b.childNodes].some(n => n.nodeType === 3 && n.data.trim() || n.nodeType === 1 && cs(n).display === 'inline')) continue;
+        const w = lone(b); if (w) bad.push(`${where}: "${b.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)}" ends with "${w}"`);
+      }
+    };
+    scan(D.body, 'main');
+    for (const [btn, sheet] of [['more', 'th'], ['info', 'ov']]) { $(btn).click(); await sleep(80); ok($(sheet).classList.contains('show'), sheet + ' opens'); scan($(sheet), sheet === 'th' ? 'Menu' : 'Paytable'); }
+    W.document.querySelectorAll('.ov.show').forEach(o => o.classList.remove('show'));
+    ok(!bad.length, 'lines ending in one word: ' + bad.join(' | '));
+    await load(412, 923);
+  });
+
     await t('paytable and menu open, Escape closes them',async()=>{
       $('info').click();await sleep(100);ok($('ov').classList.contains('show'),'paytable did not open');
       W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(100);ok(!$('ov').classList.contains('show'),'paytable did not close');
