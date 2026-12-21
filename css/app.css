@@ -242,7 +242,7 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
 #moreSlot2 .bill .slot{display:none}
 #moreSlot2 .bill .key{min-height:44px}
 /* phone: no casino backdrop or cabinet trim, the game fills the screen */
-html.phone body{background:linear-gradient(var(--cab1),var(--cab2) 45%,#08020a)}
+html.phone body{background:linear-gradient(transparent calc(100% - 72px),var(--cab1)) fixed,linear-gradient(var(--cab1),var(--cab2) 45%,#08020a)}
 html.phone body::before,html.phone body::after,html.phone .vignette{display:none}
 html.phone #stage{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .narrow{width:440px;padding:0 4px;--ch:85px}
@@ -287,7 +287,7 @@ html.phone #stage{padding:env(safe-area-inset-top) env(safe-area-inset-right) en
 .sheet .row{display:flex;gap:8px;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* no cabinet: on every screen the game itself is the machine */
-body{background:linear-gradient(var(--cab1),transparent 72px) fixed,radial-gradient(120% 70% at 50% 0,var(--cab1),var(--cab2) 55%,#07020a)}
+body{background:linear-gradient(var(--cab1),transparent 72px) fixed,linear-gradient(transparent calc(100% - 72px),var(--cab1)) fixed,radial-gradient(120% 70% at 50% 0,var(--cab1),var(--cab2) 55%,#07020a)}
 body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.machine::after{display:none}
 .machine,.wide{background:none;box-shadow:none;border-radius:0}
 .topper{background:none;box-shadow:none;padding:6px 0 4px;margin:0 0 8px}
