@@ -115,14 +115,42 @@ async function layoutChecks(label,w,h){
     await load(412,923);
     for(const [w,h] of [[355,682],[412,883]]){
       await load(w,h);
-      await t(`phone ${w}x${h}: Gamble opens inside the banner without moving the reels; START has room above for its glow and below`,async()=>{
+      await t(`phone ${w}x${h}: the swinging title bells never reach the title`,async()=>{
+        const bl=W.document.querySelector('#disp .blogo');ok(bl&&bl.offsetWidth,'no title in the banner');
+        const t0=bl.getBoundingClientRect();let worst=99;
+        for(const deg of [-16,16])for(const b of W.document.querySelectorAll('.deco .bl,.deco .br')){b.style.animation='none';b.style.transform=`rotate(${deg}deg)`;const r=b.getBoundingClientRect();worst=Math.min(worst,b.classList.contains('bl')?t0.left-r.right:r.left-t0.right)}
+        W.document.querySelectorAll('.deco .bl,.deco .br').forEach(b=>{b.style.animation='';b.style.transform=''});
+        ok(worst>=6,`a bell swings to ${worst.toFixed(1)}px from the title; needs 6`);
+      });
+      await t(`phone ${w}x${h}: every banner message stays inside the banner, clear of the bells; headings read at title size`,async()=>{
+        const dp=$('disp'),msgs=[
+          ['Lost','Card was \u2660'],['Gamble','Red or black: double it or lose it'],['Not enough credits','Lower the bet or reset to 5,000'],
+          ['Bell Rush!','3 respins &mdash; every new bell resets them'],['5 bells','Bell values and coloured bells only pay inside Bell Rush, which needs 6'],
+          ['Full screen!','Jackpots: Grand, Major, Minor, Mini','20,000.00'],['3 respins remaining','bells collected &middot; held bells stay','12']];
+        const bells=[...W.document.querySelectorAll('.deco .bl,.deco .br')];bells.forEach(b=>b.style.animation='none');
+        try{for(const [l,sub,big] of msgs){
+          ev(`disp('<div class="lbl">${l}</div>${big?'<div class="big">'+big+'</div>':''}<div class="sub">${sub}</div>')`);await sleep(40);
+          const a=dp.getBoundingClientRect(),p=dp.querySelector('.pop');
+          if(!big){const fs=parseFloat(W.getComputedStyle(p.querySelector('.lbl')).fontSize);ok(fs>=20,`"${l}" heading is ${fs}px; the title is 20-27`)}
+          for(const el of p.querySelectorAll('.lbl,.sub,.big')){const rg=W.document.createRange();rg.selectNodeContents(el);
+            for(const r of rg.getClientRects()){ok(r.top>=a.top-1&&r.bottom<=a.bottom+1,`"${el.textContent}" spills out of the banner`);
+              for(const deg of [-16,16])for(const b of bells){b.style.transform=`rotate(${deg}deg)`;const q=b.getBoundingClientRect();
+                if(q.bottom>r.top&&q.top<r.bottom){const g=b.classList.contains('bl')?r.left-q.right:q.left-r.right;ok(g>=6,`a bell swings to ${g.toFixed(1)}px from "${el.textContent}"`)}}}}
+        }}finally{bells.forEach(b=>{b.style.animation='';b.style.transform=''});ev('logo()')}
+      });
+      await t(`phone ${w}x${h}: Gamble opens on the reels (blurred behind it) without moving them; START has room above for its glow and below`,async()=>{
         const reelTop=()=>$('reels').getBoundingClientRect().top,d=$('disp'),h0=d.offsetHeight,r0=reelTop();
         ev("owed=40;phase='idle';auto=false;ghist=[{s:'\\u2665',red:true},{s:'\\u2660',red:false},{s:'\\u2666',red:true},{s:'\\u2663',red:false},{s:'\\u2665',red:true},{s:'\\u2660',red:false}];startGamble()");
         await sleep(300);
         ok(ev("phase==='gamble'"),'gamble did not open');
         eq(d.offsetHeight,h0,'banner height while gambling');ok(Math.abs(reelTop()-r0)<1,`reels moved ${(reelTop()-r0).toFixed(1)}px when Gamble opened`);
-        const g=W.document.querySelector('.gamble').getBoundingClientRect(),b=d.getBoundingClientRect();
-        ok(g.top>=b.top-1&&g.bottom<=b.bottom+1&&g.left>=b.left-1&&g.right<=b.right+1,'Gamble spills out of the banner');
+        const wa=W.document.querySelector('.win-area'),gb=$('gbox');ok(gb&&wa.contains(gb),'Gamble is not on the reels');
+        ok(W.getComputedStyle($('reels')).filter.includes('blur'),'reels are not blurred behind Gamble');
+        const a=wa.getBoundingClientRect();
+        for(const el of [gb.querySelector('.card'),$('gRed'),$('gBlk'),gb.querySelector('.hist')]){const r=el.getBoundingClientRect();ok(r.top>=a.top-1&&r.bottom<=a.bottom+1&&r.left>=a.left-1&&r.right<=a.right+1,`${el.id||el.className} spills out of the reels`)}
+        ok(!d.querySelector('#gRed'),'Red/Black also shown in the banner');
+        ev("endGamble()");await sleep(450);
+        ok(!$('gbox')&&!W.getComputedStyle($('reels')).filter.includes('blur'),'Gamble did not clear off the reels');
         ev("owed=0;phase='idle';logo();renderBar()");await sleep(100);
         ok(Math.abs(reelTop()-r0)<1,'reels did not return');
         const deck=W.document.querySelector('.deck'),dr=deck.getBoundingClientRect(),panelBottom=dr.top+parseFloat(W.getComputedStyle(deck,'::before').height)*dr.height/deck.offsetHeight,st=$('spin').getBoundingClientRect();

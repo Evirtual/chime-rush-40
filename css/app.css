@@ -642,3 +642,27 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 
 /* jackpot tiles: a little air between the name and the amount */
 .machine.narrow .jp,.machine.narrow .jp.GRAND{row-gap:4px}
+
+/* gamble: on the reels, which blur behind it */
+.win-area .reels,.win-area .lines{transition:filter .25s}
+.win-area.gambling .reels,.win-area.gambling .lines{filter:blur(6px) brightness(.45) saturate(.8)}
+#gbox{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4dvh,18px);
+  padding:12px;text-align:center;animation:gin .25s ease-out}
+#gbox .card{width:clamp(76px,28%,124px);height:auto;font-size:clamp(34px,10vw,56px);border-width:3px;box-shadow:0 8px 24px #000c}
+#gbox .lbl{font:800 clamp(18px,3dvh,24px)/1.1 Rubik,sans-serif;color:#ffd24a;text-shadow:0 2px 0 #0008;font-variant-numeric:tabular-nums}
+#gbox .gbtns{display:flex;gap:12px;margin:0}
+#gbox .gbtns .key{min-width:min(118px,32vw);min-height:50px;font-size:17px;border-radius:14px}
+#gbox .hist{gap:5px;min-height:22px}
+@keyframes gin{from{opacity:0;transform:scale(.95)}}
+
+/* title bells: the title keeps clear of the bells' whole swing (16deg about the top adds ~30% of a bell's width) and shrinks to fit between them */
+.machine.narrow .pop.idle{width:100%;box-sizing:border-box;padding-inline:calc(5% + 1.3 * clamp(30px,11%,44px) + 6px)}
+.machine.narrow .disp .blogo{font-size:clamp(20px,7.6vw,27px);white-space:nowrap}
+#gbox .lbl.won{color:#5dff8a}#gbox .lbl.lost{color:#ff8a8a}
+
+/* banner messages read at the title's scale: a heading on its own ("Lost", "Gamble", "Bell Rush!") in the title's gold, the line under it 13px */
+.machine.narrow .disp .pop:not(.idle){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;box-sizing:border-box;padding-inline:calc(5% + 1.3 * clamp(30px,11%,44px) + 6px);text-align:center}
+.machine.narrow .disp .pop:not(.idle):not(:has(.big)) .lbl{font-family:Bungee,sans-serif;font-weight:400;font-size:clamp(20px,6.2vw,24px);line-height:1.05;letter-spacing:.5px;
+  background:linear-gradient(180deg,#fff3b0,#ffc83a 45%,#e07a00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #5a0d00)}
+.machine.narrow .disp .pop:not(.idle):has(.big) .lbl{font-size:15px;letter-spacing:1.5px}
+.machine.narrow .disp .pop:not(.idle) .sub{font-size:13px;line-height:1.3;opacity:.9}

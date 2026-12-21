@@ -324,7 +324,7 @@ const disp=(h,cls='')=>{const d=$('disp'),n=document.createElement('div');n.clas
     [[8,22],[20,70],[31,30],[44,80],[57,18],[69,64],[81,28],[92,74],[15,46],[86,50]].map(([x,y],i)=>`<b style="left:${x}%;top:${y}%;animation-delay:${(i*.37)%2.6}s"></b>`).join('');
   $('disp').prepend(deco)}
 // idle message: "Good luck!" with a light shimmer (phones show just this line)
-const logo=()=>disp('<div class="blogo">Chime Rush 40</div><div class="lbl shine">Good luck!</div><div class="sub">6 or more bells start the Bell Rush respins</div>','idle');
+const logo=()=>{gambleBox(null);disp('<div class="blogo">Chime Rush 40</div><div class="lbl shine">Good luck!</div><div class="sub">6 or more bells start the Bell Rush respins</div>','idle')};
 
 function countUp(el,to,ms){
   return new Promise(res=>{
@@ -529,7 +529,7 @@ async function feature(g,b){
   if(won.includes('MAJOR'))S.extra.MAJOR=0;
   if(won.includes('GRAND'))S.extra.GRAND=0;
   renderJps();SFX.win(true);
-  disp(`<div class="lbl">${ft.full?'Full screen &mdash; Grand jackpot!':`${ft.items.length} bells collected`}</div><div class="big">${fmt(ft.total)}</div><div class="sub">${won.length?'Jackpots: '+won.map(k=>k[0]+k.slice(1).toLowerCase()).join(', '):'Bell Rush complete'}</div>`,'bigwin');
+  disp(`<div class="lbl">${ft.full?'Full screen!':`${ft.items.length} bells collected`}</div><div class="big">${fmt(ft.total)}</div><div class="sub">${won.length?'Jackpots: '+won.map(k=>k[0]+k.slice(1).toLowerCase()).join(', '):'Bell Rush complete'}</div>`,'bigwin');
   await sleep(2400);
   reelsEl.classList.remove('feat');
   lastFeatureJp=ft.won.slice();
@@ -544,11 +544,20 @@ function startGamble(){
   if(phase!=='idle'||owed<=0||auto)return;
   phase='gamble';gstep=0;clearLines();SFX.fan();renderGamble();renderBar();
 }
-function renderGamble(card){
+// the gamble sits on the reels, which blur behind it; the banner above only says what to do
+function gambleBox(h){
+  const wa=document.querySelector('.win-area');let g=$('gbox');
+  if(h==null){if(g)g.remove();wa.classList.remove('gambling');return}
+  if(!g){g=document.createElement('div');g.id='gbox';g.setAttribute('role','dialog');g.setAttribute('aria-label','Gamble');wa.append(g)}
+  wa.classList.add('gambling');g.innerHTML=h;
+}
+function renderGamble(card,res){
   const cd=card?`<div class="card face" style="color:${card.red?'#d00':'#111'}">${card.s}</div>`:'<div class="card"></div>';
-  disp(`<div class="gamble">${cd}<div><div class="lbl">Gamble ${fmt(owed)} &rarr; ${fmt(owed*2)}</div>
+  disp('<div class="lbl">Gamble</div><div class="sub">Red or black: double it or lose it</div>');
+  const say=!res?`${fmt(owed)} &rarr; ${fmt(owed*2)}`:res.won?`Right! ${fmt(owed)}`:`Wrong colour: ${fmt(res.amt)} lost`;
+  gambleBox(`${cd}<div class="lbl${res?(res.won?' won':' lost'):''}">${say}</div>
   <div class="gbtns"><button class="key red" id="gRed">Red</button><button class="key" id="gBlk" style="--c1:#555;--c2:#111;--edge:#000">Black</button></div>
-  <div class="hist">${ghist.map(h=>`<i style="color:${h.red?'#d00':'#111'}">${h.s}</i>`).join('')}</div></div></div>`);
+  <div class="hist">${ghist.map(h=>`<i style="color:${h.red?'#d00':'#111'}">${h.s}</i>`).join('')}</div>`);
   $('gRed').onclick=()=>guess(true);$('gBlk').onclick=()=>guess(false);
 }
 async function guess(red){
@@ -557,14 +566,14 @@ async function guess(red){
   ghist=[card,...ghist].slice(0,6);
   const before=owed;SFX.card();
   if(card.red===red){owed*=2;gstep++;S.stats.won+=before;SFX.win(false);lastWin.push({what:'Gamble: right colour',calc:'win &times; 2',amt:before})}else{S.stats.won-=before;owed=0;SFX.lose();lastWin.push({what:'Gamble: wrong colour',calc:'win lost',amt:-before})}
-  renderGamble(card);renderBar();save();
+  renderGamble(card,{won:owed>0,amt:before});renderBar();save();
   $('gRed').disabled=$('gBlk').disabled=true;
   await sleep(900);
-  if(owed===0){phase='idle';disp('<div class="lbl">Lost</div><div class="sub">Card was '+card.s+'</div>');renderBar();return}
+  if(owed===0){phase='idle';gambleBox(null);disp('<div class="lbl">Lost</div><div class="sub">Card was '+card.s+'</div>');renderBar();return}
   if(gstep>=5){endGamble();return}
   renderGamble(card);
 }
-function endGamble(){phase='idle';SFX.collect();collect();logo();renderBar()}
+function endGamble(){phase='idle';gambleBox(null);SFX.collect();collect();logo();renderBar()}
 
 // ---------- payline diagrams ----------
 // small 5x4 grid: the line's positions filled, the first n (the paying ones) brighter
