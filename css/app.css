@@ -583,7 +583,7 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 .machine.narrow #winBox.has small::after{content:" \203A";color:#5dff9a;font-weight:900}
 .machine.narrow .deck>.m small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* idle message: gold text with a shimmer sweeping across; other messages pop in */
-.lbl.shine{background:linear-gradient(100deg,#ffc83a 0%,#ffc83a 40%,#fff6cf 50%,#ffc83a 60%,#ffc83a 100%);background-size:250% 100%;
+.lbl.shine,.sub.shine{background:linear-gradient(100deg,#ffc83a 0%,#ffc83a 40%,#fff6cf 50%,#ffc83a 60%,#ffc83a 100%);background-size:250% 100%;
   -webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 2.8s ease-in-out infinite}
 @keyframes shimmer{0%{background-position:100% 0}60%,100%{background-position:-50% 0}}
 .machine.narrow .pop.idle .lbl{font-size:18px;letter-spacing:3px;filter:drop-shadow(0 0 8px #ffb43a55)}
@@ -591,7 +591,7 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 .pop.idle{animation:fadeIn .4s ease-out}
 @keyframes fadeIn{from{opacity:0}}
 @keyframes msgIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.lbl.shine,.pop{animation:none}}
+@media (prefers-reduced-motion:reduce){.lbl.shine,.sub.shine,.pop{animation:none}}
 /* ===== v6: game banner in the middle + amounts panel joined to the reel frame ===== */
 .disp .deco,.disp .blogo{display:none}
 .machine.narrow>.topper{display:none}
@@ -657,12 +657,21 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 
 /* title bells: the title keeps clear of the bells' whole swing (16deg about the top adds ~30% of a bell's width) and shrinks to fit between them */
 .machine.narrow .pop.idle{width:100%;box-sizing:border-box;padding-inline:calc(5% + 1.3 * clamp(30px,11%,44px) + 6px)}
-.machine.narrow .disp .blogo{font-size:clamp(20px,7.6vw,27px);white-space:nowrap}
 #gbox .lbl.won{color:#5dff8a}#gbox .lbl.lost{color:#ff8a8a}
+/* the card takes only the height the reels leave after the stake, buttons and history: never cut off on short screens */
+#gbox{gap:clamp(8px,1.6dvh,14px)}
+#gbox .card{width:auto;height:clamp(56px,calc(100% - 150px),174px);aspect-ratio:5/7;flex:none;font-size:clamp(28px,7dvh,56px)}
 
-/* banner messages read at the title's scale: a heading on its own ("Lost", "Gamble", "Bell Rush!") in the title's gold, the line under it 13px */
-.machine.narrow .disp .pop:not(.idle){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;box-sizing:border-box;padding-inline:calc(5% + 1.3 * clamp(30px,11%,44px) + 6px);text-align:center}
-.machine.narrow .disp .pop:not(.idle):not(:has(.big)) .lbl{font-family:Bungee,sans-serif;font-weight:400;font-size:clamp(20px,6.2vw,24px);line-height:1.05;letter-spacing:.5px;
-  background:linear-gradient(180deg,#fff3b0,#ffc83a 45%,#e07a00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #5a0d00)}
-.machine.narrow .disp .pop:not(.idle):has(.big) .lbl{font-size:15px;letter-spacing:1.5px}
-.machine.narrow .disp .pop:not(.idle) .sub{font-size:13px;line-height:1.3;opacity:.9}
+/* banner: every state is the same two lines in the same place - a heading at one size (the title is one of them) and one line under it */
+.hd{font:400 40px/1.05 Bungee,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums;
+  background:linear-gradient(180deg,#fff3b0,#ffc83a 45%,#e07a00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #5a0d00) drop-shadow(0 0 12px #ffb43a55)}
+.wide .disp .hd{font-size:34px}.narrow .disp .hd{font-size:28px}
+.disp .pop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+.disp .pop .sub{margin:0;font:600 15px/1.3 Rubik,sans-serif;color:#ffd98a;opacity:1}
+.disp .pop .sub.shine{font-weight:800;letter-spacing:3px;text-transform:uppercase;font-size:13px}
+.machine.narrow .disp .pop,.machine.narrow .disp .pop.idle{width:100%;box-sizing:border-box;gap:5px;padding-inline:calc(5% + 1.3 * clamp(30px,11%,44px) + 6px)}
+.machine.narrow .disp .hd,.machine.narrow .disp .blogo{display:block;font-size:clamp(20px,6.4vw,24px);letter-spacing:.5px;line-height:1.05}
+.machine.narrow .disp .pop .sub{font-size:13px;line-height:1.3;display:block}
+.machine.narrow .disp .pop .sub.shine{font-size:13px;letter-spacing:3px}
+.bigwin .hd{animation:pulse .5s infinite alternate}
+.machine.narrow .disp .pop .sub{min-height:2.6em;max-height:2.6em;overflow:hidden}

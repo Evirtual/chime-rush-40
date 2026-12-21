@@ -324,7 +324,9 @@ const disp=(h,cls='')=>{const d=$('disp'),n=document.createElement('div');n.clas
     [[8,22],[20,70],[31,30],[44,80],[57,18],[69,64],[81,28],[92,74],[15,46],[86,50]].map(([x,y],i)=>`<b style="left:${x}%;top:${y}%;animation-delay:${(i*.37)%2.6}s"></b>`).join('');
   $('disp').prepend(deco)}
 // idle message: "Good luck!" with a light shimmer (phones show just this line)
-const logo=()=>{gambleBox(null);disp('<div class="blogo">Chime Rush 40</div><div class="lbl shine">Good luck!</div><div class="sub">6 or more bells start the Bell Rush respins</div>','idle')};
+// every banner state is two lines: a heading (same size as the title) and one line under it
+const say=(head,sub,cls='',id='')=>disp(`<div class="hd"${id?` id="${id}"`:''}>${head}</div><div class="sub">${sub}</div>`,cls);
+const logo=()=>{gambleBox(null);disp('<div class="hd blogo">Chime Rush 40</div><div class="sub shine">Good luck!</div>','idle')};
 
 function countUp(el,to,ms){
   return new Promise(res=>{
@@ -354,7 +356,7 @@ function showWins(res){
     i=(i+1)%list.length;const w=list[i];all();
     w.cells.forEach(([c,r])=>{const e=cellEl(c,r);e.classList.remove('dim');e.classList.add('hit')});
     $('lines').innerHTML=w.line!=null?poly(w.line):'';
-    if(phase==='idle'&&owed>0)disp(`<div class="big">${fmt(owed)}</div><div class="sub">${w.txt}</div>`);
+    if(phase==='idle'&&owed>0)say(fmt(owed),w.txt);
   },1500);
 }
 
@@ -443,7 +445,7 @@ async function spin(){
   if(owed>0&&!auto){SFX.collect();collect();clearLines();logo();renderBar();return}
   collect();clearLines();
   const b=bet();
-  if(S.credit<b){auto=false;disp('<div class="lbl">Not enough credits</div><div class="sub">Lower the bet or reset to 5,000</div>');renderBar();return}
+  if(S.credit<b){auto=false;say('Low credit','Not enough for this bet: lower it or reset to 5,000');renderBar();return}
   S.credit-=b;S.stats.spins++;S.stats.bet+=b;
   S.extra.MAJOR+=b*.004;S.extra.GRAND+=b*.002;
   phase='spinning';rush=false;stage='reels';renderJps();renderBar(0);logo();save();
@@ -456,7 +458,7 @@ async function spin(){
   lastBet=b;
   if(Engine.bellCount(g)>=Engine.TRIGGER){
     setStage('feature');
-    if(win){owed+=win;S.stats.won+=win;SFX.win(false);renderBar();disp(`<div class="big">${fmt(win)}</div><div class="sub">Line win &mdash; Bell Rush next</div>`);showWins(res);await sleep(1600);clearLines();win=0}
+    if(win){owed+=win;S.stats.won+=win;SFX.win(false);renderBar();say(fmt(win),'Line win: Bell Rush next');showWins(res);await sleep(1600);clearLines();win=0}
     win+=await feature(g,b);
     if(win>0){owed+=win;S.stats.won+=win}
     if(lastFeatureJp.length||win>=b*10){await celebrate(win,b,lastFeatureJp);renderBar()}
@@ -464,11 +466,11 @@ async function spin(){
     owed+=win;S.stats.won+=win;
     const big=win>=b*10;
     showWins(res);if(big){await celebrate(win,b);rush=true}else SFX.win(false);
-    disp(`${big?'<div class="lbl">Big win!</div>':''}<div class="big" id="cnt">0.00</div>`,big?'bigwin':'');
+    say('0.00',big?'Big win!':'Win',big?'bigwin':'','cnt');
     const ms=Math.min(2200,250+win/b*60);setStage('count');
     await Promise.all([countUp($('cnt'),owed,ms),countUp($('win'),owed,ms)]);
   }
-  if(!win&&!owed&&Engine.bellCount(g)===Engine.TRIGGER-1)disp(`<div class="lbl">${Engine.TRIGGER-1} bells</div><div class="sub">Bell values and coloured bells only pay inside Bell Rush, which needs 6 bells. 1 more would have started it.</div>`);
+  if(!win&&!owed&&Engine.bellCount(g)===Engine.TRIGGER-1)say(`${Engine.TRIGGER-1} bells`,`Bell Rush needs ${Engine.TRIGGER}: one more would have started it`);
   if(!win&&!owed&&Engine.bellCount(g)<Engine.TRIGGER-1)logo();
   phase='idle';stage=null;rush=false;save();renderBar();
   if(auto)setTimeout(()=>{if(auto&&phase==='idle')spin()},win>=b*20?2600:win?1300:350);
@@ -480,12 +482,12 @@ async function feature(g,b){
   // spots without a bell keep showing the symbol from the triggering spin
   cells.forEach((col,c)=>col.forEach((x,r)=>{if(x.s==='X')x.under=g[c][r].s}));
   for(let c=0;c<5;c++)for(let r=0;r<4;r++)if(cells[c][r].s==='B')cellEl(c,r).classList.add('hit');
-  SFX.fanfare();disp('<div class="lbl">Bell Rush!</div><div class="sub">3 respins &mdash; every new bell resets them</div>','bigwin');
+  SFX.fanfare();say('Bell Rush!','3 respins: every new bell resets them','bigwin');
   await sleep(1900);
   reelsEl.classList.add('feat');
   drawGrid(cells);markHeld(cells);renderJps(Engine.jpCount(cells));
   let spins=3;
-  const show=()=>disp(`<div class="lbl">${spins} ${spins===1?'respin':'respins'} remaining</div><div class="big">${Engine.bellCount(cells)}</div><div class="sub">bells collected &middot; held bells stay locked</div>`);
+  const show=()=>say(`${Engine.bellCount(cells)} bells`,`${spins} ${spins===1?'respin':'respins'} left &middot; held bells stay`);
   show();await sleep(700);
   while(spins>0&&Engine.bellCount(cells)<20){
     spins--;show();SFX.respin();
@@ -512,7 +514,7 @@ async function feature(g,b){
   }
   const ft=Engine.featureTotal(cells,b,S.extra);
   let sum=0;const before=owed;
-  disp(`<div class="lbl">Collecting</div><div class="big" id="cnt">0.00</div>`);
+  say('0.00','Collecting the bells','','cnt');
   for(const it of ft.items){
     if(it.c!=null)cellEl(it.c,it.r).classList.add('hit');
     if(it.jp){$('jp'+it.jp)?.classList.add('flash');SFX.jackpot()}else if(it.jpBell)SFX.click();else SFX.coin();
@@ -529,7 +531,7 @@ async function feature(g,b){
   if(won.includes('MAJOR'))S.extra.MAJOR=0;
   if(won.includes('GRAND'))S.extra.GRAND=0;
   renderJps();SFX.win(true);
-  disp(`<div class="lbl">${ft.full?'Full screen!':`${ft.items.length} bells collected`}</div><div class="big">${fmt(ft.total)}</div><div class="sub">${won.length?'Jackpots: '+won.map(k=>k[0]+k.slice(1).toLowerCase()).join(', '):'Bell Rush complete'}</div>`,'bigwin');
+  say(fmt(ft.total),`${ft.full?'Full screen':`${ft.items.length} bells`} &middot; ${won.length?'Jackpots: '+won.map(k=>k[0]+k.slice(1).toLowerCase()).join(', '):'Bell Rush complete'}`,'bigwin');
   await sleep(2400);
   reelsEl.classList.remove('feat');
   lastFeatureJp=ft.won.slice();
@@ -553,9 +555,9 @@ function gambleBox(h){
 }
 function renderGamble(card,res){
   const cd=card?`<div class="card face" style="color:${card.red?'#d00':'#111'}">${card.s}</div>`:'<div class="card"></div>';
-  disp('<div class="lbl">Gamble</div><div class="sub">Red or black: double it or lose it</div>');
-  const say=!res?`${fmt(owed)} &rarr; ${fmt(owed*2)}`:res.won?`Right! ${fmt(owed)}`:`Wrong colour: ${fmt(res.amt)} lost`;
-  gambleBox(`${cd}<div class="lbl${res?(res.won?' won':' lost'):''}">${say}</div>
+  say('Gamble','Red or black: double it or lose it');
+  const verdict=!res?`${fmt(owed)} &rarr; ${fmt(owed*2)}`:res.won?`Right! ${fmt(owed)}`:`Wrong colour: ${fmt(res.amt)} lost`;
+  gambleBox(`${cd}<div class="lbl${res?(res.won?' won':' lost'):''}">${verdict}</div>
   <div class="gbtns"><button class="key red" id="gRed">Red</button><button class="key" id="gBlk" style="--c1:#555;--c2:#111;--edge:#000">Black</button></div>
   <div class="hist">${ghist.map(h=>`<i style="color:${h.red?'#d00':'#111'}">${h.s}</i>`).join('')}</div>`);
   $('gRed').onclick=()=>guess(true);$('gBlk').onclick=()=>guess(false);
@@ -569,7 +571,7 @@ async function guess(red){
   renderGamble(card,{won:owed>0,amt:before});renderBar();save();
   $('gRed').disabled=$('gBlk').disabled=true;
   await sleep(900);
-  if(owed===0){phase='idle';gambleBox(null);disp('<div class="lbl">Lost</div><div class="sub">Card was '+card.s+'</div>');renderBar();return}
+  if(owed===0){phase='idle';gambleBox(null);say('Lost','The card was '+card.s);renderBar();return}
   if(gstep>=5){endGamble();return}
   renderGamble(card);
 }

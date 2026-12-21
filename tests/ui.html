@@ -113,29 +113,29 @@ async function layoutChecks(label,w,h){
     for(const s of SIZES)await layoutChecks(...s);
 
     await load(412,923);
-    for(const [w,h] of [[355,682],[412,883]]){
+    for(const [w,h] of [[355,682],[414,736],[412,883]]){
       await load(w,h);
-      await t(`phone ${w}x${h}: the swinging title bells never reach the title`,async()=>{
-        const bl=W.document.querySelector('#disp .blogo');ok(bl&&bl.offsetWidth,'no title in the banner');
-        const t0=bl.getBoundingClientRect();let worst=99;
-        for(const deg of [-16,16])for(const b of W.document.querySelectorAll('.deco .bl,.deco .br')){b.style.animation='none';b.style.transform=`rotate(${deg}deg)`;const r=b.getBoundingClientRect();worst=Math.min(worst,b.classList.contains('bl')?t0.left-r.right:r.left-t0.right)}
-        W.document.querySelectorAll('.deco .bl,.deco .br').forEach(b=>{b.style.animation='';b.style.transform=''});
-        ok(worst>=6,`a bell swings to ${worst.toFixed(1)}px from the title; needs 6`);
-      });
-      await t(`phone ${w}x${h}: every banner message stays inside the banner, clear of the bells; headings read at title size`,async()=>{
-        const dp=$('disp'),msgs=[
-          ['Lost','Card was \u2660'],['Gamble','Red or black: double it or lose it'],['Not enough credits','Lower the bet or reset to 5,000'],
-          ['Bell Rush!','3 respins &mdash; every new bell resets them'],['5 bells','Bell values and coloured bells only pay inside Bell Rush, which needs 6'],
-          ['Full screen!','Jackpots: Grand, Major, Minor, Mini','20,000.00'],['3 respins remaining','bells collected &middot; held bells stay','12']];
+      await t(`phone ${w}x${h}: every banner state is the same two lines: heading at the title's size, one 13px line, same place; inside the banner and clear of the bells`,async()=>{
+        const dp=$('disp'),states=["logo()",
+          "say('Lost','The card was \\u2660')","say('Gamble','Red or black: double it or lose it')","say('Low credit','Not enough for this bet: lower it or reset to 5,000')",
+          "say('Bell Rush!','3 respins: every new bell resets them','bigwin')","say('5 bells','Bell Rush needs 6: one more would have started it')",
+          "say('20,000.00','Full screen &middot; Jackpots: Grand, Major, Minor, Mini','bigwin')","say('12 bells','3 respins left &middot; held bells stay')",
+          "say('1,250.00','Big win!','bigwin','cnt')","say('120.00','3 lines &middot; Cherry x4')"];
         const bells=[...W.document.querySelectorAll('.deco .bl,.deco .br')];bells.forEach(b=>b.style.animation='none');
-        try{for(const [l,sub,big] of msgs){
-          ev(`disp('<div class="lbl">${l}</div>${big?'<div class="big">'+big+'</div>':''}<div class="sub">${sub}</div>')`);await sleep(40);
-          const a=dp.getBoundingClientRect(),p=dp.querySelector('.pop');
-          if(!big){const fs=parseFloat(W.getComputedStyle(p.querySelector('.lbl')).fontSize);ok(fs>=20,`"${l}" heading is ${fs}px; the title is 20-27`)}
-          for(const el of p.querySelectorAll('.lbl,.sub,.big')){const rg=W.document.createRange();rg.selectNodeContents(el);
+        W.document.querySelectorAll('#disp').forEach(d=>d.style.setProperty('--noanim','1'));
+        let ref=null;
+        try{for(const st of states){
+          ev(st);await sleep(40);const p=dp.querySelector('.pop');p.style.animation='none';const hd=p.querySelector('.hd'),sub=p.querySelector('.sub');
+          ok(hd&&sub,`${st}: not heading + line`);hd.style.animation='none';
+          const m={hs:W.getComputedStyle(hd).fontSize,ss:W.getComputedStyle(sub).fontSize,top:Math.round(hd.getBoundingClientRect().top)};
+          if(!ref)ref=m;else{eq(m.hs,ref.hs,`${st}: heading size`);eq(m.ss,ref.ss,`${st}: line size`)}
+          eq(m.ss,'13px',`${st}: line size`);if(ref!==m)eq(m.top,ref.top,`${st}: heading moved`);ok(sub.scrollHeight<=sub.clientHeight+1,`${st}: the line under the heading runs past 2 lines`);ok(parseFloat(m.hs)>=20,`${st}: heading ${m.hs}`);
+          const a=dp.getBoundingClientRect();
+          for(const el of [hd,sub]){const rg=W.document.createRange();rg.selectNodeContents(el);
             for(const r of rg.getClientRects()){ok(r.top>=a.top-1&&r.bottom<=a.bottom+1,`"${el.textContent}" spills out of the banner`);
               for(const deg of [-16,16])for(const b of bells){b.style.transform=`rotate(${deg}deg)`;const q=b.getBoundingClientRect();
                 if(q.bottom>r.top&&q.top<r.bottom){const g=b.classList.contains('bl')?r.left-q.right:q.left-r.right;ok(g>=6,`a bell swings to ${g.toFixed(1)}px from "${el.textContent}"`)}}}}
+          ok(hd.scrollWidth<=hd.clientWidth+1,`heading "${hd.textContent}" is cut`);
         }}finally{bells.forEach(b=>{b.style.animation='';b.style.transform=''});ev('logo()')}
       });
       await t(`phone ${w}x${h}: Gamble opens on the reels (blurred behind it) without moving them; START has room above for its glow and below`,async()=>{
