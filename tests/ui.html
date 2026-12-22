@@ -291,6 +291,12 @@ async function layoutChecks(label,w,h){
       eq(ev('S.credit'),c,'credit');ok(/not enough/i.test($('disp').textContent),'no message shown');
       ev('S.credit=5000;renderBar()');
     });
+    await t('losing spins leave the banner alone (no redraw, no blink)',async()=>{
+      await idle();force(loseGrid);pressStart();await idle();
+      const p0=$('disp').querySelector('.pop');ok(/chime rush/i.test(p0.textContent),'banner is not the logo after a losing spin');
+      for(let i=0;i<2;i++){force(loseGrid);pressStart();await sleep(80);ok($('disp').querySelector('.pop')===p0,'banner redrawn mid-spin '+(i+1));await idle();ok($('disp').querySelector('.pop')===p0,'banner redrawn after losing spin '+(i+1))}
+      ev("disp('<b>x</b>','')");ok($('disp').querySelector('.pop')!==p0,'a real change did not redraw');ev('logo()');
+    });
     await t('Space key: one spin, no accidental auto spin',async()=>{
       await idle();force(loseGrid);
       W.dispatchEvent(new W.KeyboardEvent('keydown',{key:' ',bubbles:true}));await sleep(60);

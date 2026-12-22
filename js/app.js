@@ -317,7 +317,7 @@ function renderBar(win){
   $('auto').classList.toggle('on',auto);$('turbo').classList.toggle('on',turbo);
   $('sndTxt').textContent=S.mute?'Muted':'Sound';$('sndWave').style.display=S.mute?'none':'';
 }
-const disp=(h,cls='')=>{const d=$('disp'),n=document.createElement('div');n.className='pop '+cls;n.innerHTML=h;const p=d.querySelector('.pop');p?p.replaceWith(n):d.append(n)};
+const disp=(h,cls='')=>{const d=$('disp'),n=document.createElement('div');n.className='pop '+cls;n.innerHTML=h;const p=d.querySelector('.pop');if(p&&p.className===n.className&&p.innerHTML===n.innerHTML)return;p?p.replaceWith(n):d.append(n)};
 // banner art behind the message (phones): glow, two swinging bells, twinkling sparkles
 {const deco=document.createElement('div');deco.className='deco';deco.setAttribute('aria-hidden','true');
   deco.innerHTML='<span class="bl">'+bellSvg()+'</span><span class="br">'+bellSvg()+'</span>'+
