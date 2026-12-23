@@ -676,3 +676,7 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 .bigwin .hd{animation:pulse .5s infinite alternate}
 /* the line under the heading takes one or two lines as it needs, so the message is always centred in the banner */
 .machine.narrow .disp .pop .sub{max-height:2.6em;overflow:hidden}
+
+/* no zoom, no word selection or copy callout on double tap / long press */
+html{touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+input[type=text],textarea{user-select:text;-webkit-user-select:text}

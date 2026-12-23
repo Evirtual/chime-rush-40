@@ -1,5 +1,7 @@
 {
 const $=id=>document.getElementById(id);
+// iPhone Safari ignores user-scalable=no: block pinch zoom directly
+for(const g of ['gesturestart','gesturechange'])document.addEventListener(g,e=>e.preventDefault(),{passive:false});
 const BETS=[1,2,4,5,10,20,40,50,100];
 const JPS=['GRAND','MAJOR','MINOR','MINI'];
 const cellH=()=>parseFloat(machine.style.getPropertyValue('--ch'))||100; // cell height in machine pixels
