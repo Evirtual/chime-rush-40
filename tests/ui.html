@@ -352,6 +352,14 @@ async function layoutChecks(label,w,h){
       $('more').click();await sleep(100);ok($('th').classList.contains('show'),'menu did not open');
       W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(100);ok(!$('th').classList.contains('show'),'menu did not close');
     });
+    await t('sound off shows an X beside the speaker, sound on shows the waves',async()=>{
+      const shown=id=>W.getComputedStyle($(id)).display!=='none',was=ev('S.mute');
+      for(let i=0;i<2;i++){
+        $('snd').click();await sleep(50);const m=ev('S.mute');
+        eq(shown('sndX'),m,'X shown when muted');eq(shown('sndWave'),!m,'waves shown when sound on');
+      }
+      eq(ev('S.mute'),was,'mute setting put back');
+    });
     await t('reload keeps credit',async()=>{
       const c=ev('S.credit+owed');frame.onload=null;await new Promise(r=>{frame.onload=r;W.location.reload()});W=frame.contentWindow;await sleep(500);
       eq(num($('credit').textContent),c,'credit after reload');
