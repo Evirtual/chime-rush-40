@@ -315,7 +315,7 @@ function renderBar(win){
     :col?['Collect',phase==='gamble'?'take the win':'tap again = spin']:auto?['Auto',holding?'release = stop':'tap = stop auto']:['Start','hold = auto spin'];
   sp.textContent=lab;sp.title=hint.charAt(0).toUpperCase()+hint.slice(1);sp.setAttribute('aria-description',hint);sp.classList.toggle('collect',col);sp.classList.toggle('busy',!!stage);
   $('auto').classList.toggle('on',auto);$('turbo').classList.toggle('on',turbo);
-  $('sndTxt').textContent=S.mute?'Muted':'Sound';$('sndWave').style.display=S.mute?'none':'';
+  $('sndTxt').textContent=S.mute?'Muted':'Sound';$('sndWave').style.display=S.mute?'none':'';$('sndX').style.display=S.mute?'':'none';
 }
 const disp=(h,cls='')=>{const d=$('disp'),n=document.createElement('div');n.className='pop '+cls;n.innerHTML=h;const p=d.querySelector('.pop');if(p&&p.className===n.className&&p.innerHTML===n.innerHTML)return;p?p.replaceWith(n):d.append(n)};
 // banner art behind the message (phones): glow, two swinging bells, twinkling sparkles
