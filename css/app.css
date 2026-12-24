@@ -689,13 +689,14 @@ input[type=text],textarea{user-select:text;-webkit-user-select:text}
 /* START's glow (with @keyframes glow above): the gold drop-shadow START's pulse grew to, drawn once and faded in and out.
    The ::before is START's outline (circle, outer rings and shadow, as in each layout) placed 400px to the left; the
    drop-shadow is thrown 400px back onto START, and the clip keeps only the shadow. At the top of the pulse it is the old
-   glow exactly; on the way there the old one also widened (0 to 12px) where this one fades at its full 12px. */
-#spinHalo{position:absolute;z-index:0;pointer-events:none;border-radius:50%;opacity:0;animation:halo 1.6s infinite;
+   glow exactly; on the way there the old one also widened (0 to 12px), so this one fades on a curve that matches it. */
+#spinHalo{position:absolute;z-index:0;pointer-events:none;border-radius:50%;opacity:0;animation:halo 1.6s linear infinite;
   filter:drop-shadow(400px 0 12px #ffc83a);clip-path:polygon(-60px -60px,calc(100% + 60px) -60px,calc(100% + 60px) calc(100% + 60px),-60px calc(100% + 60px))}
 #spinHalo::before{content:"";position:absolute;top:0;bottom:0;left:-400px;width:100%;border-radius:50%;background:#000;box-shadow:0 7px 0 #000,0 0 0 6px #000,0 10px 18px #000b}
 .narrow #spinHalo::before{box-shadow:0 0 0 4px #000,0 6px 14px #000a}
 .start.busy+#spinHalo,.start:disabled+#spinHalo{animation:none}
-@keyframes halo{50%{opacity:1}}
+/* the fade follows how bright the old growing drop-shadow was just outside START, measured every 50 ms of the pulse */
+@keyframes halo{0.0%{opacity:0}9.375%{opacity:0}12.5%{opacity:0.04}15.625%{opacity:0.125}18.75%{opacity:0.25}21.875%{opacity:0.42}25.0%{opacity:0.54}28.125%{opacity:0.67}31.25%{opacity:0.75}34.375%{opacity:0.83}37.5%{opacity:0.92}40.625%{opacity:0.96}43.75%{opacity:1}50.0%{opacity:1}53.125%{opacity:0.875}56.25%{opacity:0.67}59.375%{opacity:0.42}62.5%{opacity:0.21}65.625%{opacity:0.083}68.75%{opacity:0.04}71.875%{opacity:0}100.0%{opacity:0}}
 /* START sits over its glow (on phones it already did: every control there is raised) */
 .start{position:relative;z-index:1}
 @media (prefers-reduced-motion:reduce){#spinHalo{animation:none}}
