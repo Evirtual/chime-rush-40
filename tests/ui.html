@@ -449,6 +449,17 @@ async function layoutAt(label,w,h){
       for(const id of ['credit','sndTxt']){const s=W.getComputedStyle($(id));ok((s.userSelect||s.webkitUserSelect)==='none',`#${id} can be selected (${s.userSelect})`)}
       const g=new W.Event('gesturestart',{cancelable:true});W.document.dispatchEvent(g);ok(g.defaultPrevented,'iPhone pinch gesture not blocked');
     });
+    await t('a shared link shows a card: description, og and twitter tags, and a 1200x630 picture',async()=>{
+      const D=W.document,m=s=>{const e=D.querySelector(`meta[${s}]`);ok(e&&e.content.trim(),`missing <meta ${s}>`);return e.content};
+      ok(m('name=description').length>=50,'description is too short');
+      for(const p of ['og:type','og:title','og:description','og:url','og:image','og:image:alt'])m(`property="${p}"`);
+      eq(m('name="twitter:card"')==='summary_large_image',1,'twitter:card is summary_large_image');
+      const src=m('property="og:image"');ok(/^https:\/\/.+\/og-image\.jpg$/.test(src),'og:image is a full https address: '+src);
+      ok(src.startsWith(m('property="og:url"')),'og:image sits under og:url');
+      eq(+m('property="og:image:width"'),1200,'og:image:width');eq(+m('property="og:image:height"'),630,'og:image:height');
+      const im=new Image();im.src=new URL('../og-image.jpg',location.href);await im.decode();
+      eq(im.naturalWidth,1200,'picture width');eq(im.naturalHeight,630,'picture height');
+    });
     await t('reload keeps credit',async()=>{
       const c=ev('S.credit+owed');frame.onload=null;await new Promise(r=>{frame.onload=r;W.location.reload()});W=frame.contentWindow;await sleep(500);
       eq(num($('credit').textContent),c,'credit after reload');

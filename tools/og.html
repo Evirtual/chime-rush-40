@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Chime Rush 40 - sharing picture</title>
+<!-- Draws og-image.jpg (1200x630) from the game's own symbols and lettering.
+     Open at 1200x630 with the game served (npm run serve), then screenshot it. -->
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;width:1200px;height:630px;overflow:hidden}
+body{background:radial-gradient(80% 110% at 30% 40%,#7a1838 0%,#4a0b24 45%,#1c0410 100%);font-family:Rubik,sans-serif;color:#fff;position:relative}
+/* soft gold light behind the reels: no hard edges */
+body::before{content:"";position:absolute;left:560px;top:20px;width:640px;height:600px;background:radial-gradient(closest-side,#ffc83a40,#ffc83a00);pointer-events:none}
+.left{position:absolute;left:78px;top:0;bottom:0;width:520px;display:flex;flex-direction:column;justify-content:center}
+.logo{font:400 104px/0.95 Bungee,sans-serif;background:linear-gradient(#fffbe0,#ffd24a 40%,#ff8a1a 75%,#c2410c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #5a0d00) drop-shadow(0 0 22px #ff8a1a88);margin:0}
+.tag{font:700 28px/1.3 Rubik,sans-serif;color:#ffe9c4;margin:26px 0 0}
+.chips{display:flex;gap:12px;margin-top:28px}
+.chip{font:800 22px Rubik,sans-serif;padding:10px 18px;border-radius:999px;background:#ffffff14;border:2px solid #ffc83a99;color:#ffd98a}
+.reels{position:absolute;left:676px;top:75px;width:450px;height:480px;padding:6px;border-radius:26px;background:linear-gradient(#ffe49a,#c98a1c 30%,#7a4a08 70%,#e9b44a);box-shadow:0 0 0 2px #3a1500,0 0 40px #ffc83a55}
+.win{width:100%;height:100%;border-radius:21px;background:linear-gradient(90deg,#2a0614,#4a0d24 50%,#2a0614);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);overflow:hidden}
+.cell{display:grid;place-items:center;position:relative;border-right:1px solid #ffffff12}
+.cell:nth-child(3n){border-right:0}
+.cell svg{width:118px;height:118px;filter:drop-shadow(0 5px 6px #000a)}
+.cell .v{position:absolute;bottom:18px;left:0;right:0;text-align:center;font:800 19px Rubik,sans-serif;letter-spacing:1px;color:#fff;text-shadow:0 2px 3px #000,0 0 6px #000}
+.cell.hold{background:radial-gradient(closest-side,#ffc83a3a,#ffc83a00)}
+</style></head><body>
+<div id="defs"></div>
+<div class="left">
+  <h1 class="logo">Chime<br>Rush 40</h1>
+  <p class="tag">40 lines, Bell Rush hold &amp; respin and four jackpots</p>
+  <div class="chips"><span class="chip">Free play</span><span class="chip">No real money</span></div>
+</div>
+<div class="reels"><div class="win" id="grid"></div></div>
+<iframe id="g" src="../index.html?test" style="position:absolute;left:-9999px;width:412px;height:883px;border:0"></iframe>
+<script>
+const build=async()=>{if(document.body.dataset.ready)return;
+  const W=document.getElementById('g').contentWindow;await new Promise(r=>setTimeout(r,400));
+  const ev=s=>W.__game(s);
+  document.getElementById('defs').innerHTML=W.document.querySelector('body>svg').outerHTML; // the game's own gradients
+  const cells=[['S'],['B','GRAND'],['S'],['C'],['B','',1],['M'],['B','MAJOR'],['D'],['B','MINI']];
+  document.getElementById('grid').innerHTML=cells.map(([s,jp,v])=>s==='B'
+    ?`<div class="cell hold">${ev(`bellSvg(${JSON.stringify(jp)})`)}<span class="v">${jp?jp:'5.00'}</span></div>`
+    :`<div class="cell">${ev(`ART.${s}`)}</div>`).join('');
+  await document.fonts.ready;document.body.dataset.ready=1;
+};
+const gf=document.getElementById('g');gf.onload=build;if(gf.contentWindow&&gf.contentWindow.__game)build();
+</script>
+</body></html>
