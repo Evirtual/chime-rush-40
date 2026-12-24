@@ -80,12 +80,16 @@ function fit(){
     let s=Math.min(W2/machine.offsetWidth,H2/machine.offsetHeight);
     // phone: stretch the column to the real screen height so header sits at the top and controls at the bottom
     if(narrow){machine.style.height='';const full=H2/s;if(full>machine.offsetHeight)machine.style.height=full.toFixed(1)+'px'}else machine.style.height='';
-    machine.style.transform=narrow?`translate(-50%,calc(-50% - 8px)) scale(${s})`:`translate(-50%,-50%) scale(${s})`;return;
+    machine.style.transform=narrow?`translate(-50%,calc(-50% - 8px)) scale(${s})`:`translate(-50%,-50%) scale(${s})`;placeHalo();return;
   }
   machine.style.removeProperty('--ch');machine.style.height='';
   const s=Math.min(W/machine.offsetWidth,H/machine.offsetHeight);
-  machine.style.transform=`translate(-50%,-50%) scale(${s})`;
+  machine.style.transform=`translate(-50%,-50%) scale(${s})`;placeHalo();
 }
+// START's glow (css #spinHalo) is its own layer right after START, kept on START's spot whenever the layout may have moved it
+const halo=document.createElement('i');halo.id='spinHalo';halo.setAttribute('aria-hidden','true');$('spin').after(halo);
+function placeHalo(){const s=$('spin'),st=halo.style,v=[s.offsetLeft,s.offsetTop,s.offsetWidth,s.offsetHeight].map(n=>n+'px');
+  if(st.left!==v[0])st.left=v[0];if(st.top!==v[1])st.top=v[1];if(st.width!==v[2])st.width=v[2];if(st.height!==v[3])st.height=v[3]}
 addEventListener('resize',fit);
 new ResizeObserver(()=>machine.classList.contains('narrow')&&fit()).observe(document.getElementById('disp'));
 new ResizeObserver(fit).observe(document.documentElement);
@@ -332,7 +336,7 @@ function fitNums(){
   // symmetric row: Credit and Win share the smaller of their two sizes
   if(narrow){const c=$('credit'),w=$('win'),m=Math.min(parseFloat(getComputedStyle(c).fontSize),parseFloat(getComputedStyle(w).fontSize))+'px';c.style.fontSize=w.style.fontSize=m}
   const b=$('bet'),bv=+b.dataset.v||0;b.textContent=narrow&&Number.isInteger(bv)?bv.toLocaleString('en-US'):fmt(bv);shrinkToFit(b,1);
-  shrinkToFit($('bet2'),1);document.querySelectorAll('.jp span:last-child').forEach(e=>shrinkToFit(e,1));
+  shrinkToFit($('bet2'),1);document.querySelectorAll('.jp span:last-child').forEach(e=>shrinkToFit(e,1));placeHalo();
 }
 addEventListener('resize',()=>requestAnimationFrame(fitNums));
 function renderJps(n){
@@ -452,12 +456,13 @@ function celebrate(amount,b,jp=[]){
     const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const area=Math.min(1,innerWidth*innerHeight/(1100*800)),N=calm?14:Math.round((isJp?120:tier[0]>=50?100:tier[0]>=25?75:50)*(.35+.65*area)),cs=Math.min(1,Math.max(.55,innerWidth/900));
     const coins=Array.from({length:N},()=>({x:Math.random()*W,y:-Math.random()*H*1.2,vx:(Math.random()-.5)*2*dpr,vy:(2+Math.random()*4)*dpr,r:(8+Math.random()*8)*cs*dpr,a:Math.random()*6.28,va:.05+Math.random()*.15}));
+    // each coin's shading is made once: it is drawn in the coin's own space, so the same gradient serves every frame
+    for(const c of coins){const g=ctx.createRadialGradient(-c.r*.3,-c.r*.3,c.r*.1,0,0,c.r);g.addColorStop(0,'#fff6b8');g.addColorStop(.5,'#ffc21a');g.addColorStop(1,'#a85a00');c.g=g}
     let raf=0,alive=true;
     const draw=()=>{if(!alive)return;ctx.clearRect(0,0,W,H);
       for(const c of coins){c.vy+=.12*dpr;c.x+=c.vx;c.y+=c.vy;c.a+=c.va;if(c.y-c.r>H){c.y=-c.r*2;c.vy=(2+Math.random()*3)*dpr;c.x=Math.random()*W}
         const sx=Math.abs(Math.cos(c.a))*.9+.1;ctx.save();ctx.translate(c.x,c.y);ctx.scale(sx,1);
-        const g=ctx.createRadialGradient(-c.r*.3,-c.r*.3,c.r*.1,0,0,c.r);g.addColorStop(0,'#fff6b8');g.addColorStop(.5,'#ffc21a');g.addColorStop(1,'#a85a00');
-        ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,c.r,0,6.283);ctx.fill();ctx.strokeStyle='#7a3f00';ctx.lineWidth=1.5*dpr;ctx.stroke();
+        ctx.fillStyle=c.g;ctx.beginPath();ctx.arc(0,0,c.r,0,6.283);ctx.fill();ctx.strokeStyle='#7a3f00';ctx.lineWidth=1.5*dpr;ctx.stroke();
         ctx.beginPath();ctx.arc(0,0,c.r*.62,0,6.283);ctx.strokeStyle='#ffe58a';ctx.lineWidth=1.2*dpr;ctx.stroke();ctx.restore()}
       raf=requestAnimationFrame(draw)};
     draw();

@@ -139,7 +139,9 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
 .start small{font:700 11px/1.2 Rubik,sans-serif;opacity:.75;margin-top:3px;max-width:86%;text-shadow:none}
 .start.busy{animation:none;background:radial-gradient(circle at 50% 35%,#ffe0e0,#ff5a6a 35%,#b0101f 75%,#5c0610);color:#fff;text-shadow:0 1px 0 #0008}
 .narrow .start small{font-size:13px}
-@keyframes glow{50%{filter:brightness(1.12) drop-shadow(0 0 12px #ffc83a)}}
+/* START's pulse: the button brightens, and #spinHalo (made in app.js) fades in its gold glow behind it. One animated
+   filter with drop-shadow had the page restyled and repainted every frame; brightness and opacity run on the graphics chip */
+@keyframes glow{50%{filter:brightness(1.12)}}
 
 /* base */
 .base{margin:16px -18px 0;padding:14px 26px 18px;border-radius:0 0 14px 14px;background:linear-gradient(#2a2a32,#0e0e12);box-shadow:inset 0 3px 0 #ffffff1a;display:grid;grid-template-columns:110px minmax(0,1fr) 110px;gap:16px;align-items:center}
@@ -586,6 +588,10 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 .lbl.shine,.sub.shine{background:linear-gradient(100deg,#ffc83a 0%,#ffc83a 40%,#fff6cf 50%,#ffc83a 60%,#ffc83a 100%);background-size:250% 100%;
   -webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 2.8s ease-in-out infinite}
 @keyframes shimmer{0%{background-position:100% 0}60%,100%{background-position:-50% 0}}
+/* "Good luck!" never shows this sweep: .disp .pop .sub (below) paints the line in solid #ffd98a over it, and every frame
+   of the sweep looks exactly the same. Running, it still had the page restyled and repainted every frame (a moving
+   background can't be handed to the graphics chip), the reels' spin included, so in the banner it stays still. */
+.disp .sub.shine{animation:none}
 .machine.narrow .pop.idle .lbl{font-size:18px;letter-spacing:3px;filter:drop-shadow(0 0 8px #ffb43a55)}
 .pop:not(.idle){animation:msgIn .32s cubic-bezier(.2,.9,.3,1.25)}
 .pop.idle{animation:fadeIn .4s ease-out}
@@ -680,3 +686,16 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 /* no zoom, no word selection or copy callout on double tap / long press */
 html{touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 input[type=text],textarea{user-select:text;-webkit-user-select:text}
+/* START's glow (with @keyframes glow above): the gold drop-shadow START's pulse grew to, drawn once and faded in and out.
+   The ::before is START's outline (circle, outer rings and shadow, as in each layout) placed 400px to the left; the
+   drop-shadow is thrown 400px back onto START, and the clip keeps only the shadow. At the top of the pulse it is the old
+   glow exactly; on the way there the old one also widened (0 to 12px) where this one fades at its full 12px. */
+#spinHalo{position:absolute;z-index:0;pointer-events:none;border-radius:50%;opacity:0;animation:halo 1.6s infinite;
+  filter:drop-shadow(400px 0 12px #ffc83a);clip-path:polygon(-60px -60px,calc(100% + 60px) -60px,calc(100% + 60px) calc(100% + 60px),-60px calc(100% + 60px))}
+#spinHalo::before{content:"";position:absolute;top:0;bottom:0;left:-400px;width:100%;border-radius:50%;background:#000;box-shadow:0 7px 0 #000,0 0 0 6px #000,0 10px 18px #000b}
+.narrow #spinHalo::before{box-shadow:0 0 0 4px #000,0 6px 14px #000a}
+.start.busy+#spinHalo,.start:disabled+#spinHalo{animation:none}
+@keyframes halo{50%{opacity:1}}
+/* START sits over its glow (on phones it already did: every control there is raised) */
+.start{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){#spinHalo{animation:none}}
