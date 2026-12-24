@@ -364,7 +364,7 @@ const disp=(h,cls='')=>{const d=$('disp'),n=document.createElement('div');n.clas
 // idle message: "Good luck!" with a light shimmer (phones show just this line)
 // every banner state is two lines: a heading (same size as the title) and one line under it
 const say=(head,sub,cls='',id='')=>disp(`<div class="hd"${id?` id="${id}"`:''}>${head}</div><div class="sub">${sub}</div>`,cls);
-const logo=()=>{gambleBox(null);disp('<div class="hd blogo">Chime Rush 40</div><div class="sub shine">Good luck!</div>','idle')};
+const logo=()=>{gambleBox(null);disp('<div class="hd blogo">Chime Rush</div><div class="sub shine">Good luck!</div>','idle')};
 
 function countUp(el,to,ms){
   return new Promise(res=>{

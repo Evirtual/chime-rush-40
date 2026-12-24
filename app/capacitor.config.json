@@ -1,6 +1,6 @@
 {
   "appId": "io.github.evirtual.chimerush40",
-  "appName": "Chime Rush 40",
+  "appName": "Chime Rush",
   "webDir": "www",
   "backgroundColor": "#3a0d1c",
   "plugins": { "SystemBars": { "insetsHandling": "disable", "style": "DARK" } }

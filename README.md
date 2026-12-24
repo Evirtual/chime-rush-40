@@ -1,4 +1,4 @@
-# Chime Rush 40
+# Chime Rush
 
 A free-play slot machine simulation in one web page: 5 reels, 4 rows, 40 lines, and a Bell Rush hold-and-respin bonus with Mini, Minor, Major and Grand jackpots. It uses play credits only. No real money is used, won or paid out.
 
