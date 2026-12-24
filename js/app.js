@@ -123,8 +123,13 @@ const bellSvg=jp=>SV(`<path d="M50 8c5 0 7 3 7 7 16 4 24 18 24 36 0 14 4 22 14 2
 // ---------- state ----------
 let S={credit:5000,betIdx:4,extra:{MAJOR:0,GRAND:0},mute:false,stats:{spins:0,bet:0,won:0}};
 let owed=0,phase='idle',auto=false,grid=null,lineTimer=null,gstep=0,ghist=[];
+// pend: the rest of this spin's win, settled the moment the bet is taken and paid into owed as the reels show it;
+// pendReset: the Major/Grand meters this spin's Bell Rush wins. Both are saved, so closing the page mid-spin,
+// mid-Bell Rush or during a celebration never loses a win (nor wins the same jackpot meter twice).
+let pend=0,pendReset=[];
 const bet=()=>BETS[S.betIdx];
-const save=()=>{try{localStorage.setItem('chimeRush40',JSON.stringify({...S,credit:S.credit+owed}))}catch{}};
+const saved=()=>{const extra={...S.extra};for(const k of pendReset)extra[k]=0;return {...S,extra,credit:S.credit+owed+pend,stats:{...S.stats,won:S.stats.won+pend}}};
+const save=()=>{try{localStorage.setItem('chimeRush40',JSON.stringify(saved()))}catch{}};
 
 // ---------- personal themes (saved per browser) ----------
 const VIS={
@@ -433,6 +438,8 @@ function quickStop(){reelStops.forEach((f,c)=>f&&f(c*45))}
 const setStage=x=>{stage=x;renderBar()};
 // ---------- game flow ----------
 function collect(){if(owed>0){S.credit+=owed;owed=0;save()}}
+// a win shown on screen moves from the settled rest of the spin into the win meter
+function pay(w){owed+=w;S.stats.won+=w;pend=Math.max(0,pend-w)}
 // ---------- win celebration: full-screen overlay for big wins and jackpots ----------
 const cel=document.createElement('div');cel.id='cel';cel.setAttribute('role','dialog');cel.setAttribute('aria-live','assertive');
 cel.innerHTML='<div class="rays"></div><canvas></canvas><div class="box"><div class="tier"></div><div class="sub"></div><div class="amt">0.00</div><div class="hint">Tap to continue</div></div>';
@@ -488,11 +495,16 @@ async function spin(){
   if(owed>0&&!auto){SFX.collect();collect();clearLines();logo();renderBar();return}
   collect();clearLines();
   const b=bet();
-  if(S.credit<b){auto=false;say('Low credit','Not enough for this bet: lower it or reset to 5,000');renderBar();return}
+  if(S.credit<b){auto=false;const where=$('th').classList.contains('hasGame')?' in the Menu':'';
+    S.credit<BETS[0]?say('Out of credit',`Not enough for any bet: reset to 5,000${where}`):say('Low credit',`Not enough for this bet: lower it or reset to 5,000${where}`);renderBar();return}
   S.credit-=b;S.stats.spins++;S.stats.bet+=b;
   S.extra.MAJOR+=b*.004;S.extra.GRAND+=b*.002;
-  phase='spinning';rush=false;stage='reels';renderJps();renderBar(0);logo();save();
+  phase='spinning';rush=false;stage='reels';renderJps();renderBar(0);logo();
   const g=Engine.spinGrid(Math.random);
+  // settle the whole spin now, Bell Rush included (its respins are played out here and replayed on screen)
+  let fx=null;
+  if(Engine.bellCount(g)>=Engine.TRIGGER){const seq=[],end=Engine.featureRun(g,()=>{const x=Math.random();seq.push(x);return x});fx={seq,ft:Engine.featureTotal(end,b,S.extra)}}
+  pend=Engine.evaluate(g,b).total+(fx?fx.ft.total:0);pendReset=fx?fx.ft.won.filter(k=>k==='MAJOR'||k==='GRAND'):[];save();
   await animateReels(g);grid=g;reelStops=[];setStage(null);
   const res=Engine.evaluate(g,b),lb=b/40;
   let win=res.total;
@@ -501,12 +513,12 @@ async function spin(){
   lastBet=b;
   if(Engine.bellCount(g)>=Engine.TRIGGER){
     setStage('feature');
-    if(win){owed+=win;S.stats.won+=win;SFX.win(false);renderBar();say(fmt(win),'Line win: Bell Rush next');showWins(res);await sleep(1600);clearLines();win=0}
-    win+=await feature(g,b);
-    if(win>0){owed+=win;S.stats.won+=win}
+    if(win){pay(win);SFX.win(false);renderBar();say(fmt(win),'Line win: Bell Rush next');showWins(res);await sleep(1600);clearLines();win=0}
+    win+=await feature(g,b,fx);
+    if(win>0)pay(win);
     if(lastFeatureJp.length||win>=b*10){await celebrate(win,b,lastFeatureJp);renderBar()}
   }else if(win>0){
-    owed+=win;S.stats.won+=win;
+    pay(win);
     const big=win>=b*10;
     showWins(res);if(big){await celebrate(win,b);rush=true}else SFX.win(false);
     say('0.00',big?'Big win!':'Win',big?'bigwin':'','cnt');
@@ -515,11 +527,12 @@ async function spin(){
   }
   if(!win&&!owed&&Engine.bellCount(g)===Engine.TRIGGER-1)say(`${Engine.TRIGGER-1} bells`,`Bell Rush needs ${Engine.TRIGGER}: one more would have started it`);
   if(!win&&!owed&&Engine.bellCount(g)<Engine.TRIGGER-1)logo();
-  phase='idle';stage=null;rush=false;save();renderBar();
+  phase='idle';stage=null;rush=false;pend=0;pendReset=[];save();renderBar();
   if(auto)setTimeout(()=>{if(auto&&phase==='idle')spin()},win>=b*20?2600:win?1300:350);
 }
 
-async function feature(g,b){
+async function feature(g,b,fx){
+  let k=0;const rng=()=>k<fx.seq.length?fx.seq[k++]:Math.random(); // the respins settled when the spin started
   phase='feature';renderBar();
   const cells=Engine.featureStart(g);
   // spots without a bell keep showing the symbol from the triggering spin
@@ -539,7 +552,7 @@ async function feature(g,b){
     const empties=[];cells.forEach((col,c)=>col.forEach((x,r)=>{if(x.s==='X'){empties.push([c,r]);const e=cellEl(c,r);e.classList.add('spin');e.innerHTML=rnd()}}));
     // spinning spots flick through symbols; the locked bells stay put
     const spinTick=setInterval(()=>empties.forEach(([c,r])=>{const e=cellEl(c,r);if(e.classList.contains('spin'))e.innerHTML=rnd()}),140);
-    const add=Engine.respinStep(cells,Math.random);
+    const add=Engine.respinStep(cells,rng);
     await sleep(500);
     for(let c=0;c<5;c++){
       const inCol=empties.filter(p=>p[0]===c);if(!inCol.length)continue;
@@ -555,7 +568,7 @@ async function feature(g,b){
     if(add.length)spins=3;
     show();await sleep(add.length?700:500);
   }
-  const ft=Engine.featureTotal(cells,b,S.extra);
+  const ft=fx.ft;
   let sum=0;const before=owed;
   say('0.00','Collecting the bells','','cnt');
   for(const it of ft.items){
@@ -573,6 +586,7 @@ async function feature(g,b){
   Object.keys(Engine.NEED).filter(k=>ft.count[k]&&!won.includes(k)).forEach(k=>lastWin.push({what:`${ft.count[k]} of ${Engine.NEED[k]} ${cap(k)} bells`,calc:'not enough for the jackpot',amt:0}));
   if(won.includes('MAJOR'))S.extra.MAJOR=0;
   if(won.includes('GRAND'))S.extra.GRAND=0;
+  pendReset=[];
   renderJps();SFX.win(true);
   say(fmt(ft.total),`${ft.full?'Full screen':`${ft.items.length} bells`} &middot; ${won.length?'Jackpots: '+won.map(k=>k[0]+k.slice(1).toLowerCase()).join(', '):'Bell Rush complete'}`,'bigwin');
   await sleep(2400);
@@ -708,7 +722,7 @@ $('betUp').onclick=()=>setBet(S.betIdx+1);
 $('betDn').onclick=()=>setBet(S.betIdx-1);
 $('max').onclick=()=>setBet(BETS.length-1);
 $('auto').onclick=()=>{SFX.click();auto=!auto;renderBar();if(auto&&phase==='idle')spin()};
-$('turbo').onclick=()=>{SFX.click();turbo=!turbo;renderBar()};
+$('turbo').onclick=()=>{SFX.click();turbo=!turbo;S.turbo=turbo;save();renderBar()};
 $('gam').onclick=()=>{SFX.click();startGamble()};
 $('info').onclick=()=>{SFX.click();$('th').classList.remove('show');openPt()};
 $('more').onclick=()=>{$('themes').onclick();setThTab('game')};
@@ -731,11 +745,16 @@ function start(d){
   let saved=d&&d.credit!=null?d:null;
   if(!saved)try{saved=JSON.parse(localStorage.getItem('chimeRush40'))}catch{}
   if(saved&&typeof saved.credit==='number')S={...S,...saved,extra:{...S.extra,...saved.extra},stats:{...S.stats,...saved.stats}};
+  // an old or damaged save must not break the game: anything out of range falls back to a sensible value
+  const n=(v,d)=>typeof v==='number'&&isFinite(v)?Math.max(0,v):d;
+  S.credit=n(S.credit,5000);if(!(Number.isInteger(S.betIdx)&&BETS[S.betIdx]))S.betIdx=4;S.mute=S.mute===true;S.turbo=S.turbo===true;
+  S.extra={MAJOR:n(S.extra.MAJOR,0),GRAND:n(S.extra.GRAND,0)};S.stats={spins:n(S.stats.spins,0),bet:n(S.stats.bet,0),won:n(S.stats.won,0)};
+  turbo=S.turbo;
   grid=Engine.spinGrid(Math.random);
   while(Engine.bellCount(grid)>=Engine.TRIGGER)grid=Engine.spinGrid(Math.random);
   renderJps();drawGrid(grid);logo();renderBar();fit();fitNums();
 }
-window.claude?.hot?.snapshot?.(()=>({...S,credit:S.credit+owed}));
+window.claude?.hot?.snapshot?.(saved);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 document.fonts?.ready.then(()=>{fit();fitNums()});
 // web fonts can arrive after 'ready'; amounts are measured with the real font, so refit when any font finishes loading

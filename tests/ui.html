@@ -231,7 +231,8 @@ async function layoutAt(label,w,h){
         const a=wa.getBoundingClientRect();
         for(const el of [gb.querySelector('.card'),$('gRed'),$('gBlk'),gb.querySelector('.hist')]){const r=el.getBoundingClientRect();ok(r.top>=a.top-1&&r.bottom<=a.bottom+1&&r.left>=a.left-1&&r.right<=a.right+1,`${el.id||el.className} spills out of the reels`)}
         ok(!d.querySelector('#gRed'),'Red/Black also shown in the banner');
-        ev("endGamble()");await sleep(450);
+        ev("endGamble()");await sleep(450);   // the blur fades out in .25s; a busy machine can run the frame late, so give it up to 2s more
+        for(let i=0;i<20&&W.getComputedStyle($('reels')).filter.includes('blur');i++)await sleep(100);
         ok(!$('gbox')&&!W.getComputedStyle($('reels')).filter.includes('blur'),'Gamble did not clear off the reels');
         ev("owed=0;phase='idle';logo();renderBar()");await sleep(100);
         ok(Math.abs(reelTop()-r0)<1,'reels did not return');
@@ -501,6 +502,77 @@ async function layoutAt(label,w,h){
     await t('reload keeps credit',async()=>{
       const c=ev('S.credit+owed');frame.onload=null;await new Promise(r=>{frame.onload=r;W.location.reload()});W=frame.contentWindow;await sleep(500);
       eq(num($('credit').textContent),c,'credit after reload');
+    });
+    // the page can be closed at any moment: a spin's win is saved the moment the bet is taken
+    const reloadFrame=async()=>{frame.onload=null;await new Promise(r=>{frame.onload=r;W.location.reload()});W=frame.contentWindow;errors=[];
+      W.addEventListener('error',e=>errors.push(e.message));W.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));await sleep(500)};
+    const savedCredit=()=>JSON.parse(W.localStorage.getItem('chimeRush40')).credit;
+    await t('closing the page mid-spin keeps the win',async()=>{
+      await idle();ev('turbo=false;renderBar()');const c0=ev('S.credit+owed'),b=ev('bet()');
+      force(g=>{loseGrid(g);for(let c=0;c<5;c++)g[c][0]={s:'C'};W.__fg=g});pressStart();await sleep(120);
+      ok(ev("stage==='reels'"),'the reels are not spinning');
+      const win=ev('Engine.evaluate(__fg,bet()).total');ok(win>0,'5 cherries should pay');
+      eq(savedCredit(),c0-b+win,'saved credit while the reels spin');
+      await reloadFrame();
+      eq(num($('credit').textContent),c0-b+win,'credit after closing mid-spin');ok(ev("phase==='idle'"),'not idle after reload');
+    });
+    await t('closing the page in Bell Rush keeps its win; a won Grand meter resets once',async()=>{
+      await idle();ev('turbo=false;S.extra.GRAND=7;renderJps();renderBar()');const c0=ev('S.credit+owed'),b=ev('bet()'),grand=ev("Engine.jpValue('GRAND',bet(),{...S.extra,GRAND:S.extra.GRAND+bet()*.002})");
+      force(g=>{loseGrid(g);[[0,0],[1,1],[2,2]].forEach(([c,r])=>g[c][r]={s:'B',v:1});[[3,0],[4,0],[3,3]].forEach(([c,r])=>g[c][r]={s:'B',jp:'GRAND'})});
+      pressStart();let saw=false;for(let i=0;i<60&&!saw;i++){await sleep(100);saw=ev("phase==='feature'")}
+      ok(saw,'Bell Rush did not start');
+      const sv=JSON.parse(W.localStorage.getItem('chimeRush40'));
+      ok(sv.credit>=c0-b+3*b+grand-.005,`saved credit ${sv.credit} during Bell Rush leaves out its win (needs at least ${c0-b+3*b+grand})`);
+      eq(sv.extra.GRAND,0,'saved Grand meter during a Bell Rush that wins it');
+      await reloadFrame();
+      eq(num($('credit').textContent),sv.credit,'credit after closing in Bell Rush');eq(ev('S.extra.GRAND'),0,'Grand meter after reload');
+      ok(ev("phase==='idle'&&!reelsEl.classList.contains('feat')"),'Bell Rush still on after reload');
+    });
+    await t('Bell Rush pays what was saved when it started, once',async()=>{
+      await idle();ev('turbo=true;renderBar()');const b=ev('bet()');
+      force(g=>{loseGrid(g);[[0,0],[1,1],[2,2],[3,3],[4,0],[2,1]].forEach(([c,r])=>g[c][r]={s:'B',v:2})});
+      pressStart();let saw=false;for(let i=0;i<60&&!saw;i++){await sleep(100);saw=ev("phase==='feature'")}
+      ok(saw,'Bell Rush did not start');const sv=savedCredit();
+      const t0=Date.now();while(Date.now()-t0<60000&&!ev("phase==='idle'&&!stage")){await sleep(300);pressStart()}
+      await idle(5000);
+      eq(ev('S.credit+owed'),sv,'credit after Bell Rush vs. saved at its start');eq(savedCredit(),sv,'saved credit after Bell Rush');eq(ev('pend'),0,'nothing left pending');
+    });
+    await t('turbo and sound are kept after reload',async()=>{
+      await idle();ev('turbo=S.turbo===true;renderBar()');   // earlier tests switch turbo on through the hook, which does not save it
+      for(const want of [true,false,true]){await idle();
+        if(ev('turbo')!==want)$('turbo').click();if(ev('S.mute')===want)$('snd').click();
+        await reloadFrame();
+        eq(ev('turbo'),want,'turbo after reload');eq(ev('S.mute'),!want,'muted after reload');eq($('turbo').classList.contains('on'),want,'Turbo key lit');eq($('sndTxt').textContent,want?'Sound':'Muted','sound key');
+      }
+    });
+    await t('an old or damaged save does not break the game',async()=>{
+      for(const bad of [{credit:-20,betIdx:99,extra:null,stats:'x',mute:'yes'},{credit:250.5,betIdx:2.5,extra:{MAJOR:'a',GRAND:-3},stats:{spins:null}},{credit:12}]){
+        W.localStorage.setItem('chimeRush40',JSON.stringify(bad));await reloadFrame();
+        const c=Math.max(0,bad.credit);eq(num($('credit').textContent),c,'credit shown for '+JSON.stringify(bad));
+        ok(ev('Number.isFinite(bet())&&bet()>0'),'no valid bet for '+JSON.stringify(bad));eq(num($('bet').textContent),ev('bet()'),'bet shown');
+        ok(!/NaN|undefined/.test(W.document.body.textContent),'NaN or undefined on screen for '+JSON.stringify(bad));
+        ok(ev('Object.values(S.extra).every(v=>Number.isFinite(v)&&v>=0)'),'jackpot meters broken');
+      }
+      ev('S.credit=0;renderBar()');pressStart();await sleep(300);
+      ok(/not enough for any bet/i.test($('disp').textContent),'no out-of-credit message at 0');eq(ev('S.credit'),0,'credit went below 0');
+      ev('S.credit=5000;S.betIdx=0;renderJps();renderBar();save()');
+    });
+    await t('popups and the Menu keep clear of a notch or rounded corners (safe-area insets on every side)',async()=>{
+      const rules=[...W.document.styleSheets].flatMap(s=>{try{return [...s.cssRules]}catch{return []}}).flatMap(r=>r.cssRules&&r.cssRules.length?[r,...r.cssRules]:[r]);
+      for(const sel of ['.ov','#th.ov']){const pad=rules.filter(r=>r.selectorText===sel&&/padding/.test(r.style.cssText)).map(r=>r.style.getPropertyValue('padding')).filter(p=>p!=='0px');   // 0: the full-screen phone Menu pads its own content
+        ok(pad.length,`no padding rule for ${sel}`);
+        for(const p of pad){['top','right','bottom','left'].forEach(k=>ok(p.includes('safe-area-inset-'+k),`${sel} padding ${p} ignores the ${k} safe area`))}}
+    });
+    for(const [w,h] of [[355,682],[412,923]])await t(`phone ${w}x${h}: bet - and + take a tap 20px above or below them (40px tall at least), the BET label does not block -`,async()=>{
+      await load(w,h);
+      for(const id of ['betDn','betUp']){const e=$(id),r=e.getBoundingClientRect(),cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2;
+        for(const [dx,dy] of [[0,-20],[0,20],[0,0]]){const hit=W.document.elementFromPoint(cx+dx,cy+dy);ok(hit===e,`a tap ${dy}px from the middle of #${id} lands on ${hit&&(hit.id||hit.tagName)}`)}}
+    });
+    await t('phone on its side 780x360: Red and Black take a tap 20px above or below their middle',async()=>{
+      await load(780,360);ev("owed=40;phase='idle';auto=false;startGamble()");await sleep(300);
+      try{for(const id of ['gRed','gBlk']){const e=$(id),r=e.getBoundingClientRect(),cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2;
+        for(const dy of [-20,20]){const hit=W.document.elementFromPoint(cx,cy+dy);ok(hit===e,`a tap ${dy}px from the middle of #${id} (${r.height.toFixed(0)}px tall) lands on ${hit&&(hit.id||hit.className||hit.tagName)}`)}}}
+      finally{ev('endGamble()')}
     });
   }finally{
     restore();

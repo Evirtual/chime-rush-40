@@ -19,8 +19,8 @@
 
 /* short screens and small phones: the Menu packs tighter so every tab fits without scrolling */
 @media (max-height:620px),(max-height:700px) and (max-width:480px){
-  #th.ov{padding:8px}
-  #th .sheet{max-height:calc(100dvh - 16px);padding:12px 14px}
+  #th.ov{padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+  #th .sheet{max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));padding:12px 14px}
   #th .shead{top:-12px;margin:-12px -14px 6px;padding:10px 14px 6px}
   #th .sheet>p{font-size:13px;margin:0 0 6px}
   #th .sheet h3{margin:8px 0 6px}
@@ -35,7 +35,7 @@
 }
 /* phones on their side and short laptops: tabs beside the close button, options in wider rows */
 @media (max-height:620px) and (orientation:landscape){
-  #th .sheet{max-width:none;width:min(760px,calc(100vw - 16px))}
+  #th .sheet{max-width:none;width:min(760px,calc(100vw - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right))))}
   #th .shead h2{display:none}
   #th .shead .thtabs{grid-column:1;grid-row:1;margin:0}
   #th .shead .x{grid-row:1}
@@ -54,9 +54,13 @@
 
 /* ---------- bet - and +: a tap area bigger than the circle (the look is unchanged) ---------- */
 .betgrp .key.round{position:relative}
-.betgrp .key.round::after{content:"";position:absolute;top:-10px;bottom:-10px}
+.betgrp .key.round::after{content:"";position:absolute;top:-16px;bottom:-16px}
 #betDn::after{left:-6px;right:-26px}
 #betUp::after{left:-26px;right:-6px}
+.betgrp .val small{pointer-events:none}   /* the BET label above the amount spans the stepper: taps go through it to - and + */
+/* Red and Black: the same, for phones on their side, where the game is scaled down to fit */
+#gbox .gbtns .key{position:relative}
+#gbox .gbtns .key::after{content:"";position:absolute;inset:-8px -6px}
 #refill{position:relative}
 #refill::after{content:"";position:absolute;inset:-8px -4px}
 
