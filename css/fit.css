@@ -1,0 +1,119 @@
+/* Screen-size fixes, loaded last (tests/ui.html "layout at" checks 27 sizes).
+   The normal phone and desktop looks stay as they are; this adds:
+   - Menu tabs, so each part fits without scrolling
+   - a short layout for phones on their side and short screens (.short, set by fit())
+   - bigger tap areas where the buttons are small once the game is scaled down */
+
+/* ---------- Menu tabs ---------- */
+.shead .thtabs{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 2px}
+#th:not(.hasGame) .thtabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+#th:not(.hasGame) .thtabs [data-tab=game]{display:none}
+.thtabs .key{min-height:42px;font-size:14px;--c1:#3a3a46;--c2:#1f1f27;--edge:#111}
+.thtabs .key[aria-selected=true]{--c1:#8a6514;--c2:#553a08;color:#ffeab0}
+#th[data-tab=game] [data-pane]:not([data-pane=game]),
+#th[data-tab=look] [data-pane]:not([data-pane=look]),
+#th[data-tab=sound] [data-pane]:not([data-pane=sound]){display:none}
+#th:not([data-tab=sound]) #thTest{display:none}
+#th #moreSlot2:not(:empty)::before{margin-top:4px}
+.sheet p,.sheet li,.sheet div{text-wrap:pretty}
+
+/* short screens and small phones: the Menu packs tighter so every tab fits without scrolling */
+@media (max-height:620px),(max-height:700px) and (max-width:480px){
+  #th.ov{padding:8px}
+  #th .sheet{max-height:calc(100dvh - 16px);padding:12px 14px}
+  #th .shead{top:-12px;margin:-12px -14px 6px;padding:10px 14px 6px}
+  #th .sheet>p{font-size:13px;margin:0 0 6px}
+  #th .sheet h3{margin:8px 0 6px}
+  #th .opt{min-height:46px;padding:5px 8px}
+  #th .vol{margin:6px 0 4px}
+  #th .vol input{height:36px}
+  #th .sfoot{bottom:-12px;margin:8px -14px -12px;padding:8px 14px 10px}
+  #th .sfoot .key{min-height:44px}
+  #moreSlot .util{margin:2px 0 6px}
+  #moreSlot .util .key{min-height:46px}
+  #moreSlot2 .bill{padding:8px;margin-bottom:2px}
+}
+/* phones on their side and short laptops: tabs beside the close button, options in wider rows */
+@media (max-height:620px) and (orientation:landscape){
+  #th .sheet{max-width:none;width:min(760px,calc(100vw - 16px))}
+  #th .shead h2{display:none}
+  #th .shead .thtabs{grid-column:1;grid-row:1;margin:0}
+  #th .shead .x{grid-row:1}
+  #th #thClose{display:none}
+  #th:not([data-tab=sound]) .sfoot{display:none}
+  #th .shead{grid-template-columns:minmax(0,1fr) 40px}
+  #th .shead .x{grid-column:2}
+  #th #visOpts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #th #visOpts>.opt:last-child:nth-child(odd){grid-column:auto;width:auto}
+  #th #sndOpts{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #moreSlot .util{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #moreSlot2 .bill{grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-items:start;text-align:left}
+  #moreSlot2 .bill #refill{grid-row:1/3;grid-column:2}
+  #th .sheet>p{font-size:12px}
+}
+
+/* ---------- bet - and +: a tap area bigger than the circle (the look is unchanged) ---------- */
+.betgrp .key.round{position:relative}
+.betgrp .key.round::after{content:"";position:absolute;top:-10px;bottom:-10px}
+#betDn::after{left:-6px;right:-26px}
+#betUp::after{left:-26px;right:-6px}
+#refill{position:relative}
+#refill::after{content:"";position:absolute;inset:-8px -4px}
+
+/* very narrow phones (folded): the circles themselves grow */
+@media (max-width:300px){
+  .machine.narrow .betgrp .key.round{width:46px;height:46px}
+}
+/* jackpot bell-count badges: readable on small phones too (normal phones keep their size) */
+.machine.narrow .jp .jb em{font-size:9.5px}
+@media (max-width:370px){.machine.narrow .jp .jb em,.machine.narrow .jp.GRAND .jb em{font-size:10.5px}}
+@media (max-width:330px){.machine.narrow .jp .jb em,.machine.narrow .jp.GRAND .jb em{font-size:12.5px}}
+@media (max-width:300px){.machine.narrow .jp .jb em,.machine.narrow .jp.GRAND .jb em{font-size:14.5px}}
+
+/* ---------- desktop cabinet on a smaller tablet or laptop ---------- */
+.machine.wide:not(.short) .betgrp .key.round{width:48px;height:48px}
+.machine.wide:not(.short) .jp .jb em{font-size:13px}
+.machine.wide:not(.short) #refill{min-height:44px}
+
+/* ---------- short screens: info | reels | controls ---------- */
+.machine.wide.short{width:860px;padding:8px;grid-template-columns:230px minmax(0,1fr) 180px;column-gap:12px;align-items:stretch}
+.machine.short::before,.machine.short::after{display:none}
+.short .topper{grid-column:1;grid-row:1;margin:0 0 6px;padding:0}
+.short .logo{font-size:26px}
+.short .tag{display:none}
+.short .jps{grid-column:1;grid-row:2;gap:5px}
+.short .jp{padding:4px 10px}
+.short .jp b{font-size:14px}
+.short .jp span{font-size:20px}
+.short .jp .jb em{font-size:13px}
+.short .disp{grid-column:1;grid-row:3;height:auto;min-height:64px;margin:6px 0}
+.short .disp .hd{font-size:24px}
+.short .disp .sub,.short .disp .lbl{font-size:14px}
+.short .meters{grid-column:1;grid-row:4;gap:5px;align-self:end}
+.short .m{padding:4px 10px}
+.short .m small{font-size:13px}
+.short .m output{font-size:19px}
+.short #winBox{min-height:52px}
+.short .reelwrap{grid-column:2;grid-row:1/5;align-self:stretch}
+.short .cell .v{font-size:15px}
+.machine.short .deck{grid-column:3;grid-row:1/5;margin:0;padding:0;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:10px}
+.short .betgrp{justify-content:space-between;order:1}
+.machine.short .betgrp .key.round{width:52px;height:52px;font-size:24px}
+.short .betgrp .val{min-width:0}
+.short .betgrp .val small{font-size:13px}
+.short .betgrp .val output{font-size:20px}
+.short .start{order:2;align-self:center;width:132px;height:132px;font-size:24px}
+.short .keys{order:3;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.short .keys .key{min-height:54px;font-size:15px;flex-direction:column;gap:2px;padding:4px}
+.machine.short #more{display:flex}
+.short .base{display:none}
+
+/* jackpot plaques on small phones: labels and bell-count badges stay readable */
+@media (max-width:370px){.machine.narrow .jp b{font-size:11.5px;letter-spacing:.8px}}
+@media (max-width:330px){.machine.narrow .jp b{font-size:12px;letter-spacing:.3px}}
+@media (max-width:300px){.machine.narrow .jp b{font-size:13px;letter-spacing:0}}
+@media (max-width:330px){.machine.narrow .betgrp .val small,.machine.narrow .m small{font-size:12px;letter-spacing:.4px}}
+@media (max-width:300px){.machine.narrow .betgrp .val small,.machine.narrow .m small{font-size:13px;letter-spacing:0}}
+.vol input{min-width:0;width:0}
+@media (max-width:300px){.machine.narrow .jp.GRAND b{font-size:13px;letter-spacing:2px}}
+@media (max-width:300px){.machine.narrow #auto,.machine.narrow #turbo,.machine.narrow #gam,.machine.narrow #more{font-size:13.5px}}

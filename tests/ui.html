@@ -108,9 +108,90 @@ async function layoutChecks(label,w,h){
     const d=W.document.documentElement;ok(d.scrollHeight<=h+2&&d.scrollWidth<=w+2,`page is ${d.scrollWidth}x${d.scrollHeight}`)});
 }
 
+// every screen the game should work on, in CSS px (shared list for all arcade games)
+const ALL_SIZES=[
+  ['folded phone',280,653],['phone',320,568],['phone',344,882],['phone',355,640],['phone with browser bars',360,560],['phone',360,800],['phone',393,852],['phone',412,883],['phone',430,932],['phone',480,1040],
+  ['phone sideways',568,320],['phone sideways',640,360],['phone sideways',844,390],['phone sideways',932,430],
+  ['tablet',600,960],['tablet',717,512],['tablet',768,1024],['tablet',841,701],['tablet',1024,768],['tablet',1024,1366],['tablet',1366,1024],
+  ['laptop',1024,600],['laptop',1280,800],['laptop',1366,657],['monitor',1920,1080],['monitor',2560,1440],['monitor',3440,1440]];
+// one test per size; it collects every fault it finds there instead of stopping at the first
+async function layoutAt(label,w,h){
+  await load(w,h);
+  await t(`layout at ${label} ${w}x${h}`,async()=>{
+    const D=W.document,cs=e=>W.getComputedStyle(e),f=[],R=e=>e.getBoundingClientRect();
+    const seen=e=>{if(!e||!e.getClientRects().length)return false;const r=R(e);return r.width>0&&r.height>0&&cs(e).visibility!=='hidden'};
+    const name=e=>'#'+(e.id||e.getAttribute('aria-label')||e.textContent.trim().slice(0,14)||e.className);
+    const inView=(e,box=[0,0,w,h])=>{const r=R(e);return r.left>=box[0]-1&&r.top>=box[1]-1&&r.right<=box[2]+1&&r.bottom<=box[3]+1};
+    const mc=D.querySelector('.machine'),scale=R(mc).width/mc.offsetWidth;
+    // the main screen: every visible button on screen, big enough to tap, none overlapping
+    const btns=[...D.querySelectorAll('.machine button')].filter(seen);
+    // tap area = what a finger at the button's centre actually hits, measured point by point (so invisible hit areas count)
+    const tapArea=b=>{const r=R(b),cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2,own=e=>!!e&&(e===b||b.contains(e));
+      if(!own(D.elementFromPoint(cx,cy)))return [0,0];
+      const run=(dx,dy)=>{let n=0;for(let k=1;k<90;k++){const x=cx+dx*k,y=cy+dy*k;if(x<0||y<0||x>=w||y>=h||!own(D.elementFromPoint(x,y)))break;n=k}return n};
+      return [run(-1,0)+run(1,0)+1,run(0,-1)+run(0,1)+1]};
+    for(const b of btns){const r=R(b);
+      if(!inView(b))f.push(`${name(b)} off screen (${r.left|0},${r.top|0} to ${r.right|0},${r.bottom|0})`);
+      else{const [tw,th]=tapArea(b);if(Math.min(tw,th)<32)f.push(`${name(b)} only ${tw}x${th}px to tap`)}}
+    for(let i=0;i<btns.length;i++)for(let j=i+1;j<btns.length;j++){if(btns[i].contains(btns[j])||btns[j].contains(btns[i]))continue;
+      const A=R(btns[i]),B=R(btns[j]),ox=Math.min(A.right,B.right)-Math.max(A.left,B.left),oy=Math.min(A.bottom,B.bottom)-Math.max(A.top,B.top);
+      if(ox>1&&oy>1)f.push(`${name(btns[i])} overlaps ${name(btns[j])}`)}
+    for(const id of ['reels','credit','win','bet','disp'])if(!seen($(id))||!inView($(id)))f.push(`#${id} not fully on screen`);
+    const cell=D.querySelector('.cell');if(R(cell).height<32)f.push(`a reel symbol is only ${R(cell).height.toFixed(0)}px tall`);
+    // text big enough to read once the cabinet is scaled to the screen
+    let small=null;for(const e of D.querySelectorAll('.machine *')){if(!seen(e)||![...e.childNodes].some(n=>n.nodeType===3&&n.data.trim()))continue;
+      const px=parseFloat(cs(e).fontSize)*scale;if(px<8&&(!small||px<small[1]))small=[e,px]}
+    if(small)f.push(`text "${small[0].textContent.trim().slice(0,20)}" is ${small[1].toFixed(1)}px`);
+    // the cabinet sits in the middle and uses the screen
+    const m=R(mc);if(Math.abs((m.left+m.right)/2-w/2)>3)f.push(`game is ${((m.left+m.right)/2-w/2).toFixed(0)}px off centre`);
+    const use=Math.max(m.width/w,m.height/h);if(use<.85)f.push(`game fills only ${(use*100).toFixed(0)}% of the screen`);
+    const d=D.documentElement;if(d.scrollHeight>h+2||d.scrollWidth>w+2)f.push(`page scrolls (${d.scrollWidth}x${d.scrollHeight})`);
+    // long numbers fit
+    const keep=ev('JSON.stringify({c:S.credit,o:owed,i:S.betIdx})');
+    try{ev('S.credit=987654321.55;owed=123456789.12;S.betIdx=BETS.length-1;renderJps();renderBar()');await sleep(60);
+      for(const id of ['credit','bet','win']){const e=$(id);if(e.scrollWidth>e.clientWidth+1)f.push(`#${id} amount is cut (${e.scrollWidth} > ${e.clientWidth})`)}
+      D.querySelectorAll('.jp span:last-child').forEach(e=>{if(e.scrollWidth>e.clientWidth+1)f.push('a jackpot amount is cut')});
+    }finally{ev('{const k='+keep+';S.credit=k.c;owed=k.o;S.betIdx=k.i;renderJps();renderBar()}')}
+    // no paragraph ends in one short word alone
+    const rg=D.createRange(),lone=b=>{const tw=D.createTreeWalker(b,4),ws=[];
+      for(let n;(n=tw.nextNode());){const pe=n.parentElement;if(pe!==b&&!cs(pe).display.startsWith('inline'))continue;const re=/[^\s\u00a0]+/g;let x;
+        while((x=re.exec(n.data))){rg.setStart(n,x.index);rg.setEnd(n,x.index+x[0].length);const r=rg.getBoundingClientRect();if(r.height)ws.push({r,w:x[0]})}}
+      if(ws.length<3)return null;const L=[];
+      for(const {r,w:wd} of ws){let l=L.find(l=>Math.abs(l.top-r.top)<6);if(!l)L.push(l={top:r.top,left:r.left,right:r.right,words:[]});l.left=Math.min(l.left,r.left);l.right=Math.max(l.right,r.right);l.words.push(wd)}
+      const end=L.reduce((a,l)=>l.top>a.top?l:a);return L.length>1&&end.words.length===1&&end.words[0].length>1&&end.right-end.left<.5*Math.max(...L.map(l=>l.right-l.left))?end.words[0]:null};
+    const scan=(root,where)=>{for(const b of root.querySelectorAll('*')){if(!seen(b)||cs(b).display.startsWith('inline')&&!cs(b).display.includes('block'))continue;
+      if(![...b.childNodes].some(n=>n.nodeType===3&&n.data.trim()||n.nodeType===1&&cs(n).display==='inline'))continue;
+      const x=lone(b);if(x)f.push(`${where}: "${b.textContent.trim().replace(/\s+/g,' ').slice(0,30)}" ends with "${x}" alone`)}};
+    scan(mc,'main');
+    // every popup: on screen, its buttons reachable; Menu and Win details fit without scrolling
+    const menuBtn=()=>seen($('more'))?$('more'):$('themes');
+    const pops=[['Menu, Game tab',()=>{menuBtn().click();if(!seen(D.querySelector('.thtabs [data-tab=game]')))throw 0;ev("setThTab('game')")},'th',true],
+      ['Menu, Look tab',()=>{menuBtn().click();ev("setThTab('look')")},'th',true],['Menu, Sound tab',()=>{menuBtn().click();ev("setThTab('sound')")},'th',true],['Win details',()=>ev("openWd&&openWd()"),'wd',true],['Paytable',()=>$('info').click(),'ov',false]];
+    for(const [nm,open,id,noScroll] of pops){
+      try{open()}catch{continue}
+      await sleep(150);const ov=$(id);if(!ov.classList.contains('show')){continue}
+      const sh=ov.querySelector('.sheet');
+      if(!inView(sh))f.push(`${nm} sheet runs off screen`);
+      if(noScroll&&sh.scrollHeight>sh.clientHeight+1)f.push(`${nm} scrolls (${sh.scrollHeight} in ${sh.clientHeight})`);
+      for(const b of [...sh.querySelectorAll('button')].filter(seen)){const r=R(b);if(Math.min(r.width,r.height)<32)f.push(`${nm}: ${name(b)} only ${r.width.toFixed(0)}x${r.height.toFixed(0)}px`);if(!inView(b,[R(sh).left,R(sh).top,R(sh).right,R(sh).bottom])&&noScroll)f.push(`${nm}: ${name(b)} cut off`)}
+      for(const e of sh.querySelectorAll('h2,h3'))if(e.scrollWidth>e.clientWidth+1)f.push(`${nm}: title "${e.textContent}" is cut`);
+      scan(sh,nm);
+      W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(120);
+    }
+    // the big-win screen fits
+    ev("celebrate(12345.67,1)");await sleep(400);const c=$('cel');
+    if(c&&c.classList.contains('show')){for(const e of c.querySelectorAll('.box,.box *'))if(seen(e)&&!inView(e)){f.push(`big win: ${name(e)} off screen`);break}
+      for(const e of c.querySelectorAll('*'))if(seen(e)&&e.children.length===0&&e.scrollWidth>e.clientWidth+1){f.push(`big win: "${e.textContent.slice(0,16)}" is cut`);break}}
+    ev("typeof closeCel==='function'&&closeCel()");if(c&&c.classList.contains('show')){tap(c);await sleep(150);tap(c);await sleep(300)}
+    if(f.length)throw new Error(f.length+' faults: '+[...new Set(f)].join(' | '));
+  });
+}
+
 (async()=>{
   try{
+    if(new URLSearchParams(location.search).get('only')==='layout'){for(const s of ALL_SIZES)await layoutAt(...s);return}
     for(const s of SIZES)await layoutChecks(...s);
+    for(const s of ALL_SIZES)await layoutAt(...s);
 
     await load(412,923);
     for(const [w,h] of [[355,682],[414,736],[412,883]]){

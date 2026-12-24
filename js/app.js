@@ -2,6 +2,21 @@
 const $=id=>document.getElementById(id);
 // iPhone Safari ignores user-scalable=no: block pinch zoom directly
 for(const g of ['gesturestart','gesturechange'])document.addEventListener(g,e=>e.preventDefault(),{passive:false});
+// Menu tabs: Game (phone and sideways only), Look, Sound; each fits the screen without scrolling
+const thEl=document.getElementById('th'),thSheet=thEl.querySelector('.sheet');
+{const kids=[...thSheet.children],at=(el,t)=>el.dataset.pane=t;
+  at(document.getElementById('moreSlot'),'game');at(document.getElementById('moreSlot2'),'game');
+  let t='look';for(const el of kids){if(el.matches('.shead,.sfoot,#moreSlot,#moreSlot2'))continue;if(el.tagName==='H3'&&/sound/i.test(el.textContent))t='sound';at(el,t)}
+  const bar=document.createElement('div');bar.className='thtabs';bar.setAttribute('role','tablist');
+  bar.innerHTML=[['game','Game'],['look','Look'],['sound','Sound']].map(([k,n])=>`<button class="key" role="tab" data-tab="${k}">${n}</button>`).join('');
+  thSheet.querySelector('.shead').append(bar);bar.onclick=e=>{const b=e.target.closest('[data-tab]');if(b)setThTab(b.dataset.tab)}}
+let thTab='look';
+function setThTab(k){thTab=k;thEl.dataset.tab=k;thEl.querySelectorAll('.thtabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k))}
+setThTab('look');
+// no paragraph in a sheet ends with one word alone on its last line: the last two words stay together
+document.querySelectorAll('.sheet p,.sheet li').forEach(el=>{const tw=document.createTreeWalker(el,4);let last=null;
+  for(let n;(n=tw.nextNode());)if(n.data.trim())last=n;
+  if(last){const t=last.data.replace(/\s+$/,''),i=t.lastIndexOf(' ');if(i>0)last.data=t.slice(0,i)+'\u00a0'+t.slice(i+1)+last.data.slice(t.length)}});
 const BETS=[1,2,4,5,10,20,40,50,100];
 const JPS=['GRAND','MAJOR','MINOR','MINI'];
 const cellH=()=>parseFloat(machine.style.getPropertyValue('--ch'))||100; // cell height in machine pixels
@@ -19,13 +34,15 @@ function fit(){
   const cs=getComputedStyle(stageEl);
   const W=stageEl.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-12;
   const H=stageEl.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-12;
-  const narrow=W/H<.82,wide=!narrow&&W/H>1.02;
-  machine.classList.toggle('narrow',narrow);machine.classList.toggle('wide',wide);document.documentElement.classList.toggle('phone',narrow);
+  const narrow=W/H<.82,wide=!narrow&&W/H>1.02,short=wide&&H<=720;
+  // short: phones on their side and short laptop or tablet screens get their own three-column layout
+  machine.classList.toggle('narrow',narrow);machine.classList.toggle('wide',wide);machine.classList.toggle('short',short);document.documentElement.classList.toggle('phone',narrow);
+  const menu=narrow||short;document.getElementById('th').classList.toggle('hasGame',menu);
   // phone: the utility keys and the free-play / reset strip live in the Menu sheet
   const utilEl=document.querySelector('.util'),billEl=document.querySelector('.bill'),slot=document.getElementById('moreSlot');
-  if(narrow&&utilEl.parentNode!==slot){slot.append(utilEl);document.getElementById('moreSlot2').append(billEl)}
-  else if(!narrow&&utilEl.parentNode===slot){document.querySelector('.deck').append(utilEl);const b=document.querySelector('.base');b.insertBefore(billEl,b.lastElementChild)}
-  document.getElementById('thTitle').textContent=narrow?'Menu':'Themes';
+  if(menu&&utilEl.parentNode!==slot){slot.append(utilEl);document.getElementById('moreSlot2').append(billEl)}
+  else if(!menu&&utilEl.parentNode===slot){document.querySelector('.deck').append(utilEl);const b=document.querySelector('.base');b.insertBefore(billEl,b.lastElementChild)}
+  document.getElementById('thTitle').textContent=menu?'Menu':'Themes';if(!menu&&thTab==='game')setThTab('look');
   // phone: Credit and Win sit in the control bar beside the bet stepper
   const deckEl=document.querySelector('.deck'),metersEl=document.querySelector('.meters'),cm=document.getElementById('credit').parentNode,wb=document.getElementById('winBox');
   cm.classList.add('mcr');
@@ -35,7 +52,7 @@ function fit(){
   if(narrow||wide){
     // fill the width, then give any spare height to the reels
     // phone: 16px is kept free under the bottom row, so it does not sit on the navigation bar
-    const W2=narrow?W+12:W,H2=narrow?H-16:H,base=narrow?85:100,max=narrow?130:175;
+    const W2=narrow?W+12:W,H2=narrow?H-16:H,base=narrow?85:short?60:100,max=narrow?130:175;
     let ch=base;
     if(wide){
       // reels fill the height of the info column beside them
@@ -620,7 +637,7 @@ function renderThemes(){
   $('vol').value=P.vol;$('volOut').textContent=P.vol+'%';
 }
 const sample=()=>{SFX.stop();setTimeout(()=>SFX.bell(0,1046),120);setTimeout(()=>SFX.win(false),450)};
-$('themes').onclick=()=>{SFX.click();renderThemes();$('th').classList.add('show');$('th').querySelector('.sheet').scrollTop=0;$('thX').focus({preventScroll:true})};
+$('themes').onclick=()=>{SFX.click();setThTab('look');renderThemes();$('th').classList.add('show');$('th').querySelector('.sheet').scrollTop=0;$('thX').focus({preventScroll:true})};
 $('thX').onclick=()=>$('thClose').click();
 $('thClose').onclick=()=>$('th').classList.remove('show');
 $('th').onclick=e=>{
@@ -670,7 +687,7 @@ $('auto').onclick=()=>{SFX.click();auto=!auto;renderBar();if(auto&&phase==='idle
 $('turbo').onclick=()=>{SFX.click();turbo=!turbo;renderBar()};
 $('gam').onclick=()=>{SFX.click();startGamble()};
 $('info').onclick=()=>{SFX.click();$('th').classList.remove('show');openPt()};
-$('more').onclick=()=>$('themes').onclick();
+$('more').onclick=()=>{$('themes').onclick();setThTab('game')};
 $('close').onclick=()=>$('ov').classList.remove('show');
 $('ov').onclick=e=>{if(e.target.id==='ov')$('ov').classList.remove('show')};
 $('snd').onclick=()=>{S.mute=!S.mute;renderBar();save();SFX.click()};
