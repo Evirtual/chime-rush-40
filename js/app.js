@@ -305,7 +305,9 @@ const floorTo=(v,d)=>Math.floor(v*10**d+1e-9)/10**d;
 // text width in layout pixels (the game is scaled to the screen, and ranges report on-screen pixels)
 const textW=el=>{const r=document.createRange();r.selectNodeContents(el);const k=el.getBoundingClientRect().width;return k?r.getBoundingClientRect().width*el.offsetWidth/k:0};
 function shrinkToFit(el,fill){el.style.fontSize='';const w=el.clientWidth;if(!w)return;const tw=textW(el);
-  if(tw>w*fill+.5){const f=parseFloat(getComputedStyle(el).fontSize);el.style.fontSize=Math.max(9,f*w*fill/tw).toFixed(1)+'px'}}
+  if(tw>w*fill+.5){const f=parseFloat(getComputedStyle(el).fontSize);el.style.fontSize=Math.max(9,f*w*fill/tw).toFixed(1)+'px'}
+  // the estimate can be a pixel or two off from what the browser draws (other fonts, other systems): check the real width
+  for(let i=0;i<8&&el.scrollWidth>el.clientWidth;i++){const f=parseFloat(getComputedStyle(el).fontSize);if(f<=9)break;el.style.fontSize=Math.max(9,f*.97).toFixed(1)+'px'}}
 const PHONE={credit:{fill:.94,min:11},win:{fill:.94,min:11}};
 function fitAmt(el,cfg){const v=+el.dataset.v||0;el.style.fontSize='';const w=el.clientWidth;if(!w)return;
   const opts=[fmt(v)]; // always the exact amount with cents; the font shrinks if it doesn't fit
