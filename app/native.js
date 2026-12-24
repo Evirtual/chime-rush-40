@@ -11,12 +11,9 @@
     dispatchEvent(new Event('resize'));
   };
   window.appBars();
-  // Back closes the Menu, then the celebration; on the puzzle it leaves the app (the puzzle and the clock are already saved)
+  // Back does what Escape does while something is on top (the Menu, a popup, a big win); on the reels it leaves the app
   window.appBack = () => {
-    const dlg = document.querySelector('dialog[open]');
-    if (dlg) { if (dlg.dispatchEvent(new Event('cancel', { cancelable: true }))) dlg.close(); return 'closed'; }
-    const cel = document.getElementById('cel');
-    if (cel && !cel.hidden) { cel.click(); return 'celebration'; }
+    if (document.querySelector('.ov.show, #cel.show')) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true })); return 'escape'; }
     cap.nativePromise('App', 'minimizeApp', {}); return 'left';
   };
   cap.addListener('App', 'backButton', () => window.appBack());
