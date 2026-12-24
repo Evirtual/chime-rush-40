@@ -172,6 +172,9 @@ function applySnd(){
   wet.gain.setTargetAtTime(T.verb,ac.currentTime,.02);
   bus.gain.setTargetAtTime(1.3*T.vol*P.vol/80,ac.currentTime,.02);
 }
+// quiet as soon as the game is out of sight: another tab, another app, the screen off
+document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+
 function unlock(){
   try{
     if(!ac){
@@ -735,7 +738,7 @@ document.fonts?.addEventListener?.('loadingdone',()=>requestAnimationFrame(fitNu
 // automated tests (tests/ui.html) open the page with ?test and read game state through this; off otherwise
 if(/[?&]test\b/.test(location.search))window.__game=src=>eval(src);
 // installable app: works when hosted on your own https site (blocked inside the claude.ai viewer)
-try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}
+try{if('serviceWorker' in navigator&&!window.Capacitor&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}
 }
 
 showVersion(document.getElementById('ver'));
