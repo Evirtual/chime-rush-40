@@ -473,13 +473,31 @@ async function layoutAt(label,w,h){
         ok(b.top==='0px'&&b.backgroundImage.startsWith('linear-gradient('+rgb(topCol)),`${nm}: top edge is ${b.backgroundImage}, not a fade from ${topCol}`);
         ok(+a.zIndex>=1,`${nm}: the bottom fade sits under the rays or coins`)};
       const dim=ev(`dim(${JSON.stringify(cab)},.8)`);
-      for(const [nm,open,id] of [['Menu',()=>$('more').click(),'th'],['Paytable',()=>$('info').click(),'ov'],['Win details',()=>$('wd').classList.add('show'),'wd']]){
-        open();await sleep(120);ok($(id).classList.contains('show'),nm+' did not open');check($(id),nm,dim);
+      for(const [nm,open,id,top] of [['Menu (full screen on a phone)',()=>$('more').click(),'th','#1d0610'],['Paytable',()=>$('info').click(),'ov',dim],['Win details',()=>$('wd').classList.add('show'),'wd',dim]]){
+        open();await sleep(120);ok($(id).classList.contains('show'),nm+' did not open');check($(id),nm,top);
         W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(120);eq(meta()===cab,1,`after ${nm} the status bar is back to ${cab} (${meta()})`)}
       ev('celebrate(1234,10)');await sleep(300);check($('cel'),'big-win screen','#000000');
       for(let i=0;i<40&&$('cel').classList.contains('show');i++){tap($('cel'));await sleep(200)}ok(!$('cel').classList.contains('show'),'big-win screen did not close');
       eq(meta()===cab,1,`after the big win the status bar is back to ${cab} (${meta()})`);
     });
+    for(const [w,h,full] of [[280,653,1],[412,883,1],[600,960,1],[851,393,0],[1280,800,0]])
+      await t(`Menu at ${w}x${h}: ${full?'covers the whole screen; X, Escape and back close it; ends in the bar colours':'stays a panel with the game around it'}`,async()=>{
+        await load(w,h);const D=W.document,cs=W.getComputedStyle,th=$('th'),sh=th.querySelector('.sheet'),meta=()=>D.querySelector('meta[name=theme-color]').content.toLowerCase();
+        const open=async()=>{(seen=>seen?$('more'):$('themes'))($('more').getClientRects().length>0).click();await sleep(150);ok(th.classList.contains('show'),'Menu did not open')};
+        await open();const r=sh.getBoundingClientRect(),s=cs(sh);
+        if(!full){ok(r.width<w-10||r.height<h-10,`Menu covers ${r.width|0}x${r.height|0} of ${w}x${h}`);W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(120);return}
+        ok(Math.abs(r.left)<=.5&&Math.abs(r.top)<=.5&&Math.abs(r.right-w)<=.5&&Math.abs(r.bottom-h)<=.5,`Menu is ${r.left|0},${r.top|0} to ${r.right|0},${r.bottom|0}, not the whole ${w}x${h}`);
+        ok(parseFloat(s.borderTopLeftRadius)===0&&parseFloat(s.borderLeftWidth)===0&&s.boxShadow==='none','Menu still has round corners, a side border or a shadow');
+        const nav=cs(D.documentElement).getPropertyValue('--nav').trim(),n=parseInt(nav.slice(1),16);
+        ok(s.backgroundImage.endsWith(`rgb(${n>>16&255}, ${n>>8&255}, ${n&255}))`),`Menu bottom is ${s.backgroundImage}, not a fade into ${nav}`);
+        ok(cs(sh.querySelector('.sfoot')).backgroundColor==='rgba(0, 0, 0, 0)','the footer paints over the fade');
+        eq(meta()==='#1d0610',1,`status bar ${meta()} = the Menu's top colour #1d0610`);
+        ok(sh.scrollHeight<=sh.clientHeight+1,`Menu scrolls (${sh.scrollHeight} in ${sh.clientHeight})`);
+        $('thX').click();await sleep(120);ok(!th.classList.contains('show'),'X did not close the Menu');
+        await open();W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(120);ok(!th.classList.contains('show'),'Escape did not close the Menu');
+        await open();W.history.back();await sleep(250);ok(!th.classList.contains('show'),'the back button did not close the Menu');
+        ok(meta()!=='#1d0610','status bar did not go back after the Menu closed');
+      });
     await t('reload keeps credit',async()=>{
       const c=ev('S.credit+owed');frame.onload=null;await new Promise(r=>{frame.onload=r;W.location.reload()});W=frame.contentWindow;await sleep(500);
       eq(num($('credit').textContent),c,'credit after reload');

@@ -146,8 +146,16 @@ function statusBar(c){document.querySelector('meta[name=theme-color]')?.setAttri
 // a layer over the whole page: the status bar takes the colour at the layer's top while it is open
 // (popups dim the page with #000 at 80%: the cabinet colour darkened by the same amount; the big-win screen: black)
 const dim=(hex,a)=>{const n=parseInt(hex.slice(1,7),16);return '#'+[16,8,0].map(k=>Math.round(((n>>k)&255)*(1-a)).toString(16).padStart(2,'0')).join('')};
-function barNow(){const c=VIS[P.vis].v.cab1,cel=document.getElementById('cel');
-  statusBar(cel&&cel.classList.contains('show')?'#000000':document.querySelector('.ov.show')?dim(c,.8):c)}
+// on an upright phone the Menu covers the whole screen, so the status bar takes the Menu's own top colour
+const fullMenu=matchMedia('(max-width:600px) and (orientation:portrait)');
+function barNow(){const c=VIS[P.vis].v.cab1,cel=document.getElementById('cel'),th=document.getElementById('th');
+  statusBar(cel&&cel.classList.contains('show')?'#000000':th.classList.contains('show')&&fullMenu.matches?'#1d0610':document.querySelector('.ov.show')?dim(c,.8):c)}
+fullMenu.addEventListener('change',barNow);
+// the back button closes the Menu (it covers the screen on a phone, with nothing outside it to tap)
+new MutationObserver(()=>{const open=document.getElementById('th').classList.contains('show');
+  if(open&&!(history.state&&history.state.menu))history.pushState({menu:1},'');
+  else if(!open&&history.state&&history.state.menu)history.back()}).observe(document.getElementById('th'),{attributes:true,attributeFilter:['class']});
+addEventListener('popstate',()=>{const th=document.getElementById('th');if(th.classList.contains('show'))th.classList.remove('show')});
 document.querySelectorAll('.ov').forEach(o=>new MutationObserver(barNow).observe(o,{attributes:true,attributeFilter:['class']}));
 applyVis();
 
