@@ -460,6 +460,26 @@ async function layoutAt(label,w,h){
       const im=new Image();im.src=new URL('../og-image.jpg',location.href);await im.decode();
       eq(im.naturalWidth,1200,'picture width');eq(im.naturalHeight,630,'picture height');
     });
+    await t('popups, the menu and the big-win screen fade into the navigation bar colour at the bottom and the status bar colour at the top',async()=>{
+      await load(412,883);
+      const D=W.document,cs=W.getComputedStyle,meta=()=>D.querySelector('meta[name=theme-color]').content.toLowerCase();
+      const nav=cs(D.documentElement).getPropertyValue('--nav').trim(),rgb=h=>{const n=parseInt(h.slice(1),16);return `rgb(${n>>16&255}, ${n>>8&255}, ${n&255})`};
+      const cab=ev('VIS[P.vis].v.cab1').toLowerCase();
+      const check=(el,nm,topCol)=>{
+        const a=cs(el,'::after'),b=cs(el,'::before'),r=el.getBoundingClientRect();
+        ok(r.top<=0.5&&r.bottom>=883-0.5,`${nm} does not cover the whole screen`);
+        ok(a.bottom==='0px'&&parseFloat(a.height)>=40&&a.backgroundImage.endsWith(rgb(nav)+')'),`${nm}: bottom edge is ${a.backgroundImage}, not a fade into ${nav}`);
+        eq(meta()===topCol.toLowerCase(),1,`${nm}: status bar ${meta()} = ${topCol}`);
+        ok(b.top==='0px'&&b.backgroundImage.startsWith('linear-gradient('+rgb(topCol)),`${nm}: top edge is ${b.backgroundImage}, not a fade from ${topCol}`);
+        ok(+a.zIndex>=1,`${nm}: the bottom fade sits under the rays or coins`)};
+      const dim=ev(`dim(${JSON.stringify(cab)},.8)`);
+      for(const [nm,open,id] of [['Menu',()=>$('more').click(),'th'],['Paytable',()=>$('info').click(),'ov'],['Win details',()=>$('wd').classList.add('show'),'wd']]){
+        open();await sleep(120);ok($(id).classList.contains('show'),nm+' did not open');check($(id),nm,dim);
+        W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(120);eq(meta()===cab,1,`after ${nm} the status bar is back to ${cab} (${meta()})`)}
+      ev('celebrate(1234,10)');await sleep(300);check($('cel'),'big-win screen','#000000');
+      for(let i=0;i<40&&$('cel').classList.contains('show');i++){tap($('cel'));await sleep(200)}ok(!$('cel').classList.contains('show'),'big-win screen did not close');
+      eq(meta()===cab,1,`after the big win the status bar is back to ${cab} (${meta()})`);
+    });
     await t('reload keeps credit',async()=>{
       const c=ev('S.credit+owed');frame.onload=null;await new Promise(r=>{frame.onload=r;W.location.reload()});W=frame.contentWindow;await sleep(500);
       eq(num($('credit').textContent),c,'credit after reload');

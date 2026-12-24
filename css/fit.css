@@ -117,3 +117,13 @@
 .vol input{min-width:0;width:0}
 @media (max-width:300px){.machine.narrow .jp.GRAND b{font-size:13px;letter-spacing:2px}}
 @media (max-width:300px){.machine.narrow #auto,.machine.narrow #turbo,.machine.narrow #gam,.machine.narrow #more{font-size:13.5px}}
+
+/* ---------- layers over the whole page end in the colours of the phone's bars ----------
+   Android paints its navigation bar in the manifest's theme_color (--nav), fixed at install, and the
+   status bar follows meta theme-color (--bar, set by barNow() while a layer is open). Each layer fades
+   into those at its very edges, so there is no line; rays and falling coins fade out under them. */
+.ov::before,.ov::after,#cel::before,#cel::after{content:"";position:absolute;left:0;right:0;pointer-events:none;z-index:1}
+.ov::before,#cel::before{top:0;height:28px;background:linear-gradient(var(--bar,#000),transparent)}
+.ov::after,#cel::after{bottom:0;height:96px;background:linear-gradient(transparent,var(--nav))}
+.ov>.sheet{position:relative;z-index:2}
+#cel .box{z-index:2}
