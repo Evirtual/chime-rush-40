@@ -33,12 +33,15 @@ const machine=$('machine'),stageEl=$('stage');
 function fit(){
   const cs=getComputedStyle(stageEl);
   const W=stageEl.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-12;
-  const H=stageEl.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-12;
+  // height: the padding keeps clear of the phone's bars by the rule every game shares (css/safe-zone.css)
+  const H=stageEl.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
   // centre between the phone's bars, not on the whole screen: the status bar is often taller than the gesture bar,
   // and on its side a phone has the notch on one edge only
   machine.style.left=`calc(50% + ${(parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight))/2}px)`;
   machine.style.top=`calc(50% + ${(parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))/2}px)`;
-  const narrow=W/H<.82,wide=!narrow&&W/H>1.02,short=wide&&H<=720;
+  // which layout: judged on the height between the bars less 12px, whatever the gap is
+  const bar=k=>parseFloat(cs.getPropertyValue('--bar-'+k))||0,HM=stageEl.clientHeight-bar('top')-bar('bottom')-12;
+  const narrow=W/HM<.82,wide=!narrow&&W/HM>1.02,short=wide&&HM<=720;
   // short: phones on their side and short laptop or tablet screens get their own three-column layout
   machine.classList.toggle('narrow',narrow);machine.classList.toggle('wide',wide);machine.classList.toggle('short',short);document.documentElement.classList.toggle('phone',narrow);
   const menu=narrow||short;document.getElementById('th').classList.toggle('hasGame',menu);
@@ -55,8 +58,8 @@ function fit(){
   machine.style.transform='translate(-50%,-50%)';
   if(narrow||wide){
     // fill the width, then give any spare height to the reels
-    // phone: 16px is kept free under the bottom row, so it does not sit on the navigation bar
-    const W2=narrow?W+12:W,H2=narrow?H-16:H,base=narrow?85:short?60:100,max=narrow?130:175;
+    // phone: START's gold ring is drawn 4px outside it, so the gap above the navigation bar is counted from the ring
+    const W2=narrow?W+12:W,H2=narrow?H-4:H,base=narrow?85:short?60:100,max=narrow?130:175;
     let ch=base;
     if(wide){
       // reels fill the height of the info column beside them
@@ -84,7 +87,7 @@ function fit(){
     let s=Math.min(W2/machine.offsetWidth,H2/machine.offsetHeight);
     // phone: stretch the column to the real screen height so header sits at the top and controls at the bottom
     if(narrow){machine.style.height='';const full=H2/s;if(full>machine.offsetHeight)machine.style.height=full.toFixed(1)+'px'}else machine.style.height='';
-    machine.style.transform=narrow?`translate(-50%,calc(-50% - 8px)) scale(${s})`:`translate(-50%,-50%) scale(${s})`;placeHalo();return;
+    machine.style.transform=narrow?`translate(-50%,calc(-50% - 2px)) scale(${s})`:`translate(-50%,-50%) scale(${s})`;placeHalo();return;
   }
   machine.style.removeProperty('--ch');machine.style.height='';
   const s=Math.min(W/machine.offsetWidth,H/machine.offsetHeight);

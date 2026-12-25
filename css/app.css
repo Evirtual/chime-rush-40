@@ -27,7 +27,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 
 /* machine body */
-#stage{position:fixed;inset:0;display:grid;place-items:center;z-index:1;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#stage{position:fixed;inset:0;display:grid;place-items:center;z-index:1;padding:var(--safe-top) var(--bar-right) var(--safe-bottom) var(--bar-left)}
 .machine{width:780px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);transform-origin:center;padding:0 18px;
   background:linear-gradient(90deg,#55555f,#c9c9d4 2.5%,#5c5c66 5%,#1e1e24 7%,#1e1e24 93%,#5c5c66 95%,#c9c9d4 97.5%,#55555f);
   border-radius:44px 44px 14px 14px;box-shadow:0 0 0 2px #000,0 40px 80px #000,0 0 70px color-mix(in srgb,var(--neon) 19%,transparent)}
@@ -253,7 +253,6 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
 /* phone: no casino backdrop or cabinet trim, the game fills the screen */
 html.phone body{background:linear-gradient(transparent calc(100% - 40px),var(--nav)) fixed,linear-gradient(var(--cab1),var(--cab2) 45%,#08020a)}
 html.phone body::before,html.phone body::after,html.phone .vignette{display:none}
-html.phone #stage{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .narrow{width:440px;padding:0 4px;--ch:85px}
 .narrow::before,.narrow::after,.narrow .topper,.narrow .reelwrap .side,.narrow .grill,.narrow .bill .slot{display:none}
 .narrow .cab{padding:6px;background:none;box-shadow:none}
