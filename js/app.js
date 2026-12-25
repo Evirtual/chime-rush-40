@@ -21,6 +21,8 @@ const BETS=[1,2,4,5,10,20,40,50,100];
 const JPS=['GRAND','MAJOR','MINOR','MINI'];
 const cellH=()=>parseFloat(machine.style.getPropertyValue('--ch'))||100; // cell height in machine pixels
 const fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+// the line bet is a 40th of the bet: 0.025 at a bet of 1, so two decimals would show a sum that doesn't add up
+const fmtLine=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:3});
 let turbo=false;
 // waits can be cut short: a START tap during a win or the bonus speeds everything up
 let rush=false,stage=null;const sleepers=new Set();
@@ -514,7 +516,7 @@ async function spin(){
   await animateReels(g);grid=g;reelStops=[];setStage(null);
   const res=Engine.evaluate(g,b),lb=b/40;
   let win=res.total;
-  lastWin=[...res.wins.map(w=>({line:w.line,n:w.n,what:`Line ${w.line+1}: ${w.n} &times; ${Engine.NAMES[w.sym]}${w.cells.some(([c,r])=>g[c][r].s==='W')?' (wild helped)':''}`,calc:`${Engine.PAY[w.sym][w.n]} &times; line bet ${fmt(lb)}`,amt:w.pay})),
+  lastWin=[...res.wins.map(w=>({line:w.line,n:w.n,what:`Line ${w.line+1}: ${w.n} &times; ${Engine.NAMES[w.sym]}${w.cells.some(([c,r])=>g[c][r].s==='W')?' (wild helped)':''}`,calc:`${Engine.PAY[w.sym][w.n]} &times; line bet ${fmtLine(lb)}`,amt:w.pay})),
     ...(res.scatter?[{what:`${res.scatter.n} &times; Dollar scatter, anywhere`,calc:`${Engine.SCAT[Math.min(res.scatter.n,5)]} &times; total bet ${fmt(b)}`,amt:res.scatter.pay}]:[])];
   lastBet=b;
   if(Engine.bellCount(g)>=Engine.TRIGGER){
@@ -654,7 +656,7 @@ function openWd(){
   if(!lastWin.length)return;
   const tot=lastWin.reduce((a,x)=>a+x.amt,0);
   $('wdList').innerHTML=lastWin.map(x=>`<tr><td>${x.line!=null?lineSvg(x.line,x.n):''}${x.what}</td><td>${x.calc}</td><td>${x.amt<0?'&minus;'+fmt(-x.amt):fmt(x.amt)}</td></tr>`).join('')+`<tr class="tot"><td>Total</td><td></td><td>${fmt(tot)}</td></tr>`;
-  $('wdBet').textContent=`Total bet ${fmt(lastBet)} · line bet ${fmt(lastBet/40)} (total bet ÷ 40 lines)`;
+  $('wdBet').textContent=`Total bet ${fmt(lastBet)} · line bet ${fmtLine(lastBet/40)} (total bet ÷ 40 lines)`;
   $('wd').classList.add('show');$('wdClose').focus();
 }
 $('winBox').onclick=openWd;$('wdClose').onclick=()=>$('wd').classList.remove('show');
@@ -665,7 +667,7 @@ const RTP='97%, plus about 0.6% fed into the Major and Grand meters';
 function renderRules(){
   const b=bet(),lb=b/40;$('ptBet').textContent=fmt(b);
   const row=(n,f,a)=>`<tr><td class="n">${n}</td><td class="f">${f}</td><td class="a">${a}</td></tr>`;
-  $('pt').innerHTML=['S','G','M','C','L','O','P'].map(k=>`<div>${ART[k]}<table>${[5,4,3].map(n=>row(n+'&times;',Engine.PAY[k][n]+' &times; '+fmt(lb),fmt(lb*Engine.PAY[k][n]))).join('')}</table></div>`).join('')
+  $('pt').innerHTML=['S','G','M','C','L','O','P'].map(k=>`<div>${ART[k]}<table>${[5,4,3].map(n=>row(n+'&times;',Engine.PAY[k][n]+' &times; '+fmtLine(lb),fmt(lb*Engine.PAY[k][n]))).join('')}</table></div>`).join('')
    +`<div>${ART.D}<table>${[5,4,3].map(n=>row(n+(n===5?'+':'')+'&times;',Engine.SCAT[n]+' &times; bet',fmt(b*Engine.SCAT[n]))).join('')}<tr><td colspan="3" class="f">anywhere on the reels</td></tr></table></div>`
    +`<div>${ART.W}<span class="tx">Reels 2&ndash;4 only. Substitutes for fruits and 7s.</span></div>`
    +`<div>${bellSvg()}<span class="tx">${fmt(b)} to ${fmt(b*25)} each, or a jackpot. Pays only in Bell Rush (6+ bells).</span></div>`;
