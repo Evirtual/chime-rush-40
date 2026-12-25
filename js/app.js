@@ -35,13 +35,12 @@ function fit(){
   const W=stageEl.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-12;
   // height: the padding keeps clear of the phone's bars by the rule every game shares (css/safe-zone.css)
   const H=stageEl.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
-  // centre between the phone's bars, not on the whole screen: the status bar is often taller than the gesture bar,
-  // and on its side a phone has the notch on one edge only
-  machine.style.left=`calc(50% + ${(parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight))/2}px)`;
+  // up and down: centre between the phone's bars, not on the whole screen, because the status bar is often taller than
+  // the gesture bar. Side to side the padding is equal (--safe-side), so the game sits in the middle of the screen
   machine.style.top=`calc(50% + ${(parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))/2}px)`;
-  // which layout: judged on the height between the bars less 12px, whatever the gap is
-  const bar=k=>parseFloat(cs.getPropertyValue('--bar-'+k))||0,HM=stageEl.clientHeight-bar('top')-bar('bottom')-12;
-  const narrow=W/HM<.82,wide=!narrow&&W/HM>1.02,short=wide&&HM<=720;
+  // which layout: judged on the room between the bars themselves less 12px, whatever the gaps are
+  const bar=k=>parseFloat(cs.getPropertyValue('--bar-'+k))||0,HM=stageEl.clientHeight-bar('top')-bar('bottom')-12,WM=stageEl.clientWidth-bar('left')-bar('right')-12;
+  const narrow=WM/HM<.82,wide=!narrow&&WM/HM>1.02,short=wide&&HM<=720;
   // short: phones on their side and short laptop or tablet screens get their own three-column layout
   machine.classList.toggle('narrow',narrow);machine.classList.toggle('wide',wide);machine.classList.toggle('short',short);document.documentElement.classList.toggle('phone',narrow);
   const menu=narrow||short;document.getElementById('th').classList.toggle('hasGame',menu);

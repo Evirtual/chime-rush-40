@@ -515,7 +515,7 @@ async function layoutAt(label,w,h){
           ok(top<=8,`${top.toFixed(1)}px left over above and below, not given to the middle`);
           const st=$('spin').getBoundingClientRect(),g=W.document.querySelector('.jp.GRAND').getBoundingClientRect();
           ok(g.top>=PT-.5,`Grand is ${(g.top-T).toFixed(1)}px under the top bar`);ok(h-PB-st.bottom>=4-.5,`START is ${(h-B-st.bottom).toFixed(1)}px over the bottom bar`);
-        }else{const l=m.left-L,r=w-R-m.right;ok(l>=5&&r>=5&&Math.abs(l-r)<1.5,`${l.toFixed(1)}px on the left, ${r.toFixed(1)}px on the right`)}
+        }else{const l=m.left-L,r=w-R-m.right;ok(l>=5&&r>=5,`${l.toFixed(1)}px clear of the left bar, ${r.toFixed(1)}px of the right`);ok(Math.abs(m.left-(w-m.right))<=1,`${m.left.toFixed(1)}px free on the left of the screen, ${(w-m.right).toFixed(1)}px on the right`)}
       });
     for(const [w,h,T,R,B,L] of [[412,919,66,0,36,0],[412,919,66,0,48,0],[393,851,51,0,48,0],[360,640,24,0,48,0],[918,411,24,24,24,60],[1280,800,0,0,0,0]])
       await t(`popups with bars ${T}/${R}/${B}/${L} at ${w}x${h}: even a full-height one keeps to the shared safe zone`,async()=>{
@@ -528,6 +528,17 @@ async function layoutAt(label,w,h){
             else{ok(r.top>=Math.max(min,PT)-.5,`${nm} starts at ${r.top.toFixed(1)}; needs ${Math.max(min,PT)}`);ok(h-r.bottom>=Math.max(min,PB)-.5,`${nm} ends ${(h-r.bottom).toFixed(1)} from the bottom; needs ${Math.max(min,PB)}`);
               ok(r.left>=L-.5&&w-r.right>=R-.5,`${nm} is under a side bar`)}
           }finally{tall.remove();o.classList.remove('show')}await sleep(80)}
+      });
+    // a phone on its side has its camera strip on one side only; the game and the popups still sit in the middle of the screen
+    for(const [w,h,R,L] of [[919,412,0,66],[919,412,66,0],[919,412,48,66],[640,360,0,48]])
+      await t(`on its side ${w}x${h}, ${L}px strip on the left and ${R}px on the right: in the middle of the screen, nothing under the strip`,async()=>{
+        await load(w,h);const size=()=>$('reels').getBoundingClientRect();
+        bars(24,0,24,0);await sleep(100);const noStrip=size();bars(24,R,24,L);await sleep(150);
+        const mid=(e,nm)=>{const r=e.getBoundingClientRect(),l=r.left,g=w-r.right;ok(Math.abs(l-g)<=1,`${nm}: ${l.toFixed(1)}px free on the left, ${g.toFixed(1)}px on the right`);ok(l>=L-.5&&g>=R-.5,`${nm} is under the camera strip`)};
+        mid($('machine'),'the game');
+        if(w===919)ok(size().width>=noStrip.width-.5&&size().height>=noStrip.height-.5,`reels shrank from ${noStrip.width.toFixed(0)}x${noStrip.height.toFixed(0)} to ${size().width.toFixed(0)}x${size().height.toFixed(0)}`);
+        for(const b of W.document.querySelectorAll('.machine button'))if(b.getClientRects().length){const r=b.getBoundingClientRect();ok(r.left>=L-.5&&w-r.right>=R-.5,`#${b.id} is under the camera strip`)}
+        for(const [nm,id] of [['Paytable','ov'],['Win details','wd'],['Menu','th']]){const o=$(id);o.classList.add('show');await sleep(80);try{mid(o.querySelector('.sheet'),nm)}finally{o.classList.remove('show')}await sleep(80)}
       });
     await t('reload keeps credit',async()=>{
       const c=ev('S.credit+owed');frame.onload=null;await new Promise(r=>{frame.onload=r;W.location.reload()});W=frame.contentWindow;await sleep(500);

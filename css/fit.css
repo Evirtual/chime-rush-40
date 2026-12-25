@@ -19,7 +19,7 @@
 
 /* short screens and small phones: the Menu packs tighter so every tab fits without scrolling */
 @media (max-height:620px),(max-height:700px) and (max-width:480px){
-  #th.ov{--pt:max(8px,var(--safe-top));--pb:max(8px,var(--safe-bottom));padding:var(--pt) max(8px,var(--bar-right)) var(--pb) max(8px,var(--bar-left))}
+  #th.ov{--pt:max(8px,var(--safe-top));--pb:max(8px,var(--safe-bottom));padding:var(--pt) max(8px,var(--safe-side)) var(--pb)}
   #th .sheet{max-height:calc(100dvh - var(--pt) - var(--pb));padding:12px 14px}
   #th .shead{top:-12px;margin:-12px -14px 6px;padding:10px 14px 6px}
   #th .sheet>p{font-size:13px;margin:0 0 6px}
@@ -35,7 +35,7 @@
 }
 /* phones on their side and short laptops: tabs beside the close button, options in wider rows */
 @media (max-height:620px) and (orientation:landscape){
-  #th .sheet{max-width:none;width:min(760px,calc(100vw - max(8px,var(--bar-left)) - max(8px,var(--bar-right))))}
+  #th .sheet{max-width:none;width:min(760px,calc(100vw - 2*max(8px,var(--safe-side))))}
   #th .shead h2{display:none}
   #th .shead .thtabs{grid-column:1;grid-row:1;margin:0}
   #th .shead .x{grid-row:1}
