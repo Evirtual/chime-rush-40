@@ -643,6 +643,29 @@ async function layoutAt(label,w,h){
       ok(/not enough for any bet/i.test($('disp').textContent),'no out-of-credit message at 0');eq(ev('S.credit'),0,'credit went below 0');
       ev('S.credit=5000;S.betIdx=0;renderJps();renderBar();save()');
     });
+    // ----- speed: what is made ahead must be there, unseen and put away again -----
+    await t('phone 412x923: the reels use the ready-made symbol pictures, one for every symbol, and a win still counts up exactly',async()=>{
+      await load(412,923);for(let i=0;i<80&&!ev('picsOn');i++)await sleep(100);ok(ev('picsOn'),'the pictures were not ready after 8 s');
+      force(g=>{loseGrid(g);for(let c=0;c<3;c++)g[c][0]={s:'C'};g[4][3]={s:'B',jp:'MINI'}});pressStart();await idle();
+      const pics=[...W.document.querySelectorAll('.strip .pic')];eq(pics.length,20,'pictures on the reels');
+      for(const k of [...Object.keys(ev('ART')),'B','BMINI','BMINOR','BMAJOR','BGRAND']){const e=W.document.createElement('i');e.className='pic pic-'+k;pics[0].after(e);
+        const u=W.getComputedStyle(e,'::before').backgroundImage;e.remove();ok(/^url\("data:image/.test(u),`no picture for ${k}: ${u}`)}
+      eq(num($('win').textContent),ev('owed'),'the Win amount after counting');
+      ok($('win').scrollWidth<=$('win').clientWidth,'the Win amount does not fit');
+    });
+    await t('the win screen is drawn ahead unseen (1%), takes no taps, and is put away',async()=>{
+      await load(412,923);let c=$('cel'),seen=false;for(let i=0;i<120&&!seen;i++){await sleep(25);seen=c.classList.contains('warm')}
+      ok(seen,'it was not drawn ahead within 3 s');const s=W.getComputedStyle(c);ok(+s.opacity<=.01,'it can be seen: opacity '+s.opacity);
+      ok(!c.contains(W.document.elementFromPoint(200,450)),'it would take a tap');ok(c.getAttribute('aria-hidden')==='true','a screen reader could read it');
+      await sleep(900);ok(!c.classList.contains('warm')&&W.getComputedStyle(c).display==='none','it was not put away');
+      ok(!c.hasAttribute('aria-hidden'),'still hidden from screen readers');eq(num(c.querySelector('.amt').textContent),0,'left-over amount');
+    });
+    await t('phone 412x923: the game is not drawn under the full-screen Menu and comes back; on desktop it stays',async()=>{
+      await load(412,923);const vis=()=>W.getComputedStyle($('stage')).visibility;
+      $('more').click();await sleep(100);eq(vis()==='hidden'?1:0,1,'hidden under the Menu');
+      $('thClose').click();await sleep(350);eq(vis()==='visible'?1:0,1,'back after the Menu');
+      await load(1440,860);$('themes').click();await sleep(100);eq(vis()==='visible'?1:0,1,'still there on desktop');$('thClose').click();await sleep(350);
+    });
     await t('popups and the Menu keep clear of a notch or rounded corners (safe-area insets on every side)',async()=>{
       // a different size on each side, so a swapped or forgotten side shows; the usual layout, then the compact Menu
       for(const [w,h] of [[1280,900],[844,390]]){await load(w,h);bars(31,37,41,43);await sleep(100);

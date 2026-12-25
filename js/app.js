@@ -166,6 +166,7 @@ const dim=(hex,a)=>{const n=parseInt(hex.slice(1,7),16);return '#'+[16,8,0].map(
 // on an upright phone the Menu covers the whole screen, so the status bar takes the Menu's own top colour
 const fullMenu=matchMedia('(max-width:600px) and (orientation:portrait)');
 function barNow(){const c=VIS[P.vis].v.cab1,cel=document.getElementById('cel'),th=document.getElementById('th');
+  document.documentElement.classList.toggle('menufull',th.classList.contains('show')&&fullMenu.matches);
   statusBar(cel&&cel.classList.contains('show')?'#000000':th.classList.contains('show')&&fullMenu.matches?'#1d0610':document.querySelector('.ov.show')?dim(c,.8):c)}
 fullMenu.addEventListener('change',barNow);
 // the back button closes the Menu (it covers the screen on a phone, with nothing outside it to tap)
@@ -178,10 +179,14 @@ applyVis();
 
 // ---------- sound: synthesised live through a warm filter and a small reverb; audio unlocks on first touch so nothing lags ----------
 let ac=null,bus=null,lp=null,wet=null,noiseBuf=null;
+const hall=(r,sec,decay)=>[0,1].map(()=>{const n=Math.floor(r*sec),d=new Float32Array(n);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay);return d});
+const hiss=r=>{const d=new Float32Array(r);for(let i=0;i<r;i++)d[i]=Math.random()*2-1;return d};
+// made ahead while the page is idle, for the usual 48,000 samples a second; another rate makes its own on the first tap
+let ahead=null;
+setTimeout(()=>(window.requestIdleCallback||setTimeout)(()=>{if(!ac)ahead={r:48000,hall:hall(48000,1.8,2.6),hiss:hiss(48000)}}),1200);
 function impulse(sec,decay){
-  const r=ac.sampleRate,n=Math.floor(r*sec),b=ac.createBuffer(2,n,r);
-  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay)}
-  return b;
+  const r=ac.sampleRate,l=ahead&&ahead.r===r?ahead.hall:hall(r,sec,decay),b=ac.createBuffer(2,l[0].length,r);
+  l.forEach((d,ch)=>b.copyToChannel(d,ch));return b;
 }
 function applySnd(){
   if(!ac)return;const T=SND[P.snd];
@@ -200,7 +205,7 @@ function unlock(){
       bus=ac.createGain();lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=.4;
       const dry=ac.createGain(),conv=ac.createConvolver();wet=ac.createGain();conv.buffer=impulse(1.8,2.6);
       bus.connect(lp);lp.connect(dry).connect(comp);lp.connect(conv).connect(wet).connect(comp);comp.connect(ac.destination);
-      noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const ch=noiseBuf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;
+      noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);noiseBuf.copyToChannel(ahead&&ahead.r===ac.sampleRate?ahead.hiss:hiss(ac.sampleRate),0);ahead=null;
       applySnd();loadClips();loadJingles();
       const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0); // wakes iOS output
     }
@@ -315,11 +320,63 @@ const strips=[0,1,2,3,4].map(c=>$('s'+c));
 
 function cellHTML(x){
   if(x.s==='X')return `<div class="cell X">${x.under?ART[x.under]:''}</div>`;
-  if(x.s==='B')return `<div class="cell B">${bellSvg(x.jp)}<span class="v">${x.jp?x.jp:fmt(x.v*bet())}</span></div>`;
-  return `<div class="cell">${ART[x.s]}</div>`;
+  if(x.s==='B')return `<div class="cell B">${sym('B'+(x.jp||''))}<span class="v">${x.jp?x.jp:fmt(x.v*bet())}</span></div>`;
+  return `<div class="cell">${sym(x.s)}</div>`;
 }
 const drawGrid=g=>strips.forEach((s,c)=>{s.style.transition='none';s.style.transform='none';s.innerHTML=g[c].map(cellHTML).join('')});
 const cellEl=(c,r)=>strips[c].children[r];
+// ----- ready-made pictures of the symbols: drawn once for this screen, so a turning reel copies pictures instead of drawing shapes -----
+let picsOn=false,picKey='',picT=0;
+const sym=k=>picsOn?'<i class="pic pic-'+k+'"></i>':k[0]==='B'?bellSvg(k.slice(1)):ART[k];
+const picStyle=document.head.appendChild(document.createElement('style'));
+const picsSoon=()=>{clearTimeout(picT);picT=setTimeout(makePics,400)};
+async function makePics(){
+  const cell=strips[0].children[0];
+  if(!cell||!('filter' in CanvasRenderingContext2D.prototype)||!document.fonts?.check('92px Bungee','7WILD$'))return;
+  if(phase!=='idle')return picsSoon();
+  // room for the shadow and the blur: 6 px around and 9 below
+  const M=6,cs=getComputedStyle(cell),k=machine.getBoundingClientRect().width/machine.offsetWidth*(devicePixelRatio||1),w=parseFloat(cs.width)*.84,h=parseFloat(cs.height)*.84;
+  const key=[w,h,k].map(x=>x.toFixed(2)).join();if(!(w>0&&h>0)||key===picKey)return;picKey=key;
+  const W=Math.round((w+2*M)*k),H=Math.round((h+M+9)*k),s=Math.min(w,h)/100;
+  const board=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return [c,c.getContext('2d')]};
+  // the symbol's own 100 x 100 space, centred in its box
+  const place=x=>{x.setTransform(k,0,0,k,0,0);x.translate(M+(w-100*s)/2,M+(h-100*s)/2);x.scale(s,s)};
+  const rest=()=>new Promise(r=>window.requestIdleCallback?requestIdleCallback(r,{timeout:100}):setTimeout(r,30));
+  const rules=[];
+  try{for(const name of [...Object.keys(ART),'B',...JPS.map(j=>'B'+j)]){
+    await rest();if(picKey!==key)throw 0;   // the screen changed meanwhile: a newer run is on its way
+    // the letters are read from a live copy, then drawn with the page's own font (an SVG used as an image can't use it)
+    const live=document.createElement('div');live.style.cssText='position:absolute;width:100px;height:100px;visibility:hidden';live.innerHTML=name[0]==='B'?bellSvg(name.slice(1)):ART[name];machine.append(live);
+    const svg=live.firstChild,texts=[...svg.querySelectorAll('text')].map(t=>{const b=t.getBBox(),a=n=>t.getAttribute(n);
+      return {b,str:t.textContent,x:+a('x'),y:+a('y'),font:getComputedStyle(t).fontWeight+' '+a('font-size')+'px '+a('font-family'),fill:a('fill'),stroke:a('stroke'),sw:+a('stroke-width')}});
+    svg.querySelectorAll('text').forEach(t=>t.remove());const inner=svg.innerHTML;live.remove();
+    const defs=[...new Set([...inner.matchAll(/url\(#(\w+)\)/g)].map(m=>m[1]))].map(id=>$(id).outerHTML).join('');
+    const img=new Image(),px=Math.ceil(140*s*k);
+    img.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 140 140" width="'+px+'" height="'+px+'"><defs>'+defs+'</defs>'+inner+'</svg>');
+    await img.decode();
+    const [base,x]=board();x.save();x.beginPath();x.rect(M*k,M*k,w*k,h*k);x.clip();place(x);x.drawImage(img,-20,-20,140,140);   // an SVG never paints outside its box
+    for(const t of texts){
+      const set=c=>{c.font=t.font;c.textAlign='center';c.miterLimit=4};
+      set(x);if(t.stroke){x.strokeStyle=t.stroke;x.lineWidth=t.sw;x.strokeText(t.str,t.x,t.y)}
+      const g=/url\(#(\w+)\)/.exec(t.fill);
+      if(!g){x.fillStyle=t.fill;x.fillText(t.str,t.x,t.y);continue}
+      // letters filled with one of the round gradients, which stretches over the letters' own box
+      const [lc,l]=board();place(l);set(l);l.fillText(t.str,t.x,t.y);l.globalCompositeOperation='source-in';
+      l.translate(t.b.x,t.b.y);l.scale(t.b.width,t.b.height);const e=$(g[1]),cx=+e.getAttribute('cx'),cy=+e.getAttribute('cy'),f=l.createRadialGradient(cx,cy,0,cx,cy,.5);
+      for(const o of e.children)f.addColorStop(+o.getAttribute('offset'),o.getAttribute('stop-color'));
+      l.fillStyle=f;l.fillRect(-9,-9,19,19);x.save();x.setTransform(1,0,0,1,0,0);x.drawImage(lc,0,0);x.restore();
+    }
+    x.restore();
+    for(const [sel,filter] of [['.pic-'+name+'::before','drop-shadow(0 '+3*k+'px '+2*k+'px #0009)'],['.strip.blur .pic-'+name+'::before','blur('+1.6*k+'px)']]){
+      const [c,y]=board();y.filter=filter;y.drawImage(base,0,0);
+      const url=c.toDataURL();   // not toBlob: that waits for spare time, and all 28 took over 10 s
+      const ready=new Image();ready.src=url;await ready.decode();rules.push(sel+'{background-image:url('+url+')}');
+    }
+  }}catch(e){if(e!==0)console.warn('symbol pictures',e);return}
+  if(picKey!==key)return;
+  picStyle.textContent=rules.join('\n');picsOn=true;
+}
+addEventListener('resize',picsSoon);document.fonts?.ready.then(picsSoon);document.fonts?.addEventListener?.('loadingdone',picsSoon);
 
 const cap=k=>k[0]+k.slice(1).toLowerCase();
 // amounts shrink to fit their space (long credit, big jackpots) instead of running into each other
@@ -351,6 +408,8 @@ function fitNums(){
   const b=$('bet'),bv=+b.dataset.v||0;b.textContent=narrow&&Number.isInteger(bv)?bv.toLocaleString('en-US'):fmt(bv);shrinkToFit(b,1);
   shrinkToFit($('bet2'),1);document.querySelectorAll('.jp span:last-child').forEach(e=>shrinkToFit(e,1));placeHalo();
 }
+// the Win amount while it counts: all digits are equally wide, so its size can only change when it gets longer
+function countWin(v){const e=$('win'),t=fmt(v);if(t.length===e.textContent.length){e.dataset.v=v;e.textContent=t}else{setAmt('win',v);fitNums()}}
 addEventListener('resize',()=>requestAnimationFrame(fitNums));
 function renderJps(n){
   $('jps').innerHTML=JPS.map(k=>{const need=Engine.NEED[k],got=n?Math.min(n[k],need):0;
@@ -387,7 +446,7 @@ function countUp(el,to,ms){
   return new Promise(res=>{
     if(reduce||ms<=0){if(el.id==='win'){setAmt('win',to);fitNums()}else el.textContent=fmt(to);return res()}
     const st=performance.now();let last=0;
-    const f=now=>{const p=rush?1:Math.min(1,(now-st)/ms);if(el.id==='win'){setAmt('win',to*p);fitNums()}else el.textContent=fmt(to*p);
+    const f=now=>{const p=rush?1:Math.min(1,(now-st)/ms);if(el.id==='win')countWin(to*p);else el.textContent=fmt(to*p);
       if(now-last>220){SFX.coin();last=now}
       p<1?requestAnimationFrame(f):res()};
     requestAnimationFrame(f);
@@ -407,7 +466,7 @@ function showWins(res){
   list.forEach(w=>w.cells.forEach(([c,r])=>{const e=cellEl(c,r);e.classList.remove('dim');e.classList.add('hit')}));
   $('lines').innerHTML=list.filter(w=>w.line!=null).map(w=>poly(w.line)).join('');
   let i=-1;
-  lineTimer=setInterval(()=>{
+  lineTimer=setInterval(()=>{if(document.hidden||document.documentElement.classList.contains('menufull'))return; // nobody can see it
     i=(i+1)%list.length;const w=list[i];all();
     w.cells.forEach(([c,r])=>{const e=cellEl(c,r);e.classList.remove('dim');e.classList.add('hit')});
     $('lines').innerHTML=w.line!=null?poly(w.line):'';
@@ -464,7 +523,7 @@ function celebrate(amount,b,jp=[]){
     tEl.className='tier'+(isJp?' jp':'');tEl.textContent=isJp?cap(name)+' jackpot':tier[1];
     sEl.textContent=isJp?(jp.length>1?'+ '+jp.filter(k=>k!==name).map(cap).join(' + ')+' jackpot':'Bell Rush'):(Math.floor(ratio)+'x your bet');
     aEl.textContent=fmt(0);
-    cel.classList.add('show');barNow();isJp?SFX.jackpot():SFX.win(true);
+    warmEnd();cel.classList.add('show');barNow();isJp?SFX.jackpot():SFX.win(true);
     // falling coins on a canvas
     const cv=cel.querySelector('canvas'),ctx=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);
     const W=cv.width=innerWidth*dpr,H=cv.height=innerHeight*dpr;
@@ -474,8 +533,10 @@ function celebrate(amount,b,jp=[]){
     // each coin's shading is made once: it is drawn in the coin's own space, so the same gradient serves every frame
     for(const c of coins){const g=ctx.createRadialGradient(-c.r*.3,-c.r*.3,c.r*.1,0,0,c.r);g.addColorStop(0,'#fff6b8');g.addColorStop(.5,'#ffc21a');g.addColorStop(1,'#a85a00');c.g=g}
     let raf=0,alive=true;
-    const draw=()=>{if(!alive)return;ctx.clearRect(0,0,W,H);
-      for(const c of coins){c.vy+=.12*dpr;c.x+=c.vx;c.y+=c.vy;c.a+=c.va;if(c.y-c.r>H){c.y=-c.r*2;c.vy=(2+Math.random()*3)*dpr;c.x=Math.random()*W}
+    let prevT=0;
+    // moved by time: the same speed on a 60, 90 or 120 Hz screen, the one it has at 60 (a long stall counts as at most 3 frames)
+    const draw=now=>{if(!alive)return;const dt=prevT&&now?Math.min(3,(now-prevT)*60/1000):1;prevT=now||0;ctx.clearRect(0,0,W,H);
+      for(const c of coins){c.vy+=.12*dpr*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.a+=c.va*dt;if(c.y-c.r>H){c.y=-c.r*2;c.vy=(2+Math.random()*3)*dpr;c.x=Math.random()*W}
         const sx=Math.abs(Math.cos(c.a))*.9+.1;ctx.save();ctx.translate(c.x,c.y);ctx.scale(sx,1);
         ctx.fillStyle=c.g;ctx.beginPath();ctx.arc(0,0,c.r,0,6.283);ctx.fill();ctx.strokeStyle='#7a3f00';ctx.lineWidth=1.5*dpr;ctx.stroke();
         ctx.beginPath();ctx.arc(0,0,c.r*.62,0,6.283);ctx.strokeStyle='#ffe58a';ctx.lineWidth=1.2*dpr;ctx.stroke();ctx.restore()}
@@ -497,7 +558,25 @@ function celebrate(amount,b,jp=[]){
   });
 }
 
+// the win screen's effects, drawn once ahead at 1% while the game waits: the browser prepares them then, not as the first big win opens
+let warmT=0;
+const warmEnd=()=>{clearTimeout(warmT);if(!cel.classList.contains('warm'))return;cel.classList.remove('warm');cel.removeAttribute('aria-hidden');cel.querySelector('.tier').textContent='';cel.querySelector('.amt').textContent=fmt(0)};
+function warmWin(tries=20){
+  if(phase!=='idle'||document.hidden||document.querySelector('.ov.show')){if(tries)setTimeout(warmWin,1000,tries-1);return}
+  const cv=cel.querySelector('canvas'),x=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);
+  cel.style.setProperty('--rc','#ffc83a');cel.querySelector('.tier').textContent='Big win';cel.setAttribute('aria-hidden','true');
+  cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;cel.classList.add('warm');
+  let n=0;const draw=()=>{if(!cel.classList.contains('warm'))return;x.clearRect(0,0,cv.width,cv.height);
+    for(let i=0;i<8;i++){const r=(6+i)*dpr,g=x.createRadialGradient(-r*.3,-r*.3,r*.1,0,0,r);g.addColorStop(0,'#fff6b8');g.addColorStop(.5,'#ffc21a');g.addColorStop(1,'#a85a00');
+      x.save();x.translate((i+1)*40*dpr,(60+n*3)*dpr);x.scale(.2+i*.1,1);x.fillStyle=g;x.beginPath();x.arc(0,0,r,0,6.283);x.fill();x.strokeStyle='#7a3f00';x.lineWidth=1.5*dpr;x.stroke();
+      x.beginPath();x.arc(0,0,r*.62,0,6.283);x.strokeStyle='#ffe58a';x.lineWidth=1.2*dpr;x.stroke();x.restore()}
+    cel.querySelector('.amt').textContent=fmt(n+++.5);requestAnimationFrame(draw)};
+  draw();warmT=setTimeout(warmEnd,450);
+}
+document.fonts?.ready.then(()=>setTimeout(warmWin,1300));
+
 async function spin(){
+  warmEnd();
   if(phase==='gamble'){endGamble();return}
   if(phase!=='idle')return;
   if(owed>0&&!auto){SFX.collect();collect();clearLines();logo();renderBar();return}
@@ -583,7 +662,7 @@ async function feature(g,b,fx){
     if(it.c!=null)cellEl(it.c,it.r).classList.add('hit');
     if(it.jp){$('jp'+it.jp)?.classList.add('flash');SFX.jackpot()}else if(it.jpBell)SFX.click();else SFX.coin();
     sum+=it.amt;const el=$('cnt');if(el)el.textContent=fmt(sum);
-    setAmt('win',before+sum);fitNums();
+    countWin(before+sum);
     await sleep(it.jp?1000:170);
   }
   const won=ft.won;
