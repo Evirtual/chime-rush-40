@@ -499,6 +499,17 @@ async function layoutAt(label,w,h){
         await open();W.history.back();await sleep(250);ok(!th.classList.contains('show'),'the back button did not close the Menu');
         ok(meta()!=='#1d0610','status bar did not go back after the Menu closed');
       });
+    // the Android app draws behind the phone's bars and passes their sizes on as #stage padding: top, right, bottom, left
+    for(const [w,h,T,R,B,L] of [[411,918,67,0,33,0],[411,918,24,0,48,0],[360,740,51,0,24,0],[918,411,0,24,24,60],[918,411,0,60,24,24]])
+      await t(`app bars ${T}/${R}/${B}/${L} at ${w}x${h}: the game sits between them, not on the middle of the whole screen`,async()=>{
+        await load(w,h);$('stage').style.padding=`${T}px ${R}px ${B}px ${L}px`;ev('fit()');await sleep(150);
+        const m=$('machine').getBoundingClientRect(),phone=$('machine').classList.contains('narrow'),low=phone?16:0;
+        const gap={top:m.top-T,bottom:h-B-m.bottom-low,left:m.left-L,right:w-R-m.right};
+        for(const [k,v] of Object.entries(gap))ok(v>=(phone&&(k==='left'||k==='right')?-1:5),`${k}: ${v.toFixed(1)}px from the bar`);
+        ok(Math.abs(gap.top-gap.bottom)<1.5,`${gap.top.toFixed(1)}px spare above, ${gap.bottom.toFixed(1)}px below (after the ${low}px under the bottom row)`);
+        ok(Math.abs(gap.left-gap.right)<1.5,`${gap.left.toFixed(1)}px spare on the left, ${gap.right.toFixed(1)}px on the right`);
+        if(phone)ok(h-B-$('spin').getBoundingClientRect().bottom>=16,'START is too close to the gesture bar');
+      });
     await t('reload keeps credit',async()=>{
       const c=ev('S.credit+owed');frame.onload=null;await new Promise(r=>{frame.onload=r;W.location.reload()});W=frame.contentWindow;await sleep(500);
       eq(num($('credit').textContent),c,'credit after reload');

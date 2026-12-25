@@ -34,6 +34,10 @@ function fit(){
   const cs=getComputedStyle(stageEl);
   const W=stageEl.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-12;
   const H=stageEl.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-12;
+  // centre between the phone's bars, not on the whole screen: the status bar is often taller than the gesture bar,
+  // and on its side a phone has the notch on one edge only
+  machine.style.left=`calc(50% + ${(parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight))/2}px)`;
+  machine.style.top=`calc(50% + ${(parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))/2}px)`;
   const narrow=W/H<.82,wide=!narrow&&W/H>1.02,short=wide&&H<=720;
   // short: phones on their side and short laptop or tablet screens get their own three-column layout
   machine.classList.toggle('narrow',narrow);machine.classList.toggle('wide',wide);machine.classList.toggle('short',short);document.documentElement.classList.toggle('phone',narrow);
