@@ -91,6 +91,9 @@
 .short .jp span{font-size:20px}
 .short .jp .jb em{font-size:13px}
 .short .disp{grid-column:1;grid-row:3;height:auto;min-height:64px;margin:6px 0}
+/* a two-line message fits the same height, so the panel never grows */
+.short .disp .pop{gap:2px}
+.short .disp .pop .sub{line-height:1.2}
 .short .disp .hd{font-size:24px}
 .short .disp .sub,.short .disp .lbl{font-size:14px}
 .short .meters{grid-column:1;grid-row:4;gap:5px;align-self:end}

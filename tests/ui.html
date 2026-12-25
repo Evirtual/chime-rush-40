@@ -540,6 +540,25 @@ async function layoutAt(label,w,h){
         for(const b of W.document.querySelectorAll('.machine button'))if(b.getClientRects().length){const r=b.getBoundingClientRect();ok(r.left>=L-.5&&w-r.right>=R-.5,`#${b.id} is under the camera strip`)}
         for(const [nm,id] of [['Paytable','ov'],['Win details','wd'],['Menu','th']]){const o=$(id);o.classList.add('show');await sleep(80);try{mid(o.querySelector('.sheet'),nm)}finally{o.classList.remove('show')}await sleep(80)}
       });
+    // every message in the panel above the reels: one look, one place, one panel size, in all three layouts
+    for(const [w,h] of [[412,919],[360,640],[280,653],[919,412],[1280,900]])
+      await t(`messages at ${w}x${h}: every one has the same heading and the same line under it, in the same place`,async()=>{
+        await load(w,h);const G=W.getComputedStyle,seen=[],where=ev("$('th').classList.contains('hasGame')")?' in the Menu':'';
+        const all=[["logo()",'Good luck!'],["say('25.00','Win')"],["say('25.00','Line 4: 3 &times; Orange pays 25.00')"],["say('1,250.00','Big win!','bigwin')"],["say('30.00','3 &times; scatter pays 30.00')"],["say('120.00','Line win: Bell Rush next')"],
+          ["say('5 bells','Bell Rush needs 6: one more would have started it')"],["say('Bell Rush!','3 respins: every new bell resets them','bigwin')"],["say('12 bells','3 respins left &middot; held bells stay')"],["say('80.00','Collecting the bells')"],
+          ["say('640.00','8 bells &middot; Bell Rush complete','bigwin')"],["say('20,000.00','Full screen &middot; Jackpots: Grand, Major, Minor, Mini','bigwin')"],["say('Gamble','Red or black: double it or lose it')"],["say('Lost','The card was \u2660')"],
+          [`say('Low credit','Not enough for this bet: lower it or reset to 5,000${where}')`],[`say('Out of credit','Not enough for any bet: reset to 5,000${where}')`]];
+        try{for(const [st] of all){ev(st);await sleep(30);const p=$('disp').querySelector('.pop'),hd=p.querySelector('.hd'),sub=p.querySelector('.sub');p.style.animation=hd.style.animation='none';
+          const look=e=>{const c=G(e);return [c.fontFamily,c.fontSize,c.fontWeight,c.letterSpacing,c.textTransform,c.color,c.webkitTextFillColor,c.lineHeight].join(' ')},r=e=>e.getBoundingClientRect(),line=parseFloat(G(sub).lineHeight)*r(sub).width/sub.offsetWidth;
+          seen.push({st,sub:look(sub),hd:hd.getClientRects().length?look(hd):null,y:hd.getClientRects().length?r(hd).top:null,sy:r(sub).top,two:r(sub).height>line*1.5,panel:r($('disp')).height,reels:r($('reels')).top,cr:r($('credit')).top})}
+        }finally{ev('logo()')}
+        const a=seen.find(m=>m.hd&&!m.two&&m.st!=='logo()'),b=seen.find(m=>m.two);
+        for(const m of seen){eq(m.sub,a.sub,`${m.st}: look of the line`);if(m.hd)eq(m.hd,a.hd,`${m.st}: look of the heading`);
+          for(const k of ['panel','reels','cr'])ok(Math.abs(m[k]-a[k])<=.5,`${m.st}: ${k} moved ${(m[k]-a[k]).toFixed(1)}px`);
+          const ref=m.two?b:a;if(m.hd){ok(Math.abs(m.y-ref.y)<=.5,`${m.st}: heading jumps ${(m.y-ref.y).toFixed(1)}px`);ok(Math.abs(m.sy-ref.sy)<=.5,`${m.st}: line jumps ${(m.sy-ref.sy).toFixed(1)}px`)}}
+        // sideways and on desktop the title is already above the panel, so "Good luck!" stands there alone, centred
+        if(w<=600)ok(seen[0].hd,'the title is missing from the idle message');
+      });
     await t('reload keeps credit',async()=>{
       const c=ev('S.credit+owed');frame.onload=null;await new Promise(r=>{frame.onload=r;W.location.reload()});W=frame.contentWindow;await sleep(500);
       eq(num($('credit').textContent),c,'credit after reload');
