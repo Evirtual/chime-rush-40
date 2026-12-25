@@ -166,7 +166,7 @@ async function layoutAt(label,w,h){
     // every popup: on screen, its buttons reachable; Menu and Win details fit without scrolling
     const menuBtn=()=>seen($('more'))?$('more'):$('themes');
     const pops=[['Menu, Game tab',()=>{menuBtn().click();if(!seen(D.querySelector('.thtabs [data-tab=game]')))throw 0;ev("setThTab('game')")},'th',true],
-      ['Menu, Look tab',()=>{menuBtn().click();ev("setThTab('look')")},'th',true],['Menu, Sound tab',()=>{menuBtn().click();ev("setThTab('sound')")},'th',true],['Win details',()=>ev("openWd&&openWd()"),'wd',true],['Paytable',()=>$('info').click(),'ov',false]];
+      ['Menu, Look tab',()=>{menuBtn().click();ev("setThTab('look')")},'th',true],['Menu, Sound tab',()=>{menuBtn().click();ev("setThTab('sound')")},'th',true],['Win details',()=>ev("openWd&&openWd()"),'wd',true],['Menu, Rules tab',()=>{menuBtn().click();ev("setThTab('rules')")},'th',false]];
     for(const [nm,open,id,noScroll] of pops){
       try{open()}catch{continue}
       await sleep(150);const ov=$(id);if(!ov.classList.contains('show')){continue}
@@ -423,15 +423,15 @@ async function layoutAt(label,w,h){
       }
     };
     scan(D.body, 'main');
-    for (const [btn, sheet] of [['more', 'th'], ['info', 'ov']]) { $(btn).click(); await sleep(80); ok($(sheet).classList.contains('show'), sheet + ' opens'); scan($(sheet), sheet === 'th' ? 'Menu' : 'Paytable'); }
-    W.document.querySelectorAll('.ov.show').forEach(o => o.classList.remove('show'));
+    for (const tab of ['game', 'look', 'sound', 'rules']) { if (tab === 'game') $('more').click(); else ev(`setThTab('${tab}')`); await sleep(80); ok($('th').classList.contains('show'), 'Menu opens'); scan($('th'), 'Menu, ' + tab); }
+    W.document.querySelectorAll('.ov.show').forEach(o => o.classList.remove('show')); await sleep(300);   // closing the Menu steps back in the history, which would cancel the next load
     ok(!bad.length, 'lines ending in one word: ' + bad.join(' | '));
     await load(412, 923);
   });
 
-    await t('paytable and menu open, Escape closes them',async()=>{
-      $('info').click();await sleep(100);ok($('ov').classList.contains('show'),'paytable did not open');
-      W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(100);ok(!$('ov').classList.contains('show'),'paytable did not close');
+    await t('rules and menu open, Escape closes them',async()=>{
+      $('info').click();await sleep(100);ok($('th').classList.contains('show')&&$('th').dataset.tab==='rules','rules did not open');
+      W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(100);ok(!$('th').classList.contains('show'),'rules did not close');
       $('more').click();await sleep(100);ok($('th').classList.contains('show'),'menu did not open');
       W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(100);ok(!$('th').classList.contains('show'),'menu did not close');
     });
@@ -475,7 +475,7 @@ async function layoutAt(label,w,h){
         ok(b.top==='0px'&&b.backgroundImage.startsWith('linear-gradient('+rgb(topCol)),`${nm}: top edge is ${b.backgroundImage}, not a fade from ${topCol}`);
         ok(+a.zIndex>=1,`${nm}: the bottom fade sits under the rays or coins`)};
       const dim=ev(`dim(${JSON.stringify(cab)},.8)`);
-      for(const [nm,open,id,top] of [['Menu (full screen on a phone)',()=>$('more').click(),'th','#1d0610'],['Paytable',()=>$('info').click(),'ov',dim],['Win details',()=>$('wd').classList.add('show'),'wd',dim]]){
+      for(const [nm,open,id,top] of [['Menu (full screen on a phone)',()=>$('more').click(),'th','#1d0610'],['Win details',()=>$('wd').classList.add('show'),'wd',dim]]){
         open();await sleep(120);ok($(id).classList.contains('show'),nm+' did not open');check($(id),nm,top);
         W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(120);eq(meta()===cab,1,`after ${nm} the status bar is back to ${cab} (${meta()})`)}
       ev('celebrate(1234,10)');await sleep(300);check($('cel'),'big-win screen','#000000');
@@ -520,7 +520,7 @@ async function layoutAt(label,w,h){
     for(const [w,h,T,R,B,L] of [[412,919,66,0,36,0],[412,919,66,0,48,0],[393,851,51,0,48,0],[360,640,24,0,48,0],[918,411,24,24,24,60],[1280,800,0,0,0,0]])
       await t(`popups with bars ${T}/${R}/${B}/${L} at ${w}x${h}: even a full-height one keeps to the shared safe zone`,async()=>{
         await load(w,h);bars(T,R,B,L);await sleep(100);const cs=W.getComputedStyle($('stage')),PT=parseFloat(cs.paddingTop),PB=parseFloat(cs.paddingBottom),big=w<=600&&h>w;
-        for(const [nm,id] of [['Paytable','ov'],['Win details','wd'],['Menu','th']]){
+        for(const [nm,id] of [['Win details','wd'],['Menu','th']]){
           const o=$(id),sh=o.querySelector('.sheet');o.classList.add('show');await sleep(80);
           const tall=W.document.createElement('div');tall.style.cssText='height:3000px;flex:none';sh.append(tall);   // as tall as it can ever get
           try{const r=sh.getBoundingClientRect(),full=id==='th'&&big,min=id==='th'?8:16;
@@ -538,7 +538,7 @@ async function layoutAt(label,w,h){
         mid($('machine'),'the game');
         if(w===919)ok(size().width>=noStrip.width-.5&&size().height>=noStrip.height-.5,`reels shrank from ${noStrip.width.toFixed(0)}x${noStrip.height.toFixed(0)} to ${size().width.toFixed(0)}x${size().height.toFixed(0)}`);
         for(const b of W.document.querySelectorAll('.machine button'))if(b.getClientRects().length){const r=b.getBoundingClientRect();ok(r.left>=L-.5&&w-r.right>=R-.5,`#${b.id} is under the camera strip`)}
-        for(const [nm,id] of [['Paytable','ov'],['Win details','wd'],['Menu','th']]){const o=$(id);o.classList.add('show');await sleep(80);try{mid(o.querySelector('.sheet'),nm)}finally{o.classList.remove('show')}await sleep(80)}
+        for(const [nm,id] of [['Win details','wd'],['Menu','th']]){const o=$(id);o.classList.add('show');await sleep(80);try{mid(o.querySelector('.sheet'),nm)}finally{o.classList.remove('show')}await sleep(80)}
       });
     // every message in the panel above the reels: one look, one place, one panel size, in all three layouts
     for(const [w,h] of [[412,919],[360,640],[280,653],[919,412],[1280,900]])
@@ -558,6 +558,25 @@ async function layoutAt(label,w,h){
           const ref=m.two?b:a;if(m.hd){ok(Math.abs(m.y-ref.y)<=.5,`${m.st}: heading jumps ${(m.y-ref.y).toFixed(1)}px`);ok(Math.abs(m.sy-ref.sy)<=.5,`${m.st}: line jumps ${(m.sy-ref.sy).toFixed(1)}px`)}}
         // sideways and on desktop the title is already above the panel, so "Good luck!" stands there alone, centred
         if(w<=600)ok(seen[0].hd,'the title is missing from the idle message');
+      });
+    for(const [w,h] of [[280,653],[320,568],[412,919],[919,412],[1280,900]])
+      await t(`Rules tab at ${w}x${h}: tabs on one line, prizes first and at the current bet, scrolls under the tabs, closes like the rest`,async()=>{
+        await load(w,h);const D=W.document,th=$('th'),sh=th.querySelector('.sheet'),seen=e=>!!e&&e.getClientRects().length>0,menu=th.classList.contains('hasGame'),R=e=>e.getBoundingClientRect();
+        ok(!/paytable/i.test(D.documentElement.outerHTML),'the page still says Paytable');ok(!$('ov'),'a second copy of the rules is left');
+        ev('S.betIdx=1');(menu?$('more'):$('themes')).click();await sleep(120);
+        const tabs=[...th.querySelectorAll('.thtabs [data-tab]')].filter(seen);eq(tabs.length,menu?4:3,'tabs');eq(tabs.at(-1).textContent,'Rules','last tab');
+        for(const b of tabs){const r=R(b);ok(Math.abs(r.top-R(tabs[0]).top)<1,'tabs wrap onto a second line');ok(r.width>=40&&r.height>=40,`${b.textContent} tab is ${r.width.toFixed(0)}x${r.height.toFixed(0)}`);ok(b.scrollWidth<=b.clientWidth+1&&r.height<60,`${b.textContent} does not fit its tab`)}
+        if(menu){ok(!seen($('info')),'the Game tab still has its own rules button');const g=[...$('moreSlot').querySelectorAll('.key')].filter(seen).map(R);ok(g.every(r=>Math.abs(r.width-g[0].width)<1&&Math.abs(r.top-g[0].top)<1&&Math.abs(r.height-g[0].height)<1),'Game buttons are uneven')}
+        for(const k of ['look','sound','rules']){th.querySelector(`[data-tab=${k}]`).click();await sleep(30);eq(seen($('thTest')),k==='sound',`Play sample on the ${k} tab`)}
+        ok(R($('pt')).top<R($('plines')).top&&seen($('pt'))&&seen($('ver'))&&seen($('rtp')),'rules are incomplete or out of order');
+        eq($('ptBet').textContent,ev('fmt(bet())'),'bet named in the rules');ok($('pt').textContent.includes(ev('fmt(bet()/40*Engine.PAY.S[5])')),'prizes do not follow the bet');
+        ok(sh.scrollWidth<=sh.clientWidth+1,'rules scroll sideways');sh.scrollTop=600;await sleep(60);ok(sh.scrollTop>100,'rules do not scroll');
+        {const head=R(th.querySelector('.shead')),s=R(sh),bw=parseFloat(W.getComputedStyle(sh).borderTopWidth);ok(head.top<=s.top+bw+.5,`${(head.top-s.top-bw).toFixed(1)}px of the rules show above the title row`);
+          for(let y=Math.ceil(s.top+bw)+1;y<R(tabs[0]).bottom;y+=4){const e=D.elementFromPoint(s.left+s.width/2,y);ok(e&&!$('rules').contains(e),`rules show through the title row at ${y}`)}}
+        th.querySelector('[data-tab=look]').click();eq(sh.scrollTop,0,'the next tab starts scrolled');ev("setThTab('rules')");
+        W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(200);ok(!th.classList.contains('show'),'Escape did not close it');
+        (menu?$('more'):$('info')).click();ev("setThTab('rules')");await sleep(120);W.history.back();await sleep(250);ok(!th.classList.contains('show'),'back did not close it');
+        ev('S.betIdx=0;renderBar()');
       });
     await t('reload keeps credit',async()=>{
       const c=ev('S.credit+owed');frame.onload=null;await new Promise(r=>{frame.onload=r;W.location.reload()});W=frame.contentWindow;await sleep(500);
@@ -620,7 +639,7 @@ async function layoutAt(label,w,h){
     await t('popups and the Menu keep clear of a notch or rounded corners (safe-area insets on every side)',async()=>{
       // a different size on each side, so a swapped or forgotten side shows; the usual layout, then the compact Menu
       for(const [w,h] of [[1280,900],[844,390]]){await load(w,h);bars(31,37,41,43);await sleep(100);
-        for(const id of ['ov','wd','th']){const s=W.getComputedStyle($(id));
+        for(const id of ['wd','th']){const s=W.getComputedStyle($(id));
           for(const [k,v] of Object.entries({Top:31,Right:37,Bottom:41,Left:43}))ok(parseFloat(s['padding'+k])>=v,`${w}x${h} #${id}: ${k.toLowerCase()} padding ${s['padding'+k]} is under the ${v}px bar`)}}
     });
     for(const [w,h] of [[355,682],[412,923]])await t(`phone ${w}x${h}: bet - and + take a tap 20px above or below them (40px tall at least), the BET label does not block -`,async()=>{

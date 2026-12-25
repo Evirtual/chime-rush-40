@@ -159,7 +159,7 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
 .hist{display:flex;gap:4px}
 .hist i{width:16px;height:22px;border-radius:3px;background:#fff;font:700 11px/22px Rubik;text-align:center;font-style:normal}
 
-/* paytable */
+/* rules: prizes and lines */
 .ov{position:fixed;inset:0;background:#000c;display:none;place-items:center;--pt:max(16px,var(--safe-top));--pb:max(16px,var(--safe-bottom));padding:var(--pt) max(16px,var(--safe-side)) var(--pb);z-index:9}
 .ov.show{display:grid}
 .sheet{max-width:640px;max-height:min(88vh,calc(100dvh - var(--pt) - var(--pb)));box-sizing:border-box;overflow:auto;background:#1d0610;border:3px solid var(--gold);border-radius:16px;padding:18px}

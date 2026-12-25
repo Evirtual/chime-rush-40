@@ -2,16 +2,16 @@
 const $=id=>document.getElementById(id);
 // iPhone Safari ignores user-scalable=no: block pinch zoom directly
 for(const g of ['gesturestart','gesturechange'])document.addEventListener(g,e=>e.preventDefault(),{passive:false});
-// Menu tabs: Game (phone and sideways only), Look, Sound; each fits the screen without scrolling
+// Menu tabs: Game (phone and sideways only), Look, Sound, Rules; all but Rules fit the screen without scrolling
 const thEl=document.getElementById('th'),thSheet=thEl.querySelector('.sheet');
 {const kids=[...thSheet.children],at=(el,t)=>el.dataset.pane=t;
-  at(document.getElementById('moreSlot'),'game');at(document.getElementById('moreSlot2'),'game');
-  let t='look';for(const el of kids){if(el.matches('.shead,.sfoot,#moreSlot,#moreSlot2'))continue;if(el.tagName==='H3'&&/sound/i.test(el.textContent))t='sound';at(el,t)}
+  at(document.getElementById('moreSlot'),'game');at(document.getElementById('moreSlot2'),'game');at(document.getElementById('rules'),'rules');
+  let t='look';for(const el of kids){if(el.matches('.shead,.sfoot,#moreSlot,#moreSlot2,#rules'))continue;if(el.tagName==='H3'&&/sound/i.test(el.textContent))t='sound';at(el,t)}
   const bar=document.createElement('div');bar.className='thtabs';bar.setAttribute('role','tablist');
-  bar.innerHTML=[['game','Game'],['look','Look'],['sound','Sound']].map(([k,n])=>`<button class="key" role="tab" data-tab="${k}">${n}</button>`).join('');
+  bar.innerHTML=[['game','Game'],['look','Look'],['sound','Sound'],['rules','Rules']].map(([k,n])=>`<button class="key" role="tab" data-tab="${k}">${n}</button>`).join('');
   thSheet.querySelector('.shead').append(bar);bar.onclick=e=>{const b=e.target.closest('[data-tab]');if(b)setThTab(b.dataset.tab)}}
 let thTab='look';
-function setThTab(k){thTab=k;thEl.dataset.tab=k;thEl.querySelectorAll('.thtabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k))}
+function setThTab(k){thTab=k;thEl.dataset.tab=k;thSheet.scrollTop=0;if(k==='rules')renderRules();thEl.querySelectorAll('.thtabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k))}
 setThTab('look');
 // no paragraph in a sheet ends with one word alone on its last line: the last two words stay together
 document.querySelectorAll('.sheet p,.sheet li').forEach(el=>{const tw=document.createTreeWalker(el,4);let last=null;
@@ -48,7 +48,7 @@ function fit(){
   const utilEl=document.querySelector('.util'),billEl=document.querySelector('.bill'),slot=document.getElementById('moreSlot');
   if(menu&&utilEl.parentNode!==slot){slot.append(utilEl);document.getElementById('moreSlot2').append(billEl)}
   else if(!menu&&utilEl.parentNode===slot){document.querySelector('.deck').append(utilEl);const b=document.querySelector('.base');b.insertBefore(billEl,b.lastElementChild)}
-  document.getElementById('thTitle').textContent=menu?'Menu':'Themes';if(!menu&&thTab==='game')setThTab('look');
+  if(!menu&&thTab==='game')setThTab('look');
   // phone: Credit and Win sit in the control bar beside the bet stepper
   const deckEl=document.querySelector('.deck'),metersEl=document.querySelector('.meters'),cm=document.getElementById('credit').parentNode,wb=document.getElementById('winBox');
   cm.classList.add('mcr');
@@ -660,10 +660,10 @@ function openWd(){
 $('winBox').onclick=openWd;$('wdClose').onclick=()=>$('wd').classList.remove('show');
 $('wd').onclick=e=>{if(e.target.id==='wd')$('wd').classList.remove('show')};
 
-// ---------- paytable ----------
+// ---------- rules (a tab in the Menu): prizes follow the current bet ----------
 const RTP='97%, plus about 0.6% fed into the Major and Grand meters';
-function openPt(){
-  const b=bet(),lb=b/40;
+function renderRules(){
+  const b=bet(),lb=b/40;$('ptBet').textContent=fmt(b);
   const row=(n,f,a)=>`<tr><td class="n">${n}</td><td class="f">${f}</td><td class="a">${a}</td></tr>`;
   $('pt').innerHTML=['S','G','M','C','L','O','P'].map(k=>`<div>${ART[k]}<table>${[5,4,3].map(n=>row(n+'&times;',Engine.PAY[k][n]+' &times; '+fmt(lb),fmt(lb*Engine.PAY[k][n]))).join('')}</table></div>`).join('')
    +`<div>${ART.D}<table>${[5,4,3].map(n=>row(n+(n===5?'+':'')+'&times;',Engine.SCAT[n]+' &times; bet',fmt(b*Engine.SCAT[n]))).join('')}<tr><td colspan="3" class="f">anywhere on the reels</td></tr></table></div>`
@@ -671,7 +671,6 @@ function openPt(){
    +`<div>${bellSvg()}<span class="tx">${fmt(b)} to ${fmt(b*25)} each, or a jackpot. Pays only in Bell Rush (6+ bells).</span></div>`;
   $('plines').innerHTML=Engine.LINES.map((_,l)=>`<figure>${lineSvg(l)}<figcaption>Line ${l+1}</figcaption></figure>`).join('');
   $('rtp').textContent=`Estimated return to player: about ${RTP} of total bet over the long run, from a 2,000,000-spin simulation of this game's maths (an estimate, not a guarantee; short sessions vary widely).`;
-  $('ov').classList.add('show');$('close').focus();
 }
 
 // ---------- themes sheet ----------
@@ -730,14 +729,12 @@ $('max').onclick=()=>setBet(BETS.length-1);
 $('auto').onclick=()=>{SFX.click();auto=!auto;renderBar();if(auto&&phase==='idle')spin()};
 $('turbo').onclick=()=>{SFX.click();turbo=!turbo;S.turbo=turbo;save();renderBar()};
 $('gam').onclick=()=>{SFX.click();startGamble()};
-$('info').onclick=()=>{SFX.click();$('th').classList.remove('show');openPt()};
+$('info').onclick=()=>{$('themes').onclick();setThTab('rules')};   // desktop: the Rules button outside the Menu
 $('more').onclick=()=>{$('themes').onclick();setThTab('game')};
-$('close').onclick=()=>$('ov').classList.remove('show');
-$('ov').onclick=e=>{if(e.target.id==='ov')$('ov').classList.remove('show')};
 $('snd').onclick=()=>{S.mute=!S.mute;renderBar();save();SFX.click()};
 $('refill').onclick=()=>{if(phase!=='idle'&&phase!=='gamble')return;SFX.click();auto=false;phase='idle';owed=0;S.credit=5000;S.stats={spins:0,bet:0,won:0};clearLines();logo();renderBar();save()};
 addEventListener('keydown',e=>{
-  if($('ov').classList.contains('show')||$('th').classList.contains('show')||$('wd').classList.contains('show')){if(e.key==='Escape')['ov','th','wd'].forEach(i=>$(i).classList.remove('show'));return}
+  if($('th').classList.contains('show')||$('wd').classList.contains('show')){if(e.key==='Escape')['th','wd'].forEach(i=>$(i).classList.remove('show'));return}
   if(e.target.tagName==='BUTTON'&&e.target.id!=='spin'&&(e.key===' '||e.key==='Enter'))return;
   if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)press()}
   else if(e.key==='ArrowUp')$('betUp').click();else if(e.key==='ArrowDown')$('betDn').click();

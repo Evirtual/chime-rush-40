@@ -5,14 +5,22 @@
    - bigger tap areas where the buttons are small once the game is scaled down */
 
 /* ---------- Menu tabs ---------- */
-.shead .thtabs{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 2px}
-#th:not(.hasGame) .thtabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.shead .thtabs{grid-column:1/-1;grid-row:2;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:6px 0 2px}
 #th:not(.hasGame) .thtabs [data-tab=game]{display:none}
-.thtabs .key{min-height:42px;font-size:14px;--c1:#3a3a46;--c2:#1f1f27;--edge:#111}
+.thtabs .key{min-height:42px;font-size:14px;padding:4px 2px;--c1:#3a3a46;--c2:#1f1f27;--edge:#111}
 .thtabs .key[aria-selected=true]{--c1:#8a6514;--c2:#553a08;color:#ffeab0}
 #th[data-tab=game] [data-pane]:not([data-pane=game]),
 #th[data-tab=look] [data-pane]:not([data-pane=look]),
-#th[data-tab=sound] [data-pane]:not([data-pane=sound]){display:none}
+#th[data-tab=sound] [data-pane]:not([data-pane=sound]),
+#th[data-tab=rules] [data-pane]:not([data-pane=rules]){display:none}
+#rules>:first-child{margin-top:4px}
+#rules>h3{text-align:center}
+#rules>h3:first-child+p{text-align:center}
+#rules p,#rules li{font-size:14px;line-height:1.45}
+/* Game tab: Rules has its own tab, so its button goes and the others share one row */
+#moreSlot #info{display:none}
+#moreSlot .util{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#moreSlot .util .key{flex-direction:column;gap:3px;min-height:60px;font-size:14px;padding:4px 2px}
 #th:not([data-tab=sound]) #thTest{display:none}
 #th #moreSlot2:not(:empty)::before{margin-top:4px}
 .sheet p,.sheet li,.sheet div{text-wrap:pretty}
@@ -46,7 +54,6 @@
   #th #visOpts{grid-template-columns:repeat(3,minmax(0,1fr))}
   #th #visOpts>.opt:last-child:nth-child(odd){grid-column:auto;width:auto}
   #th #sndOpts{grid-template-columns:repeat(4,minmax(0,1fr))}
-  #moreSlot .util{grid-template-columns:repeat(4,minmax(0,1fr))}
   #moreSlot2 .bill{grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-items:start;text-align:left}
   #moreSlot2 .bill #refill{grid-row:1/3;grid-column:2}
   #th .sheet>p{font-size:12px}

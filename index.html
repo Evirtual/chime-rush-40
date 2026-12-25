@@ -23,7 +23,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Chime Rush 40 in gold lettering beside reels with sevens, fruit and Grand, Major and Mini jackpot bells">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="Chime Rush 40 is a browser slot machine simulation with 5 reels, 4 rows and 40 fixed paylines of fruit symbols, wilds and dollar scatters. Landing 6 or more golden bells starts a hold-and-respin bonus where bells stick, respins reset, and Mini, Minor, Major and Grand jackpots can drop. It plays with free play credits only, has a red or black card gamble, autoplay, turbo and a paytable. The game fills the screen: a phone layout with a Menu sheet, and a wide layout with an info column beside big reels on desktop.">
+<meta name="claude:search" content="Chime Rush 40 is a browser slot machine simulation with 5 reels, 4 rows and 40 fixed paylines of fruit symbols, wilds and dollar scatters. Landing 6 or more golden bells starts a hold-and-respin bonus where bells stick, respins reset, and Mini, Minor, Major and Grand jackpots can drop. It plays with free play credits only, has a red or black card gamble, autoplay, turbo and a rules page with all prizes. The game fills the screen: a phone layout with a Menu sheet, and a wide layout with an info column beside big reels on desktop.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/safe-zone.css">
@@ -76,12 +76,12 @@
       <button class="key blue" id="auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Auto</button>
       <button class="key violet" id="turbo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Turbo</button>
       <button class="key red" id="gam" disabled><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>Gamble</button>
-      <button class="key" id="more" aria-label="Settings, paytable and more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+      <button class="key" id="more" aria-label="Menu: game, look, sound and rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
     </div>
     <button class="start" id="spin">Start</button>
     <div class="util">
-      <button class="key" id="max">Max bet</button>
-      <button class="key" id="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Paytable</button>
+      <button class="key" id="max"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11.5l6-6 6 6M6 18.5l6-6 6 6"/></svg>Max bet</button>
+      <button class="key" id="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Rules</button>
       <button class="key" id="themes"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 0 0 0 18c1.4 0 2-1 2-2 0-1.6 1-2 2.5-2H18a3 3 0 0 0 3-3c0-6-4-11-9-11zM7.5 13a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>Themes</button>
       <button class="key" id="snd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="sndWave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="sndX" d="M15.5 8.5l6.5 7M22 8.5l-6.5 7" stroke-width="2.8" style="display:none"/></svg><span id="sndTxt">Sound</span></button>
       <button class="key" id="fs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full screen</button>
@@ -95,28 +95,20 @@
 </div></div>
 
 <div class="ov" id="th" role="dialog" aria-modal="true" aria-labelledby="thTitle"><div class="sheet">
-  <div class="shead"><h2 id="thTitle">Themes</h2><button class="x" id="thX" aria-label="Close">&times;</button></div>
+  <div class="shead"><h2 id="thTitle">Menu</h2><button class="x" id="thX" aria-label="Close">&times;</button></div>
   <div id="moreSlot"></div>
   <p>Your choices are saved in this browser on this device only, so every player can have their own look and sound.</p>
   <h3>Cabinet</h3><div class="opts" id="visOpts"></div>
   <h3>Sound</h3><div class="opts" id="sndOpts"></div>
   <label class="vol" for="vol">Volume <input type="range" id="vol" min="0" max="100" step="5"><output id="volOut"></output></label>
   <div id="moreSlot2"></div>
-  <div class="row sfoot"><button class="key" id="thTest">Play sample</button><button class="key green" id="thClose">Done</button></div>
-</div></div>
-
-<div class="ov" id="wd" role="dialog" aria-modal="true" aria-labelledby="wdTitle"><div class="sheet">
-  <h2 id="wdTitle">Win details</h2>
-  <p id="wdBet"></p>
-  <table class="wdt"><thead><tr><th>Combination</th><th>How it pays</th><th>Win</th></tr></thead><tbody id="wdList"></tbody></table>
-  <button class="key" id="wdClose">Close</button>
-</div></div>
-
-<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ptTitle"><div class="sheet">
-  <h2 id="ptTitle">Paytable</h2>
-  <p><b>How a win is worked out:</b> line bet = total bet &divide; 40 lines. A line win = the multiplier below &times; line bet. Scatters pay a multiplier &times; total bet. Tap the Win box after any win to see the full breakdown.</p>
-  <p>Wins in credits at your current bet. Line wins pay left to right from reel 1 on any of the 40 fixed lines, highest win per line. Wild appears on reels 2&ndash;4 and replaces fruits and 7s.</p>
+  <div id="rules">
+  <h3>Winning combinations</h3>
+  <p>Prizes in credits at your current bet of <b id="ptBet"></b>.</p>
   <div class="pt" id="pt"></div>
+  <h3>How a win is worked out</h3>
+  <p>Line bet = total bet &divide; 40 lines. A line win = the multiplier above &times; line bet. Scatters pay a multiplier &times; total bet. Tap the Win box after any win to see the full breakdown.</p>
+  <p>Line wins pay left to right from reel 1 on any of the 40 fixed lines, highest win per line. Wild appears on reels 2&ndash;4 and replaces fruits and 7s.</p>
   <h3>Paylines</h3>
   <p>The 40 fixed lines. Each grid is the 5 reels &times; 4 rows; the coloured squares are the positions a line runs through. A line pays when 3, 4 or 5 matching symbols sit on its squares, starting from the leftmost reel.</p>
   <div class="plines" id="plines"></div>
@@ -133,7 +125,15 @@
   <p>After a win you can guess the colour of the next card. Right doubles the win, wrong loses it. Up to 5 times.</p>
   <p id="rtp"></p>
   <p class="ver" id="ver"></p>
-  <button class="key" id="close">Close</button>
+  </div>
+  <div class="row sfoot"><button class="key" id="thTest">Play sample</button><button class="key green" id="thClose">Done</button></div>
+</div></div>
+
+<div class="ov" id="wd" role="dialog" aria-modal="true" aria-labelledby="wdTitle"><div class="sheet">
+  <h2 id="wdTitle">Win details</h2>
+  <p id="wdBet"></p>
+  <table class="wdt"><thead><tr><th>Combination</th><th>How it pays</th><th>Win</th></tr></thead><tbody id="wdList"></tbody></table>
+  <button class="key" id="wdClose">Close</button>
 </div></div>
 
 <script src="js/engine.js"></script>
