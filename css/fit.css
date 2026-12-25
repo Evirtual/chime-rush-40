@@ -19,8 +19,8 @@
 
 /* short screens and small phones: the Menu packs tighter so every tab fits without scrolling */
 @media (max-height:620px),(max-height:700px) and (max-width:480px){
-  #th.ov{padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
-  #th .sheet{max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));padding:12px 14px}
+  #th.ov{--pt:max(8px,var(--safe-top));--pb:max(8px,var(--safe-bottom));padding:var(--pt) max(8px,var(--bar-right)) var(--pb) max(8px,var(--bar-left))}
+  #th .sheet{max-height:calc(100dvh - var(--pt) - var(--pb));padding:12px 14px}
   #th .shead{top:-12px;margin:-12px -14px 6px;padding:10px 14px 6px}
   #th .sheet>p{font-size:13px;margin:0 0 6px}
   #th .sheet h3{margin:8px 0 6px}
@@ -35,7 +35,7 @@
 }
 /* phones on their side and short laptops: tabs beside the close button, options in wider rows */
 @media (max-height:620px) and (orientation:landscape){
-  #th .sheet{max-width:none;width:min(760px,calc(100vw - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right))))}
+  #th .sheet{max-width:none;width:min(760px,calc(100vw - max(8px,var(--bar-left)) - max(8px,var(--bar-right))))}
   #th .shead h2{display:none}
   #th .shead .thtabs{grid-column:1;grid-row:1;margin:0}
   #th .shead .x{grid-row:1}
@@ -137,8 +137,8 @@
 @media (max-width:600px) and (orientation:portrait){
   #th.ov{padding:0;place-items:stretch}
   #th .sheet{--sheet:#1d0610;width:100%;max-width:none;height:100%;max-height:none;box-sizing:border-box;border:0;border-radius:0;box-shadow:none;
-    display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 16px calc(10px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;padding:var(--safe-top) 16px max(10px,var(--safe-bottom));
     background:linear-gradient(var(--sheet) calc(100% - 110px),var(--nav))}
-  #th .shead{top:calc(-12px - env(safe-area-inset-top));margin:calc(-12px - env(safe-area-inset-top)) -16px 8px;padding:calc(12px + env(safe-area-inset-top)) 16px 8px}
+  #th .shead{top:calc(-1 * var(--safe-top));margin:calc(-1 * var(--safe-top)) -16px 8px;padding:var(--safe-top) 16px 8px}
   #th .sfoot{margin:auto -16px 0;padding:12px 16px 4px;background:none;border-top:0;position:static}
 }

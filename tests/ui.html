@@ -517,6 +517,18 @@ async function layoutAt(label,w,h){
           ok(g.top>=PT-.5,`Grand is ${(g.top-T).toFixed(1)}px under the top bar`);ok(h-PB-st.bottom>=4-.5,`START is ${(h-B-st.bottom).toFixed(1)}px over the bottom bar`);
         }else{const l=m.left-L,r=w-R-m.right;ok(l>=5&&r>=5&&Math.abs(l-r)<1.5,`${l.toFixed(1)}px on the left, ${r.toFixed(1)}px on the right`)}
       });
+    for(const [w,h,T,R,B,L] of [[412,919,66,0,36,0],[412,919,66,0,48,0],[393,851,51,0,48,0],[360,640,24,0,48,0],[918,411,24,24,24,60],[1280,800,0,0,0,0]])
+      await t(`popups with bars ${T}/${R}/${B}/${L} at ${w}x${h}: even a full-height one keeps to the shared safe zone`,async()=>{
+        await load(w,h);bars(T,R,B,L);await sleep(100);const cs=W.getComputedStyle($('stage')),PT=parseFloat(cs.paddingTop),PB=parseFloat(cs.paddingBottom),big=w<=600&&h>w;
+        for(const [nm,id] of [['Paytable','ov'],['Win details','wd'],['Menu','th']]){
+          const o=$(id),sh=o.querySelector('.sheet');o.classList.add('show');await sleep(80);
+          const tall=W.document.createElement('div');tall.style.cssText='height:3000px;flex:none';sh.append(tall);   // as tall as it can ever get
+          try{const r=sh.getBoundingClientRect(),full=id==='th'&&big,min=id==='th'?8:16;
+            if(full){const x=$('thX').getBoundingClientRect();ok(x.top>=PT-.5,`${nm}: X is at ${x.top.toFixed(1)}, inside the top bar's zone ${PT}`);ok(parseFloat(W.getComputedStyle(sh).paddingBottom)>=PB-.5,`${nm}: bottom padding is under ${PB}`)}
+            else{ok(r.top>=Math.max(min,PT)-.5,`${nm} starts at ${r.top.toFixed(1)}; needs ${Math.max(min,PT)}`);ok(h-r.bottom>=Math.max(min,PB)-.5,`${nm} ends ${(h-r.bottom).toFixed(1)} from the bottom; needs ${Math.max(min,PB)}`);
+              ok(r.left>=L-.5&&w-r.right>=R-.5,`${nm} is under a side bar`)}
+          }finally{tall.remove();o.classList.remove('show')}await sleep(80)}
+      });
     await t('reload keeps credit',async()=>{
       const c=ev('S.credit+owed');frame.onload=null;await new Promise(r=>{frame.onload=r;W.location.reload()});W=frame.contentWindow;await sleep(500);
       eq(num($('credit').textContent),c,'credit after reload');
@@ -576,10 +588,10 @@ async function layoutAt(label,w,h){
       ev('S.credit=5000;S.betIdx=0;renderJps();renderBar();save()');
     });
     await t('popups and the Menu keep clear of a notch or rounded corners (safe-area insets on every side)',async()=>{
-      const rules=[...W.document.styleSheets].flatMap(s=>{try{return [...s.cssRules]}catch{return []}}).flatMap(r=>r.cssRules&&r.cssRules.length?[r,...r.cssRules]:[r]);
-      for(const sel of ['.ov','#th.ov']){const pad=rules.filter(r=>r.selectorText===sel&&/padding/.test(r.style.cssText)).map(r=>r.style.getPropertyValue('padding')).filter(p=>p!=='0px');   // 0: the full-screen phone Menu pads its own content
-        ok(pad.length,`no padding rule for ${sel}`);
-        for(const p of pad){['top','right','bottom','left'].forEach(k=>ok(p.includes('safe-area-inset-'+k),`${sel} padding ${p} ignores the ${k} safe area`))}}
+      // a different size on each side, so a swapped or forgotten side shows; the usual layout, then the compact Menu
+      for(const [w,h] of [[1280,900],[844,390]]){await load(w,h);bars(31,37,41,43);await sleep(100);
+        for(const id of ['ov','wd','th']){const s=W.getComputedStyle($(id));
+          for(const [k,v] of Object.entries({Top:31,Right:37,Bottom:41,Left:43}))ok(parseFloat(s['padding'+k])>=v,`${w}x${h} #${id}: ${k.toLowerCase()} padding ${s['padding'+k]} is under the ${v}px bar`)}}
     });
     for(const [w,h] of [[355,682],[412,923]])await t(`phone ${w}x${h}: bet - and + take a tap 20px above or below them (40px tall at least), the BET label does not block -`,async()=>{
       await load(w,h);
