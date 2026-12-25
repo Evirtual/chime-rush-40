@@ -9,6 +9,6 @@
     "precache": "arcade-kit precache"
   },
   "devDependencies": {
-    "arcade-kit": "github:Evirtual/arcade-kit#v1.0.2"
+    "arcade-kit": "github:Evirtual/arcade-kit#v1.1.0"
   }
 }
