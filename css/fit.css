@@ -44,8 +44,9 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 /* Look: a small picture of each cabinet */
 #visOpts .opt{flex-direction:column;gap:8px;padding:8px}
 #visOpts .sw{display:none}
-.pv{display:flex;align-items:stretch;justify-content:center;gap:3px;width:100%;height:clamp(78px,13dvh,116px);box-sizing:border-box;padding:12px 16px;border-radius:8px}
+.pv{display:flex;align-items:stretch;justify-content:center;gap:3px;width:100%;height:clamp(78px,12dvh,112px);box-sizing:border-box;padding:12px 16px;border-radius:8px}
 .pv i{flex:1;background:linear-gradient(var(--pr),var(--pq));border-top:3px solid var(--pn);border-bottom:3px solid var(--ps);border-radius:3px}
+#getApp .key{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:44px;padding:4px 12px;font-size:15px;text-align:center;text-decoration:none}
 #th[data-fit="0"] #sndOpts{grid-template-columns:minmax(0,1fr)}
 #th[data-fit="0"] #sndOpts .opt{min-height:clamp(56px,calc(20dvh - 96px),90px)}
 .tabpane .note.free{margin-top:-8px}
@@ -63,7 +64,7 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 #th:is([data-fit="2"],[data-fit="3"]) #visOpts .sw{display:flex}
 #th:is([data-fit="2"],[data-fit="3"]) #visOpts .opt{flex-direction:row;padding:8px}
 #th[data-fit="3"] .tabpane{gap:6px}
-#th[data-fit="3"] #sndOpts small{display:none}
+#th[data-fit="3"] :is(#sndOpts small,#getApp h3){display:none}
 #th[data-fit="3"] .tabpane h3{margin-bottom:3px;font-size:14px}
 #th[data-fit="3"] .tiles{gap:6px}
 #th[data-fit="3"] .tile{padding:2px 4px}

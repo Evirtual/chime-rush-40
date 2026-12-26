@@ -756,6 +756,7 @@ function renderRules(){
 
 // ---------- themes sheet ----------
 function renderThemes(){
+  $('getApp').hidden=!!window.Capacitor;   // the Android app doesn't offer itself
   $('visOpts').innerHTML=Object.entries(VIS).map(([k,t])=>`<button class="opt" data-vis="${k}" aria-pressed="${P.vis===k}"><span class="pv" aria-hidden="true" style="background:linear-gradient(${t.v.cab1},${t.v.cab2});--pn:${t.v.neon};--ps:${t.v.side};--pr:${t.v.reel1};--pq:${t.v.reel2}"><i></i><i></i><i></i><i></i><i></i></span><span class="sw">${[t.v.neon,t.v.side,t.v.top1].map(c=>`<i style="background:${c}"></i>`).join('')}</span><span>${t.name}</span></button>`).join('');
   $('sndOpts').innerHTML=Object.entries(SND).map(([k,t])=>`<button class="opt" data-snd="${k}" aria-pressed="${P.snd===k}"><span>${t.name}<small>${t.d}</small></span></button>`).join('');
   $('vol').value=P.vol;$('volOut').textContent=P.vol+'%';

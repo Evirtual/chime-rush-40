@@ -602,6 +602,25 @@ async function layoutAt(label,w,h){
         ev("phase='spinning';renderBar()");ok($('gReset').disabled&&$('gMax').disabled,'Reset or Max bet offered in the middle of a spin');
       }finally{ev("phase='idle';S.betIdx=0;renderBar()");$('thClose').click();await sleep(300)}
     });
+    for(const [w,h] of [[375,812],[919,412],[1280,900]])
+      await t(`Android app at ${w}x${h}: the web Menu offers the download, the Android app itself does not`,async()=>{
+        await load(w,h);const open=async()=>{($('more').getClientRects().length?$('more'):$('themes')).click();ev("setThTab('look')");await sleep(100)},shut=async()=>{$('thClose').click();await sleep(300)},a=W.document.querySelector('#getApp a'),seen=e=>!!e&&e.getClientRects().length>0;
+        await open();ok(seen(a),'no download in the web version');eq(a.href,'https://arcade.edgarasneverdauskas.com/apk/chime-rush-40.apk','link');ok(a.hasAttribute('download'),'link does not download');eq(a.textContent,'Download the test app (about 4 MB)','label');
+        const r=a.getBoundingClientRect();ok(r.height>=40,`button is ${r.height}px high`);ok(r.bottom<=h&&r.top>=0,'button is off screen');await shut();
+        try{W.Capacitor={};await open();ok(!seen(a),'the Android app offers its own download');await shut()}finally{delete W.Capacitor}
+      });
+    await t('Menu open during a spin or Bell Rush: its numbers do not give the win away before the reels show it',async()=>{
+      await load(412,923);const T=()=>[...$('playTiles').children].slice(2,5).filter((_,i)=>i!==1).map(e=>e.textContent).join(' ')+' '+$('nowTiles').children[2].textContent;
+      ev('S.stats={spins:4,bet:4,won:1,best:.5,bestFrom:0};turbo=false;renderBar()');
+      force(g=>{loseGrid(g);for(let c=0;c<5;c++)g[c][0]={s:'C'}});pressStart();$('more').click();await sleep(60);let n=0;
+      while(ev("stage==='reels'")){eq(T(),'1.00Total won 0.50Biggest win 0.00Win','while the reels turn');n++;await sleep(40)}ok(n>3,'the spin was not watched');
+      await idle();ok(ev('S.stats.won')>1&&T().startsWith(ev('fmt(S.stats.won)')),'the win never reached the Menu');$('thClose').click();await sleep(300);
+      ev('collect();clearLines();S.stats={spins:4,bet:4,won:1,best:.5,bestFrom:0};renderBar()');
+      force(g=>{loseGrid(g);[[0,0],[1,1],[2,2],[3,3],[4,0],[2,1]].forEach(([c,r])=>g[c][r]={s:'B',v:2})});pressStart();$('more').click();n=0;
+      for(let i=0;i<300&&!ev("phase==='feature'");i++)await sleep(40);
+      ev('turbo=true');for(const t0=Date.now();ev("phase==='feature'&&S.stats.won===1")&&Date.now()-t0<60000;){eq(T(),'1.00Total won 0.50Biggest win 0.00Win','during Bell Rush');n++;await sleep(60)}ok(n>3,'Bell Rush was not watched');
+      $('thClose').click();await sleep(300);while(ev("$('cel').classList.contains('show')")){tap($('cel'));await sleep(200)}await idle();ok(ev('S.stats.best')>=12,'Bell Rush is missing from the biggest win');
+    });
     await t('biggest win: kept from real spins, a smaller one leaves it, saved with the game, an old save starts from now',async()=>{
       await load(412,923);const cherries=n=>force(g=>{loseGrid(g);for(let c=0;c<n;c++)g[c][0]={s:'C'};W.__fg=g}),play=async n=>{ev("collect();clearLines();renderBar()");cherries(n);pressStart();await sleep(150);await idle();return ev('Engine.evaluate(__fg,bet()).total')};
       const big=await play(5);ok(big>0,'5 cherries should pay');ok(typeof ev('S.stats.best')==='number','no biggest win is kept');eq(ev('S.stats.best'),big,'after the big one');const small=await play(3);ok(small>0&&small<big,'3 cherries should pay less');eq(ev('S.stats.best'),big,'after the small one');
