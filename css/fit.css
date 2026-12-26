@@ -47,6 +47,7 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 .pv{display:flex;align-items:stretch;justify-content:center;gap:3px;width:100%;height:clamp(78px,12dvh,112px);box-sizing:border-box;padding:12px 16px;border-radius:8px}
 .pv i{flex:1;background:linear-gradient(var(--pr),var(--pq));border-top:3px solid var(--pn);border-bottom:3px solid var(--ps);border-radius:3px}
 #getApp .key{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:44px;padding:4px 12px;font-size:15px;text-align:center;text-decoration:none}
+.nb{white-space:nowrap}
 #th[data-fit="0"] #sndOpts{grid-template-columns:minmax(0,1fr)}
 #th[data-fit="0"] #sndOpts .opt{min-height:clamp(56px,calc(20dvh - 96px),90px)}
 .tabpane .note.free{margin-top:-8px}
@@ -96,8 +97,10 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
   #th:not([data-tab=sound]) .sfoot{display:none}
   #th .shead{grid-template-columns:minmax(0,1fr) 40px}
   #th .shead .x{grid-column:2}
-  #th #visOpts{grid-template-columns:repeat(3,minmax(0,1fr))}
-  #th #visOpts>.opt:last-child:nth-child(odd){grid-column:auto;width:auto}
+  /* three cabinets, then the last two centred under them, all equally wide */
+  #th #visOpts{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #th #visOpts>.opt,#th #visOpts>.opt:last-child:nth-child(odd){grid-column:span 2;justify-self:stretch;width:auto}
+  #th #visOpts>.opt:nth-child(4){grid-column:2/span 2}
   /* two columns: the numbers beside the settings, sound beside its styles */
   #gameTab,.tabpane[data-pane=sound]{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px!important;align-items:start}
   #gameTab .now,#gameTab .play{grid-column:1}

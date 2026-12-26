@@ -561,7 +561,7 @@ async function layoutAt(label,w,h){
         if(w<=600)ok(seen[0].hd,'the title is missing from the idle message');
       });
     // the Menu's tabs: headed sections, numbers in labelled tiles, settings in rows; phone, phone on its side, tablet, desktop
-    for(const [w,h] of [[280,653],[360,640],[375,812],[412,919],[919,412],[768,1024],[1280,900]])
+    for(const [w,h] of [[280,653],[320,568],[360,640],[375,812],[412,919],[568,320],[640,360],[919,412],[768,1024],[1280,900]])
       await t(`Menu tabs at ${w}x${h}: headed sections, even tiles, setting rows with the control on the right, readable type, no big gap`,async()=>{
         await load(w,h);const D=W.document,cs=e=>W.getComputedStyle(e),th=$('th'),sh=th.querySelector('.sheet'),R=e=>e.getBoundingClientRect(),seen=e=>e.getClientRects().length>0,menu=th.classList.contains('hasGame');
         ev('S.stats={spins:128,bet:1234567.5,won:987654.25,best:212.5,bestFrom:0};S.credit=1234567.89;renderBar()');
@@ -577,7 +577,10 @@ async function layoutAt(label,w,h){
               for(const e of ts[i].children)ok(e.scrollWidth<=e.clientWidth+1,`${k}: tile text "${e.textContent}" is cut`)}}
           for(const row of [...p.querySelectorAll('.setrow')].filter(seen)){const a=R(row.firstElementChild),c=R(row.lastElementChild),r=R(row);
             ok(c.left>=a.right-.5,`${k}: "${row.textContent.trim().slice(0,16)}" label runs under its control`);ok(r.right-c.right<=14&&a.left-r.left<=14,k+': row is not label left, control right');ok(r.height>=36,`${k}: row only ${r.height}px high`)}
-          if(w<=600){const gap=R(th.querySelector('.sfoot .green')).top-pr.bottom;ok(gap>=0&&gap<=h*.24,`${k}: ${gap.toFixed(0)}px empty under the content`)}
+          if(k==='look'){const o=[...$('visOpts').children].map(R),g=R($('visOpts')),last=o.filter(r=>Math.abs(r.top-o.at(-1).top)<1);
+            ok(o.every(r=>Math.abs(r.width-o[0].width)<1),'cabinets are not equally wide: '+o.map(r=>r.width.toFixed(0)));ok(Math.abs((last[0].left-g.left)-(g.right-last.at(-1).right))<1.5,'the last row of cabinets is not centred');
+            const rg=D.createRange(),tx=$('getApp').querySelector('a'),tw=D.createTreeWalker(tx,4);let hit=0;for(let n;(n=tw.nextNode());){const i=n.data.indexOf('(about 4 MB)');if(i<0)continue;hit++;rg.setStart(n,i);rg.setEnd(n,i+12);eq(new Set([...rg.getClientRects()].map(r=>Math.round(r.top))).size,1,'lines "(about 4 MB)" is split over')}eq(hit,1,'size on the download button')}
+          if(w<=600&&h>w){const gap=R(th.querySelector('.sfoot .green')).top-pr.bottom;ok(gap>=0&&gap<=h*.24,`${k}: ${gap.toFixed(0)}px empty under the content`)}
         }}finally{$('thClose').click();await sleep(300)}
       });
     await t('Game tab: the numbers are the real ones, spin and spins, and nothing is claimed before the first spin',async()=>{
