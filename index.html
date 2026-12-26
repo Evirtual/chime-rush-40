@@ -96,13 +96,32 @@
 
 <div class="ov" id="th" role="dialog" aria-modal="true" aria-labelledby="thTitle"><div class="sheet">
   <div class="shead"><h2 id="thTitle">Menu</h2><button class="x" id="thX" aria-label="Close">&times;</button></div>
-  <div id="moreSlot"></div>
-  <p>Your choices are saved in this browser on this device only, so every player can have their own look and sound.</p>
-  <h3>Cabinet</h3><div class="opts" id="visOpts"></div>
-  <h3>Sound</h3><div class="opts" id="sndOpts"></div>
-  <label class="vol" for="vol">Volume <input type="range" id="vol" min="0" max="100" step="5"><output id="volOut"></output></label>
-  <div id="moreSlot2"></div>
-  <div id="rules">
+  <div class="tabpane" id="gameTab" data-pane="game">
+    <section class="now"><h3>Now playing</h3><div class="tiles" id="nowTiles"></div></section>
+    <section class="play"><h3>Your play</h3><div class="tiles" id="playTiles"></div><p class="note" id="playNote"></p></section>
+    <section class="quick"><h3>Quick settings</h3>
+      <div class="rows">
+        <div class="setrow"><span class="t"><b>Bet</b><small id="maxHelp"></small></span><button class="key" id="gMax">Max bet</button></div>
+        <button class="setrow" role="switch" data-set="turbo"><span class="t"><b>Turbo</b><small>Reels stop sooner, wins count faster</small></span><i class="tgl"></i></button>
+        <button class="setrow" role="switch" data-set="snd"><span class="t"><b>Sound</b><small>Style and volume are in the Sound tab</small></span><i class="tgl"></i></button>
+        <button class="setrow" role="switch" data-set="fs"><span class="t"><b>Full screen</b><small id="fsHelp">Hides the bars around the game</small></span><i class="tgl"></i></button>
+        <div class="setrow over"><span class="t"><b>Start over</b><small>Clears the numbers above too</small></span><button class="key" id="gReset">Reset to 5,000</button></div>
+      </div>
+    </section>
+    <p class="note free">Free play credits only: no real money is used, won or paid out.</p>
+  </div>
+  <div class="tabpane" data-pane="look">
+    <section><h3>Cabinet</h3><div class="opts" id="visOpts"></div><p class="note">Your look and sound are saved on this device only.</p></section>
+  </div>
+  <div class="tabpane" data-pane="sound">
+    <section><h3>Sound</h3>
+      <div class="rows">
+        <button class="setrow" role="switch" data-set="snd"><span class="t"><b>Sound</b><small>When off, nothing plays, not even the sample</small></span><i class="tgl"></i></button>
+        <label class="setrow vol" for="vol"><b>Volume</b> <input type="range" id="vol" min="0" max="100" step="5"><output id="volOut"></output></label>
+      </div></section>
+    <section><h3>Sound style</h3><div class="opts" id="sndOpts"></div></section>
+  </div>
+  <div id="rules" data-pane="rules">
   <h3>Winning combinations</h3>
   <p>Prizes in credits at your current bet of <b id="ptBet"></b>.</p>
   <div class="pt" id="pt"></div>

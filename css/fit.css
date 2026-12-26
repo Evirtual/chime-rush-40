@@ -17,12 +17,62 @@
 #rules>h3{text-align:center}
 #rules>h3:first-child+p{text-align:center}
 #rules p,#rules li{font-size:14px;line-height:1.45}
-/* Game tab: Rules has its own tab, so its button goes and the others share one row */
-#moreSlot #info{display:none}
-#moreSlot .util{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-#moreSlot .util .key{flex-direction:column;gap:3px;min-height:60px;font-size:14px;padding:4px 2px}
+/* ---------- Game, Look and Sound tabs: headed sections of tiles, setting rows and choices ---------- */
+#th .sheet{width:100%}
+.tabpane{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.sheet .tabpane h3,#rules>h3{margin:0 0 8px;font-size:15px;line-height:1.2;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#ffd98a}
+#rules>h3{margin-top:22px}
+.sheet .note{margin:8px 0 0;text-align:center;font-size:13px;line-height:1.35;color:#d9c8b8}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{container-type:inline-size;min-width:0;padding:7px 6px;border-radius:12px;background:#0006;border:1px solid #ffffff1a;text-align:center}
+.tile b{display:block;white-space:nowrap;font-weight:800;line-height:24px;font-size:20px;font-size:min(20px,calc(100cqw/(var(--n)*.62)));color:#fff;font-variant-numeric:tabular-nums}
+.tile small{display:block;font-size:12.5px;line-height:1.25;color:#d9c8b8}
+.rows{border-radius:12px;background:#0006;border:1px solid #ffffff1a;overflow:hidden}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;min-height:49px;margin:0;padding:4px 12px;border:0;background:none;color:#fff;font:400 15px Rubik,sans-serif;text-align:left}
+.setrow[hidden]{display:none}
+.setrow+.setrow{border-top:1px solid #ffffff14}
+.setrow .t{min-width:0}
+.setrow b{display:block;font-weight:700;line-height:1.25}
+.setrow small{display:block;font-size:13px;line-height:1.25;color:#d9c8b8}
+.sheet .setrow .key{flex:none;min-width:88px;min-height:40px;padding:4px 12px;font-size:14px}
+button.setrow{cursor:pointer}
+button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+.tgl{flex:none;width:44px;height:26px;border-radius:13px;box-sizing:border-box;padding:2px;background:#ffffff24;border:1px solid #ffffff40;transition:background .15s}
+.tgl::before{content:"";display:block;width:20px;height:20px;border-radius:50%;background:#efe6ee;transition:transform .15s}
+[aria-checked=true] .tgl{background:#2f9e57;border-color:#3ee07a}
+[aria-checked=true] .tgl::before{transform:translateX(18px);background:#fff}
+/* Look: a small picture of each cabinet */
+#visOpts .opt{flex-direction:column;gap:8px;padding:8px}
+#visOpts .sw{display:none}
+.pv{display:flex;align-items:stretch;justify-content:center;gap:3px;width:100%;height:clamp(78px,13dvh,116px);box-sizing:border-box;padding:12px 16px;border-radius:8px}
+.pv i{flex:1;background:linear-gradient(var(--pr),var(--pq));border-top:3px solid var(--pn);border-bottom:3px solid var(--ps);border-radius:3px}
+#th[data-fit="0"] #sndOpts{grid-template-columns:minmax(0,1fr)}
+#th[data-fit="0"] #sndOpts .opt{min-height:clamp(56px,calc(20dvh - 96px),90px)}
+.tabpane .note.free{margin-top:-8px}
+@media (max-width:300px){.sheet .setrow .key{min-width:0;padding:4px 8px}#gameTab .setrow{gap:6px;padding-left:8px!important;padding-right:8px!important}}
+/* tighter: what the game screen already shows goes first, then the help texts and the pictures */
+#th:not([data-fit="0"]) .now{display:none}
+#th[data-fit="1"] .pv{height:52px;padding:8px 14px}
+#th:is([data-fit="2"],[data-fit="3"]) .tabpane{gap:12px}
+#th:is([data-fit="2"],[data-fit="3"]) .setrow small{display:none}
+#th:is([data-fit="2"],[data-fit="3"]) .quick .rows{display:flex;flex-wrap:wrap}
+#th:is([data-fit="2"],[data-fit="3"]) .quick .setrow{flex:1 1 45%;width:auto;min-height:46px;padding:3px 10px;border-top:0;box-shadow:0 0 0 .5px #ffffff1f}
+#th:is([data-fit="2"],[data-fit="3"]) .quick .over{flex-basis:100%}
+#th:is([data-fit="2"],[data-fit="3"]) .tile{padding:6px 4px}
+#th:is([data-fit="2"],[data-fit="3"]) .pv{display:none}
+#th:is([data-fit="2"],[data-fit="3"]) #visOpts .sw{display:flex}
+#th:is([data-fit="2"],[data-fit="3"]) #visOpts .opt{flex-direction:row;padding:8px}
+#th[data-fit="3"] .tabpane{gap:6px}
+#th[data-fit="3"] #sndOpts small{display:none}
+#th[data-fit="3"] .tabpane h3{margin-bottom:3px;font-size:14px}
+#th[data-fit="3"] .tiles{gap:6px}
+#th[data-fit="3"] .tile{padding:2px 4px}
+#th[data-fit="3"] .tile b{line-height:20px}
+#th[data-fit="3"] .setrow{min-height:38px;padding-top:1px;padding-bottom:1px}
+#th[data-fit="3"] .setrow .key{min-height:36px}
+#th[data-fit="3"] .note{font-size:12px;margin-top:2px}
+#th[data-fit="3"] .note.free{margin-top:-2px}
 #th:not([data-tab=sound]) #thTest{display:none}
-#th #moreSlot2:not(:empty)::before{margin-top:4px}
 .sheet p,.sheet li,.sheet div{text-wrap:pretty}
 
 /* short screens and small phones: the Menu packs tighter so every tab fits without scrolling */
@@ -31,15 +81,9 @@
   #th .sheet{max-height:calc(100dvh - var(--pt) - var(--pb));padding:12px 14px}
   #th .shead{top:-12px;margin:-12px -14px 6px;padding:10px 14px 6px}
   #th .sheet>p{font-size:13px;margin:0 0 6px}
-  #th .sheet h3{margin:8px 0 6px}
   #th .opt{min-height:46px;padding:5px 8px}
-  #th .vol{margin:6px 0 4px}
-  #th .vol input{height:36px}
   #th .sfoot{bottom:-12px;margin:8px -14px -12px;padding:8px 14px 10px}
   #th .sfoot .key{min-height:44px}
-  #moreSlot .util{margin:2px 0 6px}
-  #moreSlot .util .key{min-height:46px}
-  #moreSlot2 .bill{padding:8px;margin-bottom:2px}
 }
 /* phones on their side and short laptops: tabs beside the close button, options in wider rows */
 @media (max-height:620px) and (orientation:landscape){
@@ -53,9 +97,16 @@
   #th .shead .x{grid-column:2}
   #th #visOpts{grid-template-columns:repeat(3,minmax(0,1fr))}
   #th #visOpts>.opt:last-child:nth-child(odd){grid-column:auto;width:auto}
-  #th #sndOpts{grid-template-columns:repeat(4,minmax(0,1fr))}
-  #moreSlot2 .bill{grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-items:start;text-align:left}
-  #moreSlot2 .bill #refill{grid-row:1/3;grid-column:2}
+  /* two columns: the numbers beside the settings, sound beside its styles */
+  #gameTab,.tabpane[data-pane=sound]{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px!important;align-items:start}
+  #gameTab .now,#gameTab .play{grid-column:1}
+  #gameTab{grid-template-rows:auto auto 1fr}
+  #gameTab .quick{grid-column:2;grid-row:1/4}
+  #gameTab .free{grid-column:1;margin-top:0}
+  #th#th .quick .rows{display:block}
+  #th#th .quick .setrow{width:100%;min-height:40px;padding:2px 10px}
+  #th .setrow .key{min-height:34px}
+  #th#th[data-fit="3"] .quick .setrow{min-height:38px}
   #th .sheet>p{font-size:12px}
 }
 
@@ -128,7 +179,8 @@
 @media (max-width:300px){.machine.narrow .jp b{font-size:13px;letter-spacing:0}}
 @media (max-width:330px){.machine.narrow .betgrp .val small,.machine.narrow .m small{font-size:12px;letter-spacing:.4px}}
 @media (max-width:300px){.machine.narrow .betgrp .val small,.machine.narrow .m small{font-size:13px;letter-spacing:0}}
-.vol input{min-width:0;width:0}
+.vol input{flex:1;min-width:0;width:0;height:40px;accent-color:var(--gold)}
+.vol output{min-width:40px;text-align:right;font-weight:700}
 @media (max-width:300px){.machine.narrow .jp.GRAND b{font-size:13px;letter-spacing:2px}}
 @media (max-width:300px){.machine.narrow #auto,.machine.narrow #turbo,.machine.narrow #gam,.machine.narrow #more{font-size:13.5px}}
 

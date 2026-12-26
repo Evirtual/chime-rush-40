@@ -14,7 +14,7 @@ table{border-collapse:collapse;width:100%;max-width:980px}td{padding:4px 8px;bor
 Your saved credit and settings are put back when the run ends.</p>
 <div id="sum" class="run">Running&hellip;</div>
 <table id="out"></table>
-<iframe id="stage" title="game under test"></iframe>
+<iframe id="stage" title="game under test" allow="fullscreen"></iframe>
 <script>
 const KEYS=['chimeRush40','chimeRush40prefs'];
 const backup=Object.fromEntries(KEYS.map(k=>[k,localStorage.getItem(k)]));
@@ -52,7 +52,8 @@ async function idle(max=30000){
   throw new Error('game did not return to idle in '+max/1000+'s (phase '+ev('phase')+', stage '+ev('stage')+')');
 }
 const num=s=>parseFloat(String(s).replace(/,/g,''));
-const eq=(a,b,m)=>{if(Math.abs(a-b)>.005)throw new Error(`${m}: got ${a}, expected ${b}`)};
+// numbers may differ by half a cent; anything else must be exactly the same
+const eq=(a,b,m)=>{if(typeof a==='boolean')a=+a;if(typeof b==='boolean')b=+b;if(typeof a==='number'&&typeof b==='number'?!(Math.abs(a-b)<=.005):a!==b)throw new Error(`${m}: got ${a}, expected ${b}`)};
 const ok=(c,m)=>{if(!c)throw new Error(m)};
 
 const results=[];
@@ -559,6 +560,55 @@ async function layoutAt(label,w,h){
         // sideways and on desktop the title is already above the panel, so "Good luck!" stands there alone, centred
         if(w<=600)ok(seen[0].hd,'the title is missing from the idle message');
       });
+    // the Menu's tabs: headed sections, numbers in labelled tiles, settings in rows; phone, phone on its side, tablet, desktop
+    for(const [w,h] of [[280,653],[360,640],[375,812],[412,919],[919,412],[768,1024],[1280,900]])
+      await t(`Menu tabs at ${w}x${h}: headed sections, even tiles, setting rows with the control on the right, readable type, no big gap`,async()=>{
+        await load(w,h);const D=W.document,cs=e=>W.getComputedStyle(e),th=$('th'),sh=th.querySelector('.sheet'),R=e=>e.getBoundingClientRect(),seen=e=>e.getClientRects().length>0,menu=th.classList.contains('hasGame');
+        ev('S.stats={spins:128,bet:1234567.5,won:987654.25,best:212.5,bestFrom:0};S.credit=1234567.89;renderBar()');
+        (menu?$('more'):$('themes')).click();await sleep(120);
+        try{for(const k of menu?['game','look','sound']:['look','sound']){
+          th.querySelector(`[data-tab=${k}]`).click();await sleep(60);
+          const pane=[...th.querySelectorAll('[data-pane]')].filter(seen);eq(pane.length,1,k+': parts shown');const p=pane[0],pr=R(p);
+          const hs=[...p.querySelectorAll('h3')].filter(seen);ok(hs.length>=(k==='look'?1:2),k+': sections without a heading');
+          for(const e of p.querySelectorAll('*')){if(!seen(e)||![...e.childNodes].some(n=>n.nodeType===3&&n.data.trim()))continue;
+            const px=parseFloat(cs(e).fontSize);ok(px>=(e.parentNode.classList.contains('tile')&&e.tagName==='B'?9:12),`${k}: "${e.textContent.trim().slice(0,24)}" is ${px.toFixed(1)}px`)}
+          for(const g of p.querySelectorAll('.tiles')){const ts=[...g.children].filter(seen);if(!ts.length)continue;eq(ts.length%3,0,k+': a tile row is not full');
+            for(let i=0;i<ts.length;i++){const r=R(ts[i]),row=R(ts[i-i%3]);ok(Math.abs(r.width-row.width)<1&&Math.abs(r.top-row.top)<1&&Math.abs(r.height-row.height)<1,k+': tiles are uneven');
+              for(const e of ts[i].children)ok(e.scrollWidth<=e.clientWidth+1,`${k}: tile text "${e.textContent}" is cut`)}}
+          for(const row of [...p.querySelectorAll('.setrow')].filter(seen)){const a=R(row.firstElementChild),c=R(row.lastElementChild),r=R(row);
+            ok(c.left>=a.right-.5,`${k}: "${row.textContent.trim().slice(0,16)}" label runs under its control`);ok(r.right-c.right<=14&&a.left-r.left<=14,k+': row is not label left, control right');ok(r.height>=36,`${k}: row only ${r.height}px high`)}
+          if(w<=600){const gap=R(th.querySelector('.sfoot .green')).top-pr.bottom;ok(gap>=0&&gap<=h*.24,`${k}: ${gap.toFixed(0)}px empty under the content`)}
+        }}finally{$('thClose').click();await sleep(300)}
+      });
+    await t('Game tab: the numbers are the real ones, spin and spins, and nothing is claimed before the first spin',async()=>{
+      await load(375,812);const P=()=>[...$('playTiles').children].map(e=>e.children[0].textContent+'|'+e.children[1].textContent),st=o=>ev('S.stats='+JSON.stringify(o)+';renderBar()');
+      $('more').click();await sleep(120);
+      try{
+        eq(P().join(' '),'0|Spins 0.00|Total bet 0.00|Total won –|Returned –|Biggest win –|Ahead or behind','before the first spin');
+        st({spins:1,bet:10,won:7.5,best:7.5,bestFrom:0});eq(P().join(' '),'1|Spin 10.00|Total bet 7.50|Total won 75.0%|Returned 7.50|Biggest win 2.50|Behind','after one spin');
+        st({spins:2,bet:20,won:42.5,best:35,bestFrom:0});eq(P().join(' '),'2|Spins 20.00|Total bet 42.50|Total won 212.5%|Returned 35.00|Biggest win 22.50|Ahead','after two');
+        st({spins:9,bet:20,won:20,best:0,bestFrom:9});eq(P()[4],'–|Biggest win','an old save claims a biggest win it never kept');eq(P()[5],'0.00|Even','level');ok(/from spin 10 on/.test($('playNote').textContent),'does not say from which spin the biggest win counts');
+        eq($('nowTiles').textContent.includes(ev('fmt(S.credit)'))&&$('nowTiles').textContent.includes(ev('fmt(bet())')),true,'credit and bet shown');
+      }finally{$('thClose').click();await sleep(300)}
+    });
+    await t('Game tab: every setting does what it says and shows its state, Reset clears the numbers, Max bet stops at the highest',async()=>{
+      await load(375,812);$('more').click();await sleep(120);
+      try{
+        const sw=k=>W.document.querySelector(`#gameTab [data-set=${k}]`);
+        for(const [k,x] of [['turbo','turbo'],['snd','!S.mute']])for(let i=0;i<2;i++){const was=ev(x);sw(k).click();await sleep(30);eq(ev(x),!was,k+' did not change');eq(sw(k).getAttribute('aria-checked'),String(!was),k+' switch');}
+        eq(W.document.querySelector('[data-pane=sound] [data-set=snd]').getAttribute('aria-checked'),sw('snd').getAttribute('aria-checked'),'the two Sound switches disagree');
+        $('gMax').click();await sleep(30);eq(ev('bet()'),100,'Max bet');ok($('gMax').disabled,'Max bet can still be pressed at the highest bet');
+        ev('S.stats={spins:5,bet:50,won:20,best:20,bestFrom:0};S.credit=12;renderBar()');$('gReset').click();await sleep(30);eq(ev('S.credit'),5000,'credit after Reset');eq($('playTiles').children[0].textContent,'0Spins','spins after Reset');
+        ev("phase='spinning';renderBar()");ok($('gReset').disabled&&$('gMax').disabled,'Reset or Max bet offered in the middle of a spin');
+      }finally{ev("phase='idle';S.betIdx=0;renderBar()");$('thClose').click();await sleep(300)}
+    });
+    await t('biggest win: kept from real spins, a smaller one leaves it, saved with the game, an old save starts from now',async()=>{
+      await load(412,923);const cherries=n=>force(g=>{loseGrid(g);for(let c=0;c<n;c++)g[c][0]={s:'C'};W.__fg=g}),play=async n=>{ev("collect();clearLines();renderBar()");cherries(n);pressStart();await sleep(150);await idle();return ev('Engine.evaluate(__fg,bet()).total')};
+      const big=await play(5);ok(big>0,'5 cherries should pay');ok(typeof ev('S.stats.best')==='number','no biggest win is kept');eq(ev('S.stats.best'),big,'after the big one');const small=await play(3);ok(small>0&&small<big,'3 cherries should pay less');eq(ev('S.stats.best'),big,'after the small one');
+      ev('collect();save()');eq(JSON.parse(W.localStorage.getItem('chimeRush40')).stats.best,big,'saved');
+      localStorage.setItem('chimeRush40',JSON.stringify({credit:100,betIdx:0,mute:true,stats:{spins:7,bet:7,won:3}}));await new Promise(r=>{frame.onload=r;frame.src='../index.html?test='+Date.now()});W=frame.contentWindow;await sleep(500);
+      eq(ev('S.stats.bestFrom'),7,'an old save');await load(412,923);
+    });
     for(const [w,h] of [[280,653],[320,568],[412,919],[919,412],[1280,900]])
       await t(`Rules tab at ${w}x${h}: tabs on one line, prizes first and at the current bet, scrolls under the tabs, closes like the rest`,async()=>{
         await load(w,h);const D=W.document,th=$('th'),sh=th.querySelector('.sheet'),seen=e=>!!e&&e.getClientRects().length>0,menu=th.classList.contains('hasGame'),R=e=>e.getBoundingClientRect();
@@ -566,7 +616,7 @@ async function layoutAt(label,w,h){
         ev('S.betIdx=1');(menu?$('more'):$('themes')).click();await sleep(120);
         const tabs=[...th.querySelectorAll('.thtabs [data-tab]')].filter(seen);eq(tabs.length,menu?4:3,'tabs');eq(tabs.at(-1).textContent,'Rules','last tab');
         for(const b of tabs){const r=R(b);ok(Math.abs(r.top-R(tabs[0]).top)<1,'tabs wrap onto a second line');ok(r.width>=40&&r.height>=40,`${b.textContent} tab is ${r.width.toFixed(0)}x${r.height.toFixed(0)}`);ok(b.scrollWidth<=b.clientWidth+1&&r.height<60,`${b.textContent} does not fit its tab`)}
-        if(menu){ok(!seen($('info')),'the Game tab still has its own rules button');const g=[...$('moreSlot').querySelectorAll('.key')].filter(seen).map(R);ok(g.every(r=>Math.abs(r.width-g[0].width)<1&&Math.abs(r.top-g[0].top)<1&&Math.abs(r.height-g[0].height)<1),'Game buttons are uneven')}
+        if(menu)ok(!seen($('info')),'the Game tab still has its own rules button');
         for(const k of ['look','sound','rules']){th.querySelector(`[data-tab=${k}]`).click();await sleep(30);eq(seen($('thTest')),k==='sound',`Play sample on the ${k} tab`)}
         ok(R($('pt')).top<R($('plines')).top&&seen($('pt'))&&seen($('ver'))&&seen($('rtp')),'rules are incomplete or out of order');
         eq($('ptBet').textContent,ev('fmt(bet())'),'bet named in the rules');ok($('pt').textContent.includes(ev('fmt(bet()/40*Engine.PAY.S[5])')),'prizes do not follow the bet');

@@ -4,20 +4,21 @@ const $=id=>document.getElementById(id);
 for(const g of ['gesturestart','gesturechange'])document.addEventListener(g,e=>e.preventDefault(),{passive:false});
 // Menu tabs: Game (phone and sideways only), Look, Sound, Rules; all but Rules fit the screen without scrolling
 const thEl=document.getElementById('th'),thSheet=thEl.querySelector('.sheet');
-{const kids=[...thSheet.children],at=(el,t)=>el.dataset.pane=t;
-  at(document.getElementById('moreSlot'),'game');at(document.getElementById('moreSlot2'),'game');at(document.getElementById('rules'),'rules');
-  let t='look';for(const el of kids){if(el.matches('.shead,.sfoot,#moreSlot,#moreSlot2,#rules'))continue;if(el.tagName==='H3'&&/sound/i.test(el.textContent))t='sound';at(el,t)}
-  const bar=document.createElement('div');bar.className='thtabs';bar.setAttribute('role','tablist');
+{const bar=document.createElement('div');bar.className='thtabs';bar.setAttribute('role','tablist');
   bar.innerHTML=[['game','Game'],['look','Look'],['sound','Sound'],['rules','Rules']].map(([k,n])=>`<button class="key" role="tab" data-tab="${k}">${n}</button>`).join('');
   thSheet.querySelector('.shead').append(bar);bar.onclick=e=>{const b=e.target.closest('[data-tab]');if(b)setThTab(b.dataset.tab)}}
 let thTab='look';
-function setThTab(k){thTab=k;thEl.dataset.tab=k;thSheet.scrollTop=0;if(k==='rules')renderRules();thEl.querySelectorAll('.thtabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k))}
-setThTab('look');
+// each tab takes the roomiest of its four layouts that fits the screen without scrolling (0 roomy ... 3 tightest; css/fit.css)
+function fitTab(){if(!thEl.classList.contains('show'))return;for(let i=0;i<4;i++){thEl.dataset.fit=i;if(thTab==='rules'||thSheet.scrollHeight<=thSheet.clientHeight)return}}
+addEventListener('resize',()=>requestAnimationFrame(fitTab));
+function setThTab(k){thTab=k;thEl.dataset.tab=k;thSheet.scrollTop=0;if(k==='rules')renderRules();thEl.querySelectorAll('.thtabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k));if(k==='game'&&grid)renderGame();fitTab()}
 // no paragraph in a sheet ends with one word alone on its last line: the last two words stay together
 document.querySelectorAll('.sheet p,.sheet li').forEach(el=>{const tw=document.createTreeWalker(el,4);let last=null;
   for(let n;(n=tw.nextNode());)if(n.data.trim())last=n;
   if(last){const t=last.data.replace(/\s+$/,''),i=t.lastIndexOf(' ');if(i>0)last.data=t.slice(0,i)+'\u00a0'+t.slice(i+1)+last.data.slice(t.length)}});
 const BETS=[1,2,4,5,10,20,40,50,100];
+// best: the biggest single spin; bestFrom: how many spins were played before it was kept
+const newStats=()=>({spins:0,bet:0,won:0,best:0,bestFrom:0});
 const JPS=['GRAND','MAJOR','MINOR','MINI'];
 const cellH=()=>parseFloat(machine.style.getPropertyValue('--ch'))||100; // cell height in machine pixels
 const fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -46,10 +47,7 @@ function fit(){
   // short: phones on their side and short laptop or tablet screens get their own three-column layout
   machine.classList.toggle('narrow',narrow);machine.classList.toggle('wide',wide);machine.classList.toggle('short',short);document.documentElement.classList.toggle('phone',narrow);
   const menu=narrow||short;document.getElementById('th').classList.toggle('hasGame',menu);
-  // phone: the utility keys and the free-play / reset strip live in the Menu sheet
-  const utilEl=document.querySelector('.util'),billEl=document.querySelector('.bill'),slot=document.getElementById('moreSlot');
-  if(menu&&utilEl.parentNode!==slot){slot.append(utilEl);document.getElementById('moreSlot2').append(billEl)}
-  else if(!menu&&utilEl.parentNode===slot){document.querySelector('.deck').append(utilEl);const b=document.querySelector('.base');b.insertBefore(billEl,b.lastElementChild)}
+  // phone: the utility keys and the free-play / reset strip are hidden; the Menu's Game tab has them
   if(!menu&&thTab==='game')setThTab('look');
   // phone: Credit and Win sit in the control bar beside the bet stepper
   const deckEl=document.querySelector('.deck'),metersEl=document.querySelector('.meters'),cm=document.getElementById('credit').parentNode,wb=document.getElementById('winBox');
@@ -129,14 +127,15 @@ D:SV('<circle cx="50" cy="50" r="42" fill="url(#gGold)" stroke="#fff" stroke-wid
 const bellSvg=jp=>SV(`<path d="M50 8c5 0 7 3 7 7 16 4 24 18 24 36 0 14 4 22 14 28v6H5v-6c10-6 14-14 14-28 0-18 8-32 24-36 0-4 2-7 7-7z" fill="url(#${jp?'gBell'+jp:'gGold'})" stroke="#fff6" stroke-width="2"/><circle cx="50" cy="92" r="7" fill="url(#${jp?'gBell'+jp:'gGold'})"/><ellipse cx="36" cy="40" rx="6" ry="14" fill="#fff6"/>`);
 
 // ---------- state ----------
-let S={credit:5000,betIdx:4,extra:{MAJOR:0,GRAND:0},mute:false,stats:{spins:0,bet:0,won:0}};
+setThTab('look');
+let S={credit:5000,betIdx:4,extra:{MAJOR:0,GRAND:0},mute:false,stats:newStats()};
 let owed=0,phase='idle',auto=false,grid=null,lineTimer=null,gstep=0,ghist=[];
 // pend: the rest of this spin's win, settled the moment the bet is taken and paid into owed as the reels show it;
 // pendReset: the Major/Grand meters this spin's Bell Rush wins. Both are saved, so closing the page mid-spin,
 // mid-Bell Rush or during a celebration never loses a win (nor wins the same jackpot meter twice).
-let pend=0,pendReset=[];
+let pend=0,pendReset=[],got=0;   // got: what this spin has paid so far
 const bet=()=>BETS[S.betIdx];
-const saved=()=>{const extra={...S.extra};for(const k of pendReset)extra[k]=0;return {...S,extra,credit:S.credit+owed+pend,stats:{...S.stats,won:S.stats.won+pend}}};
+const saved=()=>{const extra={...S.extra};for(const k of pendReset)extra[k]=0;return {...S,extra,credit:S.credit+owed+pend,stats:{...S.stats,won:S.stats.won+pend,best:Math.max(S.stats.best,got+pend)}}};
 const save=()=>{try{localStorage.setItem('chimeRush40',JSON.stringify(saved()))}catch{}};
 
 // ---------- personal themes (saved per browser) ----------
@@ -420,9 +419,10 @@ function renderBar(win){
   setAmt('win',win??owed);fitNums();
   $('winBox').classList.toggle('has',lastWin.length>0);
   const st=S.stats;
-  $('stats').textContent=st.spins?`${st.spins} spins \u00b7 returned ${(st.won/st.bet*100).toFixed(1)}% of ${fmt(st.bet)} bet this session`:'';
+  $('stats').textContent=st.spins?`${st.spins.toLocaleString('en-US')} ${st.spins===1?'spin':'spins'} \u00b7 returned ${(st.won/st.bet*100).toFixed(1)}% of ${fmt(st.bet)} bet since the last reset`:'';
   const busy=phase!=='idle';
   $('betDn').disabled=$('betUp').disabled=$('max').disabled=busy;
+  renderSwitches();if(thTab==='game'&&thEl.classList.contains('show'))renderGame();
   $('gam').disabled=!(phase==='idle'&&owed>0&&!auto);
   const sp=$('spin'),col=!stage&&(phase==='gamble'||(owed>0&&phase==='idle'&&!auto));
   const [lab,hint]=stage==='reels'?['Stop','tap = quick stop']:stage?[rush?'Fast':'Skip','tap = speed up']
@@ -506,7 +506,7 @@ const setStage=x=>{stage=x;renderBar()};
 // ---------- game flow ----------
 function collect(){if(owed>0){S.credit+=owed;owed=0;save()}}
 // a win shown on screen moves from the settled rest of the spin into the win meter
-function pay(w){owed+=w;S.stats.won+=w;pend=Math.max(0,pend-w)}
+function pay(w){owed+=w;S.stats.won+=w;got+=w;S.stats.best=Math.max(S.stats.best,got);pend=Math.max(0,pend-w)}
 // ---------- win celebration: full-screen overlay for big wins and jackpots ----------
 const cel=document.createElement('div');cel.id='cel';cel.setAttribute('role','dialog');cel.setAttribute('aria-live','assertive');
 cel.innerHTML='<div class="rays"></div><canvas></canvas><div class="box"><div class="tier"></div><div class="sub"></div><div class="amt">0.00</div><div class="hint">Tap to continue</div></div>';
@@ -584,7 +584,7 @@ async function spin(){
   const b=bet();
   if(S.credit<b){auto=false;const where=$('th').classList.contains('hasGame')?' in the Menu':'';
     S.credit<BETS[0]?say('Out of credit',`Not enough for any bet: reset to 5,000${where}`):say('Low credit',`Not enough for this bet: lower it or reset to 5,000${where}`);renderBar();return}
-  S.credit-=b;S.stats.spins++;S.stats.bet+=b;
+  S.credit-=b;got=0;S.stats.spins++;S.stats.bet+=b;
   S.extra.MAJOR+=b*.004;S.extra.GRAND+=b*.002;
   phase='spinning';rush=false;stage='reels';renderJps();renderBar(0);logo();
   const g=Engine.spinGrid(Math.random);
@@ -756,12 +756,12 @@ function renderRules(){
 
 // ---------- themes sheet ----------
 function renderThemes(){
-  $('visOpts').innerHTML=Object.entries(VIS).map(([k,t])=>`<button class="opt" data-vis="${k}" aria-pressed="${P.vis===k}"><span class="sw">${[t.v.neon,t.v.side,t.v.top1].map(c=>`<i style="background:${c}"></i>`).join('')}</span>${t.name}</button>`).join('');
+  $('visOpts').innerHTML=Object.entries(VIS).map(([k,t])=>`<button class="opt" data-vis="${k}" aria-pressed="${P.vis===k}"><span class="pv" aria-hidden="true" style="background:linear-gradient(${t.v.cab1},${t.v.cab2});--pn:${t.v.neon};--ps:${t.v.side};--pr:${t.v.reel1};--pq:${t.v.reel2}"><i></i><i></i><i></i><i></i><i></i></span><span class="sw">${[t.v.neon,t.v.side,t.v.top1].map(c=>`<i style="background:${c}"></i>`).join('')}</span><span>${t.name}</span></button>`).join('');
   $('sndOpts').innerHTML=Object.entries(SND).map(([k,t])=>`<button class="opt" data-snd="${k}" aria-pressed="${P.snd===k}"><span>${t.name}<small>${t.d}</small></span></button>`).join('');
   $('vol').value=P.vol;$('volOut').textContent=P.vol+'%';
 }
 const sample=()=>{SFX.stop();setTimeout(()=>SFX.bell(0,1046),120);setTimeout(()=>SFX.win(false),450)};
-$('themes').onclick=()=>{SFX.click();setThTab('look');renderThemes();$('th').classList.add('show');$('th').querySelector('.sheet').scrollTop=0;$('thX').focus({preventScroll:true})};
+$('themes').onclick=()=>{SFX.click();setThTab('look');renderThemes();$('th').classList.add('show');fitTab();$('th').querySelector('.sheet').scrollTop=0;$('thX').focus({preventScroll:true})};
 $('thX').onclick=()=>$('thClose').click();
 $('thClose').onclick=()=>$('th').classList.remove('show');
 $('th').onclick=e=>{
@@ -769,12 +769,34 @@ $('th').onclick=e=>{
   const b=e.target.closest('.opt');if(!b)return;
   if(b.dataset.vis){P.vis=b.dataset.vis;applyVis();SFX.click()}
   if(b.dataset.snd){P.snd=b.dataset.snd;applySnd();loadJingles();setTimeout(sample,250)}
-  savePrefs();renderThemes();
+  savePrefs();renderThemes();fitTab();
 };
 $('vol').oninput=e=>{P.vol=+e.target.value;applySnd();$('volOut').textContent=P.vol+'%';savePrefs()};
 $('vol').onchange=()=>SFX.win(false);
 $('thTest').onclick=sample;
-$('fs').onclick=async()=>{SFX.click();try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{$('fs').textContent='Not here'}};
+const goFull=async()=>{SFX.click();try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{$('fs').textContent='Not here';$('fsHelp').textContent='Not available here'}};
+$('fs').onclick=goFull;
+addEventListener('fullscreenchange',()=>{if(grid)renderBar()});
+
+// ---------- the Menu's Game tab: what is being played, the numbers since the last reset, quick settings ----------
+// a tile's number shrinks with its length (--n) so any amount fits
+const tile=(v,l,c='')=>`<div class="tile ${c}"><b style="--n:${v.length}">${v}</b><small>${l}</small></div>`;
+function renderGame(){
+  const st=S.stats,b=bet(),none='\u2013',busy=phase!=='idle',top=S.betIdx===BETS.length-1,net=Math.round((st.won-st.bet)*100)/100;
+  $('nowTiles').innerHTML=tile(fmt(S.credit),'Credit')+tile(fmt(b),'Bet a spin')+tile(fmt(owed),'Win');
+  $('playTiles').innerHTML=tile(st.spins.toLocaleString('en-US'),st.spins===1?'Spin':'Spins')+tile(fmt(st.bet),'Total bet')+tile(fmt(st.won),'Total won')
+    +tile(st.bet?(st.won/st.bet*100).toFixed(1)+'%':none,'Returned')+tile(st.spins>st.bestFrom?fmt(st.best):none,'Biggest win')+tile(st.spins?fmt(Math.abs(net)):none,!st.spins?'Ahead or behind':net>0?'Ahead':net<0?'Behind':'Even');
+  // saves from before the biggest win was kept: say from which spin it counts
+  $('playNote').textContent=st.bestFrom?`Since your last reset; biggest win from spin ${(st.bestFrom+1).toLocaleString('en-US')} on, before any\u00a0gamble`:'Since your last reset; biggest win before any\u00a0gamble';
+  $('maxHelp').textContent=top?`${fmt(b)} a spin, the highest`:`${fmt(b)} a spin, up to ${fmt(BETS[BETS.length-1])}`;
+  $('gMax').disabled=busy||top;$('gReset').disabled=busy&&phase!=='gamble';
+}
+function renderSwitches(){
+  const on={turbo,snd:!S.mute,fs:!!document.fullscreenElement};
+  thEl.querySelectorAll('[data-set]').forEach(e=>{e.setAttribute('aria-checked',on[e.dataset.set]);if(e.dataset.set==='fs')e.hidden=!document.fullscreenEnabled});
+}
+$('gMax').onclick=()=>$('max').click();$('gReset').onclick=()=>$('refill').click();
+thEl.querySelectorAll('[data-set]').forEach(e=>e.onclick=()=>e.dataset.set==='fs'?goFull():$(e.dataset.set).click());
 
 // ---------- controls ----------
 const setBet=i=>{if(phase!=='idle')return;collect();clearLines();S.betIdx=Math.max(0,Math.min(BETS.length-1,i));renderJps();drawGrid(grid);renderBar();save();SFX.click()};
@@ -813,7 +835,7 @@ $('gam').onclick=()=>{SFX.click();startGamble()};
 $('info').onclick=()=>{$('themes').onclick();setThTab('rules')};   // desktop: the Rules button outside the Menu
 $('more').onclick=()=>{$('themes').onclick();setThTab('game')};
 $('snd').onclick=()=>{S.mute=!S.mute;renderBar();save();SFX.click()};
-$('refill').onclick=()=>{if(phase!=='idle'&&phase!=='gamble')return;SFX.click();auto=false;phase='idle';owed=0;S.credit=5000;S.stats={spins:0,bet:0,won:0};clearLines();logo();renderBar();save()};
+$('refill').onclick=()=>{if(phase!=='idle'&&phase!=='gamble')return;SFX.click();auto=false;phase='idle';owed=0;S.credit=5000;S.stats=newStats();clearLines();logo();renderBar();save()};
 addEventListener('keydown',e=>{
   if($('th').classList.contains('show')||$('wd').classList.contains('show')){if(e.key==='Escape')['th','wd'].forEach(i=>$(i).classList.remove('show'));return}
   if(e.target.tagName==='BUTTON'&&e.target.id!=='spin'&&(e.key===' '||e.key==='Enter'))return;
@@ -832,7 +854,9 @@ function start(d){
   // an old or damaged save must not break the game: anything out of range falls back to a sensible value
   const n=(v,d)=>typeof v==='number'&&isFinite(v)?Math.max(0,v):d;
   S.credit=n(S.credit,5000);if(!(Number.isInteger(S.betIdx)&&BETS[S.betIdx]))S.betIdx=4;S.mute=S.mute===true;S.turbo=S.turbo===true;
-  S.extra={MAJOR:n(S.extra.MAJOR,0),GRAND:n(S.extra.GRAND,0)};S.stats={spins:n(S.stats.spins,0),bet:n(S.stats.bet,0),won:n(S.stats.won,0)};
+  S.extra={MAJOR:n(S.extra.MAJOR,0),GRAND:n(S.extra.GRAND,0)};S.stats={spins:n(S.stats.spins,0),bet:n(S.stats.bet,0),won:n(S.stats.won,0),best:n(S.stats.best,0),bestFrom:n(S.stats.bestFrom,0)};
+  // an older save has spins but no biggest win: it can only be kept from here on
+  if(S.stats.spins&&!(saved&&saved.stats&&typeof saved.stats.best==='number'))S.stats.bestFrom=S.stats.spins;
   turbo=S.turbo;
   grid=Engine.spinGrid(Math.random);
   while(Engine.bellCount(grid)>=Engine.TRIGGER)grid=Engine.spinGrid(Math.random);
@@ -840,7 +864,7 @@ function start(d){
 }
 window.claude?.hot?.snapshot?.(saved);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-document.fonts?.ready.then(()=>{fit();fitNums()});
+document.fonts?.ready.then(()=>{fit();fitNums();fitTab()});
 // web fonts can arrive after 'ready'; amounts are measured with the real font, so refit when any font finishes loading
 document.fonts?.addEventListener?.('loadingdone',()=>requestAnimationFrame(fitNums));
 // automated tests (tests/ui.html) open the page with ?test and read game state through this; off otherwise
