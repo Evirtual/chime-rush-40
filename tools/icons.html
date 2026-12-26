@@ -15,7 +15,7 @@ function draw(size, maskable) {
   g.fillStyle = bg;
   if (maskable) g.fillRect(0, 0, s, s); else { g.beginPath(); g.roundRect(0, 0, s, s, s * .2); g.fill(); }
   if (!maskable) { g.lineWidth = s * .022; g.strokeStyle = '#f5c451'; g.beginPath(); g.roundRect(s * .03, s * .03, s * .94, s * .94, s * .18); g.stroke(); }
-  const k = maskable ? .8 : 1;
+  const k = maskable ? 0.785 : 1;
   g.save(); g.translate(s / 2, s / 2); g.scale(k, k); g.translate(-s / 2, -s / 2);
   // a soft light behind the bell
   const glow = g.createRadialGradient(s * .5, s * .46, 0, s * .5, s * .46, s * .44);
@@ -64,12 +64,14 @@ function draw(size, maskable) {
   g.restore();
   return c;
 }
-const SETS = [['icon-192', 192, false], ['icon-512', 512, false], ['icon-maskable-512', 512, true], ['apple-touch-icon', 180, true]];
+const SETS = [['icon-192', 192, false], ['icon-512', 512, false], ['icon-maskable-v2-512', 512, true], ['apple-touch-icon', 180, true]];
 // Chrome paints the whole maskable square on a web game's start screen, over the manifest's background_color, so
 // outside the circle a launcher shows (radius a third of the icon) the tile fades into exactly that colour:
 // the start screen shows a round glow, not a square, and the home-screen icon does not change.
+// Every arcade icon keeps its outermost point inside one safe ring, 88% of the circle a phone shows (the middle 87%
+// of the maskable icon); the dark edge starts at that ring. Android shows the same middle 87% (app/icons.py).
 function fadeEdge(c, bg) {
-  const g = c.getContext('2d'), s = c.width, f = g.createRadialGradient(s / 2, s / 2, s * .36, s / 2, s / 2, s * .47);
+  const g = c.getContext('2d'), s = c.width, f = g.createRadialGradient(s / 2, s / 2, s * .383, s / 2, s / 2, s * .47);
   f.addColorStop(0, bg + '00'); f.addColorStop(1, bg); g.fillStyle = f; g.fillRect(0, 0, s, s);
 }
 document.fonts.load('40px Bungee').then(async () => {
@@ -77,7 +79,7 @@ document.fonts.load('40px Bungee').then(async () => {
   const save = new URLSearchParams(location.search).has('save');
   const log = [];
   for (const [name, size, mask] of SETS) {
-    const c = draw(size, mask); c.title = name; document.getElementById('out').append(c); if (name === 'icon-maskable-512') fadeEdge(c, BG);
+    const c = draw(size, mask); c.title = name; document.getElementById('out').append(c); if (name === 'icon-maskable-v2-512') fadeEdge(c, BG);
     if (save) {
       const blob = await new Promise(r => c.toBlob(r, 'image/png'));
       const res = await fetch('/__icon/' + name + '.png', { method: 'PUT', body: blob });
