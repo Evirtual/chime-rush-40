@@ -630,7 +630,6 @@ html.menufull #stage{visibility:hidden}
 .machine.narrow .deck>*{position:relative;z-index:1}
 .machine.narrow .deck>.mcr{padding-left:14px}
 .machine.narrow .deck>#winBox{padding-right:14px}
-.ver{margin-top:14px;font-size:12px;opacity:.65}
 /* ===== menu: symmetric about its centre line ===== */
 .shead{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:8px}
 .shead h2{grid-column:2;text-align:center}

@@ -208,3 +208,18 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
   #th .shead{top:calc(-1 * var(--safe-top));margin:calc(-1 * var(--safe-top)) -16px 8px;padding:var(--safe-top) 16px 8px}
   #th .sfoot{margin:auto -16px 0;padding:12px 16px 4px;background:none;border-top:0;position:static}
 }
+
+/* ---------- the version: the Menu's last line on every tab, just above the buttons ----------
+   It keeps its height while still empty, so a tab fitted before it arrives still fits after. */
+#th#th .ver{flex:none;margin:8px 0 0;min-height:16px;font-size:12px;line-height:16px;text-align:center;color:#d9c8b8}
+@media (min-width:601px),(orientation:landscape){#th .sfoot{margin-top:4px;padding-top:8px;padding-bottom:10px}}
+@media (max-width:600px) and (orientation:portrait){
+  #th#th .ver{margin-top:auto;padding-top:8px}
+  #th .sfoot{margin-top:0;padding-top:8px}
+  #th#th[data-fit="3"] .ver{padding-top:3px;min-height:14px;line-height:14px}
+  #th[data-fit="3"] .sfoot{padding-top:4px}
+}
+@media (max-height:620px) and (orientation:landscape){   /* the smallest phones on their side */
+  #th#th[data-fit="3"] .ver{margin:2px 0 -6px;min-height:14px;line-height:14px}
+  #th#th[data-fit="3"] .quick .setrow{min-height:36px}
+}

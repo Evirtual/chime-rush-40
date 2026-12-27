@@ -552,7 +552,7 @@ async function layoutAt(label,w,h){
         ok(sh.scrollHeight<=sh.clientHeight+1,`Menu scrolls (${sh.scrollHeight} in ${sh.clientHeight})`);
         $('thX').click();await sleep(120);ok(!th.classList.contains('show'),'X did not close the Menu');
         await open();W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(120);ok(!th.classList.contains('show'),'Escape did not close the Menu');
-        await open();W.history.back();await sleep(250);ok(!th.classList.contains('show'),'the back button did not close the Menu');
+        await open();W.history.back();for(let i=0;i<40&&th.classList.contains('show');i++)await sleep(50);ok(!th.classList.contains('show'),'the back button did not close the Menu');await sleep(100);
         ok(meta()!=='#1d0610','status bar did not go back after the Menu closed');
       });
     // the Android app draws behind the phone's bars and hands their sizes over like this: top, right, bottom, left.
@@ -634,7 +634,8 @@ async function layoutAt(label,w,h){
           if(k==='look'){const o=[...$('visOpts').children].map(R),g=R($('visOpts')),last=o.filter(r=>Math.abs(r.top-o.at(-1).top)<1);
             ok(o.every(r=>Math.abs(r.width-o[0].width)<1),'cabinets are not equally wide: '+o.map(r=>r.width.toFixed(0)));ok(Math.abs((last[0].left-g.left)-(g.right-last.at(-1).right))<1.5,'the last row of cabinets is not centred');
             const rg=D.createRange(),tx=$('getApp').querySelector('a'),tw=D.createTreeWalker(tx,4);let hit=0;for(let n;(n=tw.nextNode());){const i=n.data.indexOf('(about 4 MB)');if(i<0)continue;hit++;rg.setStart(n,i);rg.setEnd(n,i+12);eq(new Set([...rg.getClientRects()].map(r=>Math.round(r.top))).size,1,'lines "(about 4 MB)" is split over')}eq(hit,1,'size on the download button')}
-          if(w<=600&&h>w){const gap=R(th.querySelector('.sfoot .green')).top-pr.bottom;ok(gap>=0&&gap<=h*.24,`${k}: ${gap.toFixed(0)}px empty under the content`)}
+          if(w<=600&&h>w){const g=W.document.createRange();g.selectNodeContents($('ver'));const gap=g.getBoundingClientRect().top-pr.bottom;   // the version is the next thing to read
+            ok(gap>=0&&gap<=h*.24,`${k}: ${gap.toFixed(0)}px empty under the content`)}
         }}finally{$('thClose').click();await sleep(300)}
       });
     await t('Game tab: the numbers are the real ones, spin and spins, and nothing is claimed before the first spin',async()=>{
@@ -692,6 +693,23 @@ async function layoutAt(label,w,h){
       localStorage.setItem('chimeRush40',JSON.stringify({credit:100,betIdx:0,mute:true,stats:{spins:7,bet:7,won:3}}));await new Promise(r=>{frame.onload=r;frame.src='../index.html?test='+Date.now()});W=frame.contentWindow;await sleep(500);
       eq(ev('S.stats.bestFrom'),7,'an old save');await load(412,923);
     });
+    for(const [w,h] of [[280,653],[320,568],[355,682],[412,919],[667,375],[919,412],[1280,800]])
+      await t(`the version at ${w}x${h}: the last line of the Menu on every tab, centred, readable, covering nothing`,async()=>{
+        await load(w,h);const th=$('th'),sh=th.querySelector('.sheet'),v=$('ver'),R=e=>e.getBoundingClientRect(),seen=e=>e.getClientRects().length>0;
+        for(let i=0;i<30&&!v.textContent;i++)await sleep(100);ok(/^Version/.test(v.textContent),'no version shown');
+        v.textContent='Version 1.0.7 \u00b7 27 Dec 2026';   // as on the website and in the app
+        ($('more').getClientRects().length?$('more'):$('themes')).click();await sleep(100);
+        for(const k of ['game','look','sound','rules']){const b=th.querySelector(`[data-tab=${k}]`);if(!seen(b))continue;b.click();await sleep(60);
+          const y0=R(v).top;sh.scrollTop=1e6;await sleep(60);const r=R(v),s=R(sh),foot=th.querySelector('.sfoot'),c=W.getComputedStyle(v);
+          const g=W.document.createRange();g.selectNodeContents(v);const x=g.getBoundingClientRect();
+          ok(seen(v)&&x.top>=s.top&&x.bottom<=s.bottom,`${k}: the version is out of sight at the end`);
+          if(k==='rules')ok(R(v).top<y0-50,'it does not scroll with the rules');else ok(sh.scrollHeight<=sh.clientHeight+1,`${k} scrolls (${sh.scrollHeight} in ${sh.clientHeight})`);
+          ok(Math.abs((x.left+x.right)/2-(s.left+s.right)/2)<1.5,`${k}: ${((x.left+x.right)/2-(s.left+s.right)/2).toFixed(1)}px off centre`);
+          ok(x.height<22&&parseFloat(c.fontSize)>=12&&parseFloat(c.fontSize)<13&&+c.opacity===1,`${k}: ${c.fontSize}, ${x.height.toFixed(0)}px high, opacity ${c.opacity}`);
+          for(const e of th.querySelectorAll('[data-pane] *'))if(seen(e))ok(R(e).bottom<=x.top+1,`${k}: "${e.textContent.trim().slice(0,30)}" is below or behind the version`);
+          if(seen(foot))ok(Math.min(...[...foot.querySelectorAll('button')].filter(seen).map(e=>R(e).top))>=x.bottom+3,`${k}: the version touches the buttons`)}
+        th.classList.remove('show');await sleep(250);
+      });
     for(const [w,h] of [[280,653],[320,568],[412,919],[919,412],[1280,900]])
       await t(`Rules tab at ${w}x${h}: tabs on one line, prizes first and at the current bet, scrolls under the tabs, closes like the rest`,async()=>{
         await load(w,h);const D=W.document,th=$('th'),sh=th.querySelector('.sheet'),seen=e=>!!e&&e.getClientRects().length>0,menu=th.classList.contains('hasGame'),R=e=>e.getBoundingClientRect();
