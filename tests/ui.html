@@ -485,9 +485,13 @@ async function layoutAt(label,w,h){
     });
     // a blur or filter on something that moves is worked out again for every frame by a phone's graphics chip, for as long as the game is open
     for(const [w,h] of [[412,919],[919,412],[1280,800]])
-      await t(`At rest ${w}x${h}: what moves only fades or moves, with no filter on or around it; START's brighter copy lies exactly on it; the Menu pauses it all`,async()=>{
-        await load(w,h);await sleep(300);const D=W.document,cs=W.getComputedStyle,loops=()=>D.getAnimations().filter(a=>a.effect.getTiming().iterations===Infinity),name=a=>a.animationName+' on '+(a.effect.target.id||a.effect.target.className.baseVal||a.effect.target.className||a.effect.target.tagName);
-        const check=(st,least)=>{const l=loops();ok(l.length>=least,`${st}: only ${l.length} things move`);
+      await t(`At rest ${w}x${h}: what moves only fades or moves, with no filter on or around it, in shared steps 30 times a second; START's brighter copy lies exactly on it; the Menu pauses it all`,async()=>{
+        await load(w,h);await sleep(300);const D=W.document,cs=W.getComputedStyle,loops=()=>D.getAnimations().filter(a=>a.effect.getTiming().iterations===Infinity&&!a.effect.target.closest('#cel')),name=a=>a.animationName+' on '+(a.effect.target.id||a.effect.target.className.baseVal||a.effect.target.className||a.effect.target.tagName);
+        // every change of every loop falls on the same moments, 1/30 s apart: anything off them makes the phone draw one more picture
+        const STEP=1000/30,off=v=>Math.abs(v-Math.round(v/STEP)*STEP),together=st=>{for(const a of loops()){const t=a.effect.getTiming();
+          ok(off(a.startTime+t.delay)<.3,`${st}: ${name(a)} is ${off(a.startTime+t.delay).toFixed(1)} ms off the shared moments`);
+          for(const k of a.effect.getKeyframes()){ok(/^step(s\(1\)|s\(1, end\)|-end)$/.test(k.easing),`${st}: ${name(a)} moves smoothly (${k.easing})`);ok(off(k.computedOffset*t.duration)<.3,`${st}: ${name(a)} changes between two shared moments`)}}};
+        const check=(st,least)=>{together(st);const l=loops();ok(l.length>=least,`${st}: only ${l.length} things move`);
           for(const a of l){const e=a.effect.target;
             for(const k of a.effect.getKeyframes())for(const p of Object.keys(k))ok(['offset','computedOffset','easing','composite','opacity','transform'].includes(p),`${st}: ${name(a)} animates ${p}`);
             for(let n=e,q=cs(e,a.effect.pseudoElement||null);n;n=n.parentElement,q=n&&cs(n))for(const p of ['filter','backdropFilter','clipPath','maskImage'])ok((q[p]||'none')==='none',`${st}: ${name(a)} sits on or under ${p} (${n.id||n.className||n.tagName})`)}
@@ -498,7 +502,8 @@ async function layoutAt(label,w,h){
         await sleep(80);($('more').getClientRects().length?$('more'):$('themes')).click();await sleep(150);
         eq(loops().filter(a=>a.playState==='running').map(name).join(),'','still moving behind the Menu');
         W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(300);
-        ok(loops().length>=7&&loops().every(a=>a.playState==='running'),'not everything moves again after the Menu');
+        ok(loops().length>=7&&loops().every(a=>a.playState==='running'),'not everything moves again after the Menu');together('after the Menu');
+        force(loseGrid);tap($('spin'));for(let i=0;i<100&&(i<3||ev("phase!=='idle'"));i++)await sleep(100);await sleep(150);ok(ev("phase==='idle'"),'the spin did not end');check('after a spin',7);
       });
     for(const [w,h,full] of [[280,653,1],[412,883,1],[600,960,1],[851,393,0],[1280,800,0]])
       await t(`Menu at ${w}x${h}: ${full?'covers the whole screen; X, Escape and back close it; ends in the bar colours':'stays a panel with the game around it'}`,async()=>{

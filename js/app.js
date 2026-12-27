@@ -92,8 +92,32 @@ function fit(){
   const s=Math.min(W/machine.offsetWidth,H/machine.offsetHeight);
   machine.style.transform=`translate(-50%,-50%) scale(${s})`;placeHalo();
 }
+// ----- steps: what moves for as long as the game is open moves 30 times a second, everything at the same moments -----
+// Any movement at all makes a phone put the screen together again, so on a 120 Hz screen this is a quarter of the work.
+// Each value below is the state at a given frame of 1/30 s; css names them with step-end and a length of whole frames.
+const STEP=1000/30;
+{const bez=(x1,y1,x2,y2)=>x=>{let a=0,b=1,t=x;const f=(p,q,t)=>3*p*t*(1-t)**2+3*q*t*t*(1-t)+t**3;for(let i=0;i<24;i++){t=(a+b)/2;f(x1,x2,t)<x?a=t:b=t}return x<=0?0:x>=1?1:f(y1,y2,t)};
+  const ease=bez(.25,.1,.25,1),inOut=bez(.42,0,.58,1),line=x=>x,num=x=>+x.toFixed(4);
+  // the value at frame i between points [frame, value], each stretch along the curve e
+  const at=(pts,e,i)=>{let k=1;while(k<pts.length-1&&i>pts[k][0])k++;const [a,v]=pts[k-1],[b,w]=pts[k];return num(v+(w-v)*e((i-a)/(b-a)))};
+  const kf=(name,n,css)=>{let s='',was='';for(let i=0;i<=n;i++){const c=css(i);if(c!==was||i===n)s+=num(i/n*100)+'%{'+c+'}';was=c}return '@keyframes '+name+'{'+s+'}'};
+  const turn=(a,b)=>i=>'transform:rotate('+at([[0,a],[39,b],[78,a]],inOut,i)+'deg)',op=(p,e)=>i=>'opacity:'+at(p,e,i);
+  document.head.append(Object.assign(document.createElement('style'),{textContent:[
+    kf('swingL',78,turn(-16,14)),kf('swingR',78,turn(16,-14)),
+    kf('twinkle',78,i=>'opacity:'+at([[0,0],[35,1],[47,.8],[78,0]],inOut,i)+';transform:scale('+at([[0,.4],[35,1.15],[78,.4]],inOut,i)+')'),
+    kf('sheen',135,i=>'transform:translateX('+at([[0,-120],[74,-120],[115,120],[135,120]],inOut,i)+'%)'),
+    kf('glow',48,op([[0,0],[24,1],[48,0]],ease)),
+    // START's gold glow: how bright the first version, a growing shadow, was just outside START, measured every 50 ms
+    kf('halo',48,op([[0,0],[4.5,0],[6,.04],[7.5,.125],[9,.25],[1.5,.42],[12,.54],[13.5,.67],[15,.75],[16.5,.83],[18,.92],[19.5,.96],[21,1],[24,1],[25.5,.875],[27,.67],[28.5,.42],[30,.21],[31.5,.083],[33,.04],[34.5,0],[48,0]],line)),
+    kf('logoShine',90,op([[0,0],[90,1]],inOut)),kf('beat',30,i=>'transform:scale('+at([[0,1],[15,1.18],[30,1]],inOut,i)+')'),
+    kf('pulse',15,i=>'transform:scale('+at([[0,1],[15,1.08]],ease,i)+')'),
+    kf('hit',14,i=>'transform:scale('+at([[0,1],[14,1.06]],ease,i)+');filter:brightness('+at([[0,1],[14,1.3]],ease,i)+')')].join('\n')}))}
+// the same moments for all: every loop's start is moved to a whole step of the page's clock (at most 17 ms); not the win screen's
+const inStep=()=>{for(const a of document.getAnimations())if(a.startTime!=null&&!a.effect.target.closest('#cel')&&a.effect.getTiming().iterations===Infinity){const t=Math.round(a.startTime/STEP)*STEP;if(Math.abs(t-a.startTime)>.01)a.startTime=t}};
+let stepT=0;const stepSoon=()=>{if(!stepT)stepT=requestAnimationFrame(()=>{stepT=0;inStep()})};
+document.addEventListener('animationstart',stepSoon);
 // START's glow (css #spinHalo) is its own layer right after START, kept on START's spot whenever the layout may have moved it
-const halo=document.createElement('i');halo.id='spinHalo';halo.setAttribute('aria-hidden','true');halo.append(document.createElement('i'));$('spin').after(halo);
+const halo=document.createElement('i');halo.id='spinHalo';halo.setAttribute('aria-hidden','true');$('spin').after(halo);
 // START's brightening (css #spinLit): a brighter copy of the button over it, label and all, that only fades
 const lit=document.createElement('i'),litBtn=document.createElement('i');lit.id='spinLit';lit.setAttribute('aria-hidden','true');litBtn.className='start';lit.append(litBtn);halo.after(lit);
 function placeHalo(){const s=$('spin'),p=s.offsetParent;if(!p)return;
@@ -172,6 +196,7 @@ const dim=(hex,a)=>{const n=parseInt(hex.slice(1,7),16);return '#'+[16,8,0].map(
 const fullMenu=matchMedia('(max-width:600px) and (orientation:portrait)');
 function barNow(){const c=VIS[P.vis].v.cab1,cel=document.getElementById('cel'),th=document.getElementById('th');
   document.documentElement.classList.toggle('menuopen',th.classList.contains('show'));
+  setTimeout(stepSoon,60);   // after the Menu everything moves on from where it stood, not at the shared moments
   document.documentElement.classList.toggle('menufull',th.classList.contains('show')&&fullMenu.matches);
   statusBar(cel&&cel.classList.contains('show')?'#000000':th.classList.contains('show')&&fullMenu.matches?'#1d0610':document.querySelector('.ov.show')?dim(c,.8):c)}
 fullMenu.addEventListener('change',barNow);
@@ -443,7 +468,7 @@ const disp=(h,cls='')=>{const d=$('disp'),n=document.createElement('div');n.clas
 // banner art behind the message (phones): glow, two swinging bells, twinkling sparkles
 {const deco=document.createElement('div');deco.className='deco';deco.setAttribute('aria-hidden','true');
   deco.innerHTML='<span class="bl">'+bellSvg()+'</span><span class="br">'+bellSvg()+'</span>'+
-    [[8,22],[20,70],[31,30],[44,80],[57,18],[69,64],[81,28],[92,74],[15,46],[86,50]].map(([x,y],i)=>`<b style="left:${x}%;top:${y}%;animation-delay:${(i*.37)%2.6}s"></b>`).join('');
+    [[8,22],[20,70],[31,30],[44,80],[57,18],[69,64],[81,28],[92,74],[15,46],[86,50]].map(([x,y],i)=>`<b style="left:${x}%;top:${y}%;animation-delay:${(Math.round((i*.37)%2.6*30)/30).toFixed(4)}s"></b>`).join('');
   $('disp').prepend(deco)}
 // idle message: "Good luck!" with a light shimmer (phones show just this line)
 // every banner state is two lines: a heading (same size as the title) and one line under it
