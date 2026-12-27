@@ -132,18 +132,22 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
 .key.green{--c1:#3ee07a;--c2:#11883a;--edge:#064a1d}
 .key.on{box-shadow:inset 0 2px 0 #ffffff88,0 5px 0 var(--edge),0 0 16px 3px var(--c1);filter:brightness(1.25)}
 .key.on::after{content:"";width:8px;height:8px;border-radius:50%;background:#bfffd0;box-shadow:0 0 6px #5dff9a}
-.start{width:118px;height:118px;border-radius:50%;border:0;background:radial-gradient(circle at 50% 35%,#fff6c0,#ffd03a 35%,#e08a00 75%,#9a5200);box-shadow:inset 0 3px 0 #fff9,inset 0 -6px 10px #7a3a00,0 7px 0 #6a3500,0 0 0 3px #b86a00,0 0 0 6px #ffc83a,0 10px 18px #000b;font:400 21px Bungee,sans-serif;color:#4a1800;text-shadow:0 1px 0 #fff8;transition:transform .06s,box-shadow .06s;animation:glow 1.6s infinite}
+.start{width:118px;height:118px;padding:1px 6px;border-radius:50%;border:0;background:radial-gradient(circle at 50% 35%,#fff6c0,#ffd03a 35%,#e08a00 75%,#9a5200);box-shadow:inset 0 3px 0 #fff9,inset 0 -6px 10px #7a3a00,0 7px 0 #6a3500,0 0 0 3px #b86a00,0 0 0 6px #ffc83a,0 10px 18px #000b;font:400 21px Bungee,sans-serif;color:#4a1800;text-shadow:0 1px 0 #fff8;transition:transform .06s,box-shadow .06s}
 .start:active:not(:disabled){transform:translateY(5px);box-shadow:inset 0 3px 0 #fff9,inset 0 -6px 10px #7a3a00,0 2px 0 #6a3500,0 0 0 3px #b86a00,0 0 0 6px #ffc83a}
-.start:disabled{animation:none;filter:grayscale(.6) brightness(.6);cursor:not-allowed}
+.start:disabled{filter:grayscale(.6) brightness(.6);cursor:not-allowed}
 .start.collect{background:radial-gradient(circle at 50% 35%,#d0ffe0,#3ee07a 35%,#11883a 75%,#064a1d);color:#02240c;box-shadow:inset 0 3px 0 #fff9,inset 0 -6px 10px #064a1d,0 7px 0 #03300f,0 0 0 3px #0b6a2a,0 0 0 6px #3ee07a,0 10px 18px #000b}
 /* START shows what a tap will do */
 .start{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .start small{font:700 11px/1.2 Rubik,sans-serif;opacity:.75;margin-top:3px;max-width:86%;text-shadow:none}
-.start.busy{animation:none;background:radial-gradient(circle at 50% 35%,#ffe0e0,#ff5a6a 35%,#b0101f 75%,#5c0610);color:#fff;text-shadow:0 1px 0 #0008}
+.start.busy{background:radial-gradient(circle at 50% 35%,#ffe0e0,#ff5a6a 35%,#b0101f 75%,#5c0610);color:#fff;text-shadow:0 1px 0 #0008}
 .narrow .start small{font-size:13px}
-/* START's pulse: the button brightens, and #spinHalo (made in app.js) fades in its gold glow behind it. One animated
-   filter with drop-shadow had the page restyled and repainted every frame; brightness and opacity run on the graphics chip */
-@keyframes glow{50%{filter:brightness(1.12)}}
+/* START's pulse: #spinLit (made in app.js), a brighter copy of the button, fades in over it, and #spinHalo fades in its gold
+   glow behind it. Both are drawn once and only faded: an animated filter is worked out again for every frame */
+#spinLit{position:absolute;z-index:2;pointer-events:none;opacity:0;animation:glow 1.6s infinite}
+#spinLit>.start{position:absolute;inset:0;width:auto;height:auto;margin:0;place-self:stretch;box-sizing:border-box;font-style:normal;filter:brightness(1.12);clip-path:circle(calc(50% + 6px))}
+.narrow #spinLit>.start{clip-path:circle(calc(50% + 4px))}
+#spin:active~#spinLit,.start.busy~#spinLit,.start:disabled~#spinLit{animation:none}
+@keyframes glow{50%{opacity:1}}
 
 /* base */
 .base{margin:16px -18px 0;padding:14px 26px 18px;border-radius:0 0 14px 14px;background:linear-gradient(#2a2a32,#0e0e12);box-shadow:inset 0 3px 0 #ffffff1a;display:grid;grid-template-columns:110px minmax(0,1fr) 110px;gap:16px;align-items:center}
@@ -434,9 +438,15 @@ html.menufull #stage{visibility:hidden}
 .jp::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff55 50%,transparent 65%);transform:translateX(-120%);animation:sheen 4.5s ease-in-out infinite;pointer-events:none}
 .jp.MAJOR::after{animation-delay:.5s}.jp.MINOR::after{animation-delay:1s}.jp.MINI::after{animation-delay:1.5s}
 @keyframes sheen{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
-.logo{background-size:100% 200%;animation:logoShine 3s ease-in-out infinite alternate}
-@keyframes logoShine{to{filter:drop-shadow(0 3px 0 #5a0d00) drop-shadow(0 0 22px #ffb43aee)}}
-@media (prefers-reduced-motion:reduce){.jp::after,.logo{animation:none}}
+.logo{background-size:100% 200%}
+/* What moves while the game waits only fades or moves (opacity, transform). A blur or filter on something that moves is worked
+   out again for every frame by the phone's graphics chip, so each glow is a still picture inside the part that fades. */
+/* the logo's stronger glow: a still glow behind it */
+.logobox{position:relative}
+.logo.shine{position:absolute;inset:0;background:none;filter:none;opacity:0;animation:logoShine 3s ease-in-out infinite alternate}
+.logo.shine::before{content:"Chime Rush 40";color:transparent;text-shadow:0 0 64px #ffc860a6}
+@keyframes logoShine{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.jp::after,.logo.shine{animation:none}}
 /* control area: plain text and icons, no tiles */
 .narrow .deck>.m,.narrow .betgrp{background:none;border:0;box-shadow:none;height:auto;padding:0}
 .narrow .deck>.mcr{text-align:left;align-items:flex-start;padding-left:4px}
@@ -452,7 +462,9 @@ html.menufull #stage{visibility:hidden}
 .narrow #auto.on,.narrow #turbo.on{background:none;box-shadow:none;color:var(--c1)}
 .narrow #auto.on svg,.narrow #turbo.on svg{filter:drop-shadow(0 0 6px var(--c1))}
 .narrow #gam:not(:disabled){background:none;color:#ff6b7a}
-.narrow #gam:not(:disabled) svg{filter:drop-shadow(0 0 6px #ff5a6a);animation:beat 1s ease-in-out infinite}
+/* the glow is on the drawing inside, so it is part of the picture that beats (5.54 of its 24 units = 6px at 26px) */
+.narrow #gam:not(:disabled) svg{overflow:visible;animation:beat 1s ease-in-out infinite}
+.narrow #gam:not(:disabled) svg path{filter:drop-shadow(0 0 5.54px #ff5a6a)}
 @keyframes beat{50%{transform:scale(1.18)}}
 .narrow #auto:active:not(:disabled),.narrow #turbo:active:not(:disabled),.narrow #gam:active:not(:disabled),.narrow #more:active:not(:disabled){background:#ffffff10;border-radius:14px}
 .narrow .jp.GRAND{justify-content:flex-start;gap:8px}
@@ -596,10 +608,10 @@ html.menufull #stage{visibility:hidden}
   border:1px solid #ffd24a33;box-shadow:inset 0 1px 0 #ffffff1a}
 .machine.narrow .disp .deco{display:block;position:absolute;inset:0;pointer-events:none}
 .machine.narrow .disp .pop{position:relative;z-index:1}
-.deco .bl,.deco .br{position:absolute;top:8%;width:clamp(30px,11%,44px);aspect-ratio:1;transform-origin:50% 6%;filter:drop-shadow(0 0 8px #ffc83a88)}
+.deco .bl,.deco .br{position:absolute;top:8%;width:clamp(30px,11%,44px);aspect-ratio:1;transform-origin:50% 6%}
 .deco .bl{left:5%;animation:swingL 2.6s ease-in-out infinite}
 .deco .br{right:5%;animation:swingR 2.6s ease-in-out infinite}
-.deco .bl svg,.deco .br svg{width:100%;height:100%;display:block}
+.deco .bl svg,.deco .br svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 8px #ffc83a88)}
 @keyframes swingL{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(14deg)}}
 @keyframes swingR{0%,100%{transform:rotate(16deg)}50%{transform:rotate(-14deg)}}
 .deco b{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;background:radial-gradient(circle,#fff 0 30%,#ffe58a 45%,transparent 70%);
@@ -677,13 +689,16 @@ input[type=text],textarea{user-select:text;-webkit-user-select:text}
    The ::before is START's outline (circle, outer rings and shadow, as in each layout) placed 400px to the left; the
    drop-shadow is thrown 400px back onto START, and the clip keeps only the shadow. At the top of the pulse it is the old
    glow exactly; on the way there the old one also widened (0 to 12px), so this one fades on a curve that matches it. */
-#spinHalo{position:absolute;z-index:0;pointer-events:none;border-radius:50%;opacity:0;animation:halo 1.6s linear infinite;
+#spinHalo{position:absolute;z-index:0;pointer-events:none;border-radius:50%;opacity:0;animation:halo 1.6s linear infinite}
+#spinHalo>i{position:absolute;inset:0;
   filter:drop-shadow(400px 0 12px #ffc83a);clip-path:polygon(-60px -60px,calc(100% + 60px) -60px,calc(100% + 60px) calc(100% + 60px),-60px calc(100% + 60px))}
-#spinHalo::before{content:"";position:absolute;top:0;bottom:0;left:-400px;width:100%;border-radius:50%;background:#000;box-shadow:0 7px 0 #000,0 0 0 6px #000,0 10px 18px #000b}
-.narrow #spinHalo::before{box-shadow:0 0 0 4px #000,0 6px 14px #000a}
+#spinHalo>i::before{content:"";position:absolute;top:0;bottom:0;left:-400px;width:100%;border-radius:50%;background:#000;box-shadow:0 7px 0 #000,0 0 0 6px #000,0 10px 18px #000b}
+.narrow #spinHalo>i::before{box-shadow:0 0 0 4px #000,0 6px 14px #000a}
 .start.busy+#spinHalo,.start:disabled+#spinHalo{animation:none}
 /* the fade follows how bright the old growing drop-shadow was just outside START, measured every 50 ms of the pulse */
 @keyframes halo{0.0%{opacity:0}9.375%{opacity:0}12.5%{opacity:0.04}15.625%{opacity:0.125}18.75%{opacity:0.25}21.875%{opacity:0.42}25.0%{opacity:0.54}28.125%{opacity:0.67}31.25%{opacity:0.75}34.375%{opacity:0.83}37.5%{opacity:0.92}40.625%{opacity:0.96}43.75%{opacity:1}50.0%{opacity:1}53.125%{opacity:0.875}56.25%{opacity:0.67}59.375%{opacity:0.42}62.5%{opacity:0.21}65.625%{opacity:0.083}68.75%{opacity:0.04}71.875%{opacity:0}100.0%{opacity:0}}
 /* START sits over its glow (on phones it already did: every control there is raised) */
 .start{position:relative;z-index:1}
-@media (prefers-reduced-motion:reduce){#spinHalo{animation:none}}
+@media (prefers-reduced-motion:reduce){#spinHalo,#spinLit{animation:none}}
+/* nothing keeps moving behind the Menu */
+html.menuopen :is(.logo.shine,.deco .bl,.deco .br,.deco b,#spinHalo,#spinLit,.cell.hit,#gam svg),html.menuopen .jp::after{animation-play-state:paused!important}

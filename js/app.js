@@ -93,9 +93,15 @@ function fit(){
   machine.style.transform=`translate(-50%,-50%) scale(${s})`;placeHalo();
 }
 // START's glow (css #spinHalo) is its own layer right after START, kept on START's spot whenever the layout may have moved it
-const halo=document.createElement('i');halo.id='spinHalo';halo.setAttribute('aria-hidden','true');$('spin').after(halo);
-function placeHalo(){const s=$('spin'),st=halo.style,v=[s.offsetLeft,s.offsetTop,s.offsetWidth,s.offsetHeight].map(n=>n+'px');
-  if(st.left!==v[0])st.left=v[0];if(st.top!==v[1])st.top=v[1];if(st.width!==v[2])st.width=v[2];if(st.height!==v[3])st.height=v[3]}
+const halo=document.createElement('i');halo.id='spinHalo';halo.setAttribute('aria-hidden','true');halo.append(document.createElement('i'));$('spin').after(halo);
+// START's brightening (css #spinLit): a brighter copy of the button over it, label and all, that only fades
+const lit=document.createElement('i'),litBtn=document.createElement('i');lit.id='spinLit';lit.setAttribute('aria-hidden','true');litBtn.className='start';lit.append(litBtn);halo.after(lit);
+function placeHalo(){const s=$('spin'),p=s.offsetParent;if(!p)return;
+  // offsetLeft and offsetTop are rounded; the brighter copy's label must lie exactly on START's (while START is pressed it is moved: rounded will do)
+  const a=s.getBoundingClientRect(),b=p.getBoundingClientRect(),k=b.width/p.offsetWidth,exact=(n,o)=>Math.abs(n-o)<=.51?+n.toFixed(3):o;
+  const v=[exact((a.left-b.left)/k-p.clientLeft,s.offsetLeft),exact((a.top-b.top)/k-p.clientTop,s.offsetTop),s.offsetWidth,s.offsetHeight].map(n=>n+'px');
+  for(const st of [halo.style,lit.style]){
+  if(st.left!==v[0])st.left=v[0];if(st.top!==v[1])st.top=v[1];if(st.width!==v[2])st.width=v[2];if(st.height!==v[3])st.height=v[3]}}
 addEventListener('resize',fit);
 new ResizeObserver(()=>machine.classList.contains('narrow')&&fit()).observe(document.getElementById('disp'));
 new ResizeObserver(fit).observe(document.documentElement);
@@ -165,6 +171,7 @@ const dim=(hex,a)=>{const n=parseInt(hex.slice(1,7),16);return '#'+[16,8,0].map(
 // on an upright phone the Menu covers the whole screen, so the status bar takes the Menu's own top colour
 const fullMenu=matchMedia('(max-width:600px) and (orientation:portrait)');
 function barNow(){const c=VIS[P.vis].v.cab1,cel=document.getElementById('cel'),th=document.getElementById('th');
+  document.documentElement.classList.toggle('menuopen',th.classList.contains('show'));
   document.documentElement.classList.toggle('menufull',th.classList.contains('show')&&fullMenu.matches);
   statusBar(cel&&cel.classList.contains('show')?'#000000':th.classList.contains('show')&&fullMenu.matches?'#1d0610':document.querySelector('.ov.show')?dim(c,.8):c)}
 fullMenu.addEventListener('change',barNow);
@@ -428,6 +435,7 @@ function renderBar(win){
   const [lab,hint]=stage==='reels'?['Stop','tap = quick stop']:stage?[rush?'Fast':'Skip','tap = speed up']
     :col?['Collect',phase==='gamble'?'take the win':'tap again = spin']:auto?['Auto',holding?'release = stop':'tap = stop auto']:['Start','hold = auto spin'];
   sp.textContent=lab;sp.title=hint.charAt(0).toUpperCase()+hint.slice(1);sp.setAttribute('aria-description',hint);sp.classList.toggle('collect',col);sp.classList.toggle('busy',!!stage);
+  if(litBtn.textContent!==lab)litBtn.textContent=lab;litBtn.classList.toggle('collect',col);
   $('auto').classList.toggle('on',auto);$('turbo').classList.toggle('on',turbo);
   $('sndTxt').textContent=S.mute?'Muted':'Sound';$('sndWave').style.display=S.mute?'none':'';$('sndX').style.display=S.mute?'':'none';
 }

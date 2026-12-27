@@ -483,6 +483,23 @@ async function layoutAt(label,w,h){
       for(let i=0;i<40&&$('cel').classList.contains('show');i++){tap($('cel'));await sleep(200)}ok(!$('cel').classList.contains('show'),'big-win screen did not close');
       eq(meta()===cab,1,`after the big win the status bar is back to ${cab} (${meta()})`);
     });
+    // a blur or filter on something that moves is worked out again for every frame by a phone's graphics chip, for as long as the game is open
+    for(const [w,h] of [[412,919],[919,412],[1280,800]])
+      await t(`At rest ${w}x${h}: what moves only fades or moves, with no filter on or around it; START's brighter copy lies exactly on it; the Menu pauses it all`,async()=>{
+        await load(w,h);await sleep(300);const D=W.document,cs=W.getComputedStyle,loops=()=>D.getAnimations().filter(a=>a.effect.getTiming().iterations===Infinity),name=a=>a.animationName+' on '+(a.effect.target.id||a.effect.target.className.baseVal||a.effect.target.className||a.effect.target.tagName);
+        const check=(st,least)=>{const l=loops();ok(l.length>=least,`${st}: only ${l.length} things move`);
+          for(const a of l){const e=a.effect.target;
+            for(const k of a.effect.getKeyframes())for(const p of Object.keys(k))ok(['offset','computedOffset','easing','composite','opacity','transform'].includes(p),`${st}: ${name(a)} animates ${p}`);
+            for(let n=e,q=cs(e,a.effect.pseudoElement||null);n;n=n.parentElement,q=n&&cs(n))for(const p of ['filter','backdropFilter','clipPath','maskImage'])ok((q[p]||'none')==='none',`${st}: ${name(a)} sits on or under ${p} (${n.id||n.className||n.tagName})`)}
+          const s=$('spin'),c=D.querySelector('#spinLit>.start'),box=e=>{const r=D.createRange();r.selectNodeContents(e);return [e,r].flatMap(x=>{const b=x.getBoundingClientRect();return [b.left,b.top,b.width,b.height]})},A=box(s),B=box(c);
+          eq(c.textContent,s.textContent,st+': label of the brighter copy');ok(A.every((v,i)=>Math.abs(v-B[i])<.1),`${st}: the brighter copy is at ${B.map(v=>v.toFixed(2))}, START at ${A.map(v=>v.toFixed(2))}`)};
+        check('waiting',7);
+        try{ev("owed=5;setAmt('win',5);renderBar()");await sleep(80);check('a win to collect',7)}finally{ev("owed=0;setAmt('win',0);renderBar()")}
+        await sleep(80);($('more').getClientRects().length?$('more'):$('themes')).click();await sleep(150);
+        eq(loops().filter(a=>a.playState==='running').map(name).join(),'','still moving behind the Menu');
+        W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(300);
+        ok(loops().length>=7&&loops().every(a=>a.playState==='running'),'not everything moves again after the Menu');
+      });
     for(const [w,h,full] of [[280,653,1],[412,883,1],[600,960,1],[851,393,0],[1280,800,0]])
       await t(`Menu at ${w}x${h}: ${full?'covers the whole screen; X, Escape and back close it; ends in the bar colours':'stays a panel with the game around it'}`,async()=>{
         await load(w,h);const D=W.document,cs=W.getComputedStyle,th=$('th'),sh=th.querySelector('.sheet'),meta=()=>D.querySelector('meta[name=theme-color]').content.toLowerCase();
