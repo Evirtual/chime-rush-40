@@ -200,12 +200,20 @@ function barNow(){const c=VIS[P.vis].v.cab1,cel=document.getElementById('cel'),t
   document.documentElement.classList.toggle('menufull',th.classList.contains('show')&&fullMenu.matches);
   statusBar(cel&&cel.classList.contains('show')?'#000000':th.classList.contains('show')&&fullMenu.matches?'#1d0610':document.querySelector('.ov.show')?dim(c,.8):c)}
 fullMenu.addEventListener('change',barNow);
-// the back button closes the Menu (it covers the screen on a phone, with nothing outside it to tap)
-new MutationObserver(()=>{const open=document.getElementById('th').classList.contains('show');
-  if(open&&!(history.state&&history.state.menu))history.pushState({menu:1},'');
-  else if(!open&&history.state&&history.state.menu)history.back()}).observe(document.getElementById('th'),{attributes:true,attributeFilter:['class']});
-addEventListener('popstate',()=>{const th=document.getElementById('th');if(th.classList.contains('show'))th.classList.remove('show')});
-document.querySelectorAll('.ov').forEach(o=>new MutationObserver(barNow).observe(o,{attributes:true,attributeFilter:['class']}));
+// Back goes one step back: it does what the player could do to what is on top. False = nothing is open, so back may leave.
+// The Android app asks this directly; in a browser one extra history entry stands for "something is open".
+const onTop=()=>document.querySelector('#cel.show')||document.querySelector('.ov.show')||document.getElementById('gbox');
+function backStep(){const o=onTop();if(!o)return false;
+  if(o.id==='cel')dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape'}));   // like a tap: speeds the count up, closes once the amount has been shown
+  else if(o.id==='gbox'){if(owed>0)endGamble()}   // takes the win, like Collect; a lost card goes away by itself
+  else o.classList.remove('show');
+  return true}
+window.backStep=backStep;
+let stepping=false;   // our own history.back() is on its way: it must not close what opened meanwhile
+function backNow(){const open=!!onTop(),there=!!(history.state&&history.state.step);if(stepping)return;
+  if(open&&!there)history.pushState({step:1},'');else if(!open&&there){stepping=true;history.back()}}
+addEventListener('popstate',()=>{if(stepping)stepping=false;else backStep();backNow()});
+document.querySelectorAll('.ov').forEach(o=>new MutationObserver(()=>{barNow();backNow()}).observe(o,{attributes:true,attributeFilter:['class']}));
 applyVis();
 
 // ---------- sound: synthesised live through a warm filter and a small reverb; audio unlocks on first touch so nothing lags ----------
@@ -543,7 +551,7 @@ function pay(w){owed+=w;S.stats.won+=w;got+=w;S.stats.best=Math.max(S.stats.best
 // ---------- win celebration: full-screen overlay for big wins and jackpots ----------
 const cel=document.createElement('div');cel.id='cel';cel.setAttribute('role','dialog');cel.setAttribute('aria-live','assertive');
 cel.innerHTML='<div class="rays"></div><canvas></canvas><div class="box"><div class="tier"></div><div class="sub"></div><div class="amt">0.00</div><div class="hint">Tap to continue</div></div>';
-document.body.append(cel);
+document.body.append(cel);new MutationObserver(backNow).observe(cel,{attributes:true,attributeFilter:['class']});
 const TIERS=[[50,'Epic win','#ff5ad1'],[25,'Mega win','#5ad1ff'],[10,'Big win','#ffc83a']];
 let lastFeatureJp=[];
 function celebrate(amount,b,jp=[]){
@@ -726,9 +734,9 @@ function startGamble(){
 // the gamble sits on the reels, which blur behind it; the banner above only says what to do
 function gambleBox(h){
   const wa=document.querySelector('.win-area');let g=$('gbox');
-  if(h==null){if(g)g.remove();wa.classList.remove('gambling');return}
+  if(h==null){if(g)g.remove();wa.classList.remove('gambling');backNow();return}
   if(!g){g=document.createElement('div');g.id='gbox';g.setAttribute('role','dialog');g.setAttribute('aria-label','Gamble');wa.append(g)}
-  wa.classList.add('gambling');g.innerHTML=h;
+  wa.classList.add('gambling');g.innerHTML=h;backNow();
 }
 function renderGamble(card,res){
   const cd=card?`<div class="card face" style="color:${card.red?'#d00':'#111'}">${card.s}</div>`:'<div class="card"></div>';
@@ -747,7 +755,7 @@ async function guess(red){
   if(card.red===red){owed*=2;gstep++;S.stats.won+=before;SFX.win(false);lastWin.push({what:'Gamble: right colour',calc:'win &times; 2',amt:before})}else{S.stats.won-=before;owed=0;SFX.lose();lastWin.push({what:'Gamble: wrong colour',calc:'win lost',amt:-before})}
   renderGamble(card,{won:owed>0,amt:before});renderBar();save();
   $('gRed').disabled=$('gBlk').disabled=true;
-  await sleep(900);
+  const box=$('gbox');await sleep(900);if($('gbox')!==box)return;   // the win was taken meanwhile: this gamble is over
   if(owed===0){phase='idle';gambleBox(null);say('Lost','The card was '+card.s);renderBar();return}
   if(gstep>=5){endGamble();return}
   renderGamble(card);

@@ -345,6 +345,38 @@ async function layoutAt(label,w,h){
         ok(ev("phase==='idle'"),'gamble did not end');
       }
     });
+    // back: 'browser' goes through the history, 'app' through the Android app's own script with a stand-in for the phone
+    for(const way of ['browser','app'])await t(`back (${way}) goes one step back: Menu, Win details, gamble, win screen; it leaves only when nothing is open`,async()=>{
+      await load(412,923);let left=0,appBack=null;
+      if(way==='app'){W.Capacitor={isNativePlatform:()=>true,nativePromise:(p,m)=>{if(m==='minimizeApp')left++},addListener:(p,e,f)=>{if(e==='backButton')appBack=f}};
+        W.eval(await (await fetch('../app/native.js')).text());ok(appBack,'the app does not listen to back')}
+      const back=async()=>{way==='app'?appBack():W.history.back();await sleep(250)},stays=()=>way==='app'||!!(W.history.state&&W.history.state.step);
+      const shut=async m=>{await sleep(250);ok(!(W.history.state&&W.history.state.step),m+': one more back would do nothing')};
+      const win=async()=>{force(g=>{loseGrid(g);for(let c=0;c<3;c++)g[c][0]={s:'C'}});pressStart();await idle();ok(ev('owed>0'),'no win to try it with')};
+      const shown=id=>$(id).classList.contains('show'),all=()=>ev('S.credit+owed');
+      await shut('at the start');
+      $('more').click();await sleep(100);ok(stays(),'back would leave with the Menu open');await back();ok(!shown('th'),'the Menu stayed open');await shut('Menu');
+      await win();const had=all();
+      $('winBox').click();await sleep(100);ok(stays(),'back would leave with Win details open');await back();ok(!shown('wd'),'Win details stayed open');eq(all(),had,'money after Win details');await shut('Win details');
+      // the Menu over a gamble: one thing at a time
+      $('gam').click();await sleep(50);$('more').click();await sleep(100);await back();ok(!shown('th')&&$('gbox'),'back with the Menu over a gamble must close only the Menu');
+      ok(stays(),'back would leave during a gamble');await back();ok(!$('gbox')&&ev("phase==='idle'"),'the gamble stayed open');eq(all(),had,'money after leaving the gamble');eq(ev('owed'),0,'the win was not taken');await shut('gamble');
+      // closing one thing and opening the next at once: the step back of the first must not close the second
+      await win();$('winBox').click();await sleep(100);$('wdClose').click();await sleep(0);$('gam').click();await sleep(300);ok($('gbox'),'the gamble closed by itself');ok(stays(),'back would leave during that gamble');
+      // a lost card stays until it goes by itself
+      ev('turbo=false;{const r=Math.random;Math.random=()=>.9;$("gRed").click();Math.random=r}');await sleep(50);await back();ok($('gbox'),'the lost card was cut short');await sleep(1000);ok(!$('gbox')&&ev("phase==='idle'"),'the gamble did not end');await shut('lost gamble');
+      // the win screen: counting is only sped up, the full amount is always seen
+      ev('celebrate(500,10)');await sleep(150);ok(stays(),'back would leave during the win screen');await back();ok(shown('cel'),'back skipped the count');ok(stays(),'a second back would leave during the count');
+      await sleep(2000);eq(num($('cel').querySelector('.amt').textContent),500,'the amount shown');await back();ok(!shown('cel'),'the win screen stayed open');await shut('win screen');
+      if(way==='app'){eq(left,0,'times the app was left with something open');await back();eq(left,1,'times the app was left with nothing open')}
+      else ok(!ev('backStep()'),'something still counts as open');
+    });
+    await t('gamble: Collect while the card is still shown takes the win, and a spin right after it is left alone',async()=>{
+      await load(412,923);ev("turbo=false;owed=10;phase='idle';renderBar();startGamble();{const r=Math.random;Math.random=()=>0;$('gRed').click();Math.random=r}");eq(ev('owed'),20,'the win was not doubled');
+      const c=ev('S.credit');ev('endGamble()');eq(ev('S.credit'),c+20,'credit after Collect');await sleep(100);force(loseGrid);pressStart();ok(ev("phase==='spinning'"),'no spin');
+      const seen=new Set();for(let i=0;i<11;i++){await sleep(90);if(ev('!!stage'))seen.add(ev('phase'));ok(!/Lost/.test($('disp').textContent),'the banner says Lost after a win was taken')}
+      ok(!seen.has('idle'),'the game thinks the running spin is over');await idle();
+    });
     await t('Bell Rush: 6 bells start it, it ends, and pays',async()=>{
       const c0=ev('S.credit+owed'),b=ev('bet()');
       force(g=>{loseGrid(g);[[0,0],[1,1],[2,2],[3,3],[4,0],[2,1]].forEach(([c,r])=>g[c][r]={s:'B',v:2})});

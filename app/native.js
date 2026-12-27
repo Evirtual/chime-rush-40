@@ -11,9 +11,9 @@
     dispatchEvent(new Event('resize'));
   };
   window.appBars();
-  // Back does what Escape does while something is on top (the Menu, a popup, a big win); on the reels it leaves the app
+  // Back goes one step back in the game (backStep in app.js); with nothing open it leaves the app
   window.appBack = () => {
-    if (document.querySelector('.ov.show, #cel.show')) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true })); return 'escape'; }
+    if (window.backStep?.()) return 'step';
     cap.nativePromise('App', 'minimizeApp', {}); return 'left';
   };
   cap.addListener('App', 'backButton', () => window.appBack());
