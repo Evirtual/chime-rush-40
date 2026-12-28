@@ -9,7 +9,7 @@ const thEl=document.getElementById('th'),thSheet=thEl.querySelector('.sheet');
   thSheet.querySelector('.shead').append(bar);bar.onclick=e=>{const b=e.target.closest('[data-tab]');if(b)setThTab(b.dataset.tab)}}
 let thTab='look';
 // each tab takes the roomiest of its four layouts that fits the screen without scrolling (0 roomy ... 3 tightest; css/fit.css)
-function fitTab(){if(!thEl.classList.contains('show'))return;for(let i=0;i<4;i++){thEl.dataset.fit=i;if(thTab==='rules'||thSheet.scrollHeight<=thSheet.clientHeight)return}}
+function fitTab(){if(!thEl.classList.contains('show'))return;for(let i=0;i<4;i++)for(let room=2;room>=0;room--){thEl.dataset.fit=i;thEl.dataset.room=room;if(thTab==='rules'||thSheet.scrollHeight<=thSheet.clientHeight)return}}   // first the room around the buttons goes, then content
 addEventListener('resize',()=>requestAnimationFrame(fitTab));
 function setThTab(k){thTab=k;thEl.dataset.tab=k;thSheet.scrollTop=0;if(k==='rules')renderRules();thEl.querySelectorAll('.thtabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k));if(k==='game'&&grid)renderGame();fitTab()}
 // no paragraph in a sheet ends with one word alone on its last line: the last two words stay together
@@ -428,28 +428,34 @@ function setAmt(id,v){const e=$(id);e.dataset.v=v;e.textContent=fmt(v)}
 const floorTo=(v,d)=>Math.floor(v*10**d+1e-9)/10**d;
 // text width in layout pixels (the game is scaled to the screen, and ranges report on-screen pixels)
 const textW=el=>{const r=document.createRange();r.selectNodeContents(el);const k=el.getBoundingClientRect().width;return k?r.getBoundingClientRect().width*el.offsetWidth/k:0};
+// The phone's text size setting: the system multiplies every font size by it, also one set here, and reports the multiplied one back.
+// So a measured size is divided by it (textK) before it is set. Text in places with no room to grow stays at its normal size (--tc in the styles).
+let textK=1;
+function readTextSize(){const e=document.createElement('i');e.style.cssText='position:absolute;visibility:hidden';e.style.fontSize='100px';document.body.append(e);textK=parseFloat(getComputedStyle(e).fontSize)/100||1;e.remove();
+  document.documentElement.style.setProperty('--tc',Math.min(1,1/textK).toFixed(4))}
+const setFont=(e,px)=>e.style.fontSize=(px/textK).toFixed(1)+'px';
 function shrinkToFit(el,fill){el.style.fontSize='';const w=el.clientWidth;if(!w)return;const tw=textW(el);
-  if(tw>w*fill+.5){const f=parseFloat(getComputedStyle(el).fontSize);el.style.fontSize=Math.max(9,f*w*fill/tw).toFixed(1)+'px'}
+  if(tw>w*fill+.5){const f=parseFloat(getComputedStyle(el).fontSize);setFont(el,Math.max(9,f*w*fill/tw))}
   // the estimate can be a pixel or two off from what the browser draws (other fonts, other systems): check the real width
-  for(let i=0;i<8&&el.scrollWidth>el.clientWidth;i++){const f=parseFloat(getComputedStyle(el).fontSize);if(f<=9)break;el.style.fontSize=Math.max(9,f*.97).toFixed(1)+'px'}}
+  for(let i=0;i<8&&el.scrollWidth>el.clientWidth;i++){const f=parseFloat(getComputedStyle(el).fontSize);if(f<=9)break;setFont(el,Math.max(9,f*.97))}}
 const PHONE={credit:{fill:.94,min:11},win:{fill:.94,min:11}};
 function fitAmt(el,cfg){const v=+el.dataset.v||0;el.style.fontSize='';const w=el.clientWidth;if(!w)return;
   const opts=[fmt(v)]; // always the exact amount with cents; the font shrinks if it doesn't fit
   for(const o of opts){el.textContent=o;if(textW(el)<=w*cfg.fill){done();return}}
   // even the short form is too wide: shrink it, but not below the minimum size
-  const f=parseFloat(getComputedStyle(el).fontSize),tw=textW(el);el.style.fontSize=Math.max(cfg.min,f*w*cfg.fill/tw).toFixed(1)+'px';done();
+  const f=parseFloat(getComputedStyle(el).fontSize),tw=textW(el);setFont(el,Math.max(cfg.min,f*w*cfg.fill/tw));done();
   function done(){const ab=el.textContent!==fmt(v);el.classList.toggle('abbr',ab);el.closest('.m')?.setAttribute('title',ab?'Exact: '+fmt(v):'')}}
 function fitNums(){
   const narrow=machine.classList.contains('narrow');
   for(const id of ['credit','win']){const e=$(id);if(narrow)fitAmt(e,PHONE[id]);else{e.textContent=fmt(+e.dataset.v||0);e.classList.remove('abbr');shrinkToFit(e,1)}}
   // symmetric row: Credit and Win share the smaller of their two sizes
-  if(narrow){const c=$('credit'),w=$('win'),m=Math.min(parseFloat(getComputedStyle(c).fontSize),parseFloat(getComputedStyle(w).fontSize))+'px';c.style.fontSize=w.style.fontSize=m}
+  if(narrow){const c=$('credit'),w=$('win'),m=Math.min(parseFloat(getComputedStyle(c).fontSize),parseFloat(getComputedStyle(w).fontSize));setFont(c,m);setFont(w,m)}
   const b=$('bet'),bv=+b.dataset.v||0;b.textContent=narrow&&Number.isInteger(bv)?bv.toLocaleString('en-US'):fmt(bv);shrinkToFit(b,1);
   shrinkToFit($('bet2'),1);document.querySelectorAll('.jp span:last-child').forEach(e=>shrinkToFit(e,1));placeHalo();
 }
 // the Win amount while it counts: all digits are equally wide, so its size can only change when it gets longer
 function countWin(v){const e=$('win'),t=fmt(v);if(t.length===e.textContent.length){e.dataset.v=v;e.textContent=t}else{setAmt('win',v);fitNums()}}
-addEventListener('resize',()=>requestAnimationFrame(fitNums));
+addEventListener('resize',()=>requestAnimationFrame(()=>{readTextSize();fitNums()}));
 function renderJps(n){
   $('jps').innerHTML=JPS.map(k=>{const need=Engine.NEED[k],got=n?Math.min(n[k],need):0;
     return `<div class="jp ${k}${n&&got>=need?' done':''}" id="jp${k}"><span class="jb">${bellSvg(k)}<em>${n?got+'/'+need:need+'&times;'}</em></span><b>${cap(k)}</b><span>${fmt(Engine.jpValue(k,bet(),S.extra))}</span></div>`}).join('');
@@ -902,7 +908,7 @@ function start(d){
   turbo=S.turbo;
   grid=Engine.spinGrid(Math.random);
   while(Engine.bellCount(grid)>=Engine.TRIGGER)grid=Engine.spinGrid(Math.random);
-  renderJps();drawGrid(grid);logo();renderBar();fit();fitNums();
+  readTextSize();renderJps();drawGrid(grid);logo();renderBar();fit();fitNums();
 }
 window.claude?.hot?.snapshot?.(saved);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

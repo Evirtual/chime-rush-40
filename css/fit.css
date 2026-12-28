@@ -34,7 +34,7 @@
 .setrow .t{min-width:0}
 .setrow b{display:block;font-weight:700;line-height:1.25}
 .setrow small{display:block;font-size:13px;line-height:1.25;color:#d9c8b8}
-.sheet .setrow .key{flex:none;min-width:88px;min-height:40px;padding:4px 12px;font-size:14px}
+.sheet .setrow .key{flex:none;white-space:nowrap;min-width:88px;min-height:40px;padding:4px 12px;font-size:14px}
 button.setrow{cursor:pointer}
 button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 .tgl{flex:none;width:44px;height:26px;border-radius:13px;box-sizing:border-box;padding:2px;background:#ffffff24;border:1px solid #ffffff40;transition:background .15s}
@@ -58,7 +58,7 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 #th:is([data-fit="2"],[data-fit="3"]) .tabpane{gap:12px}
 #th:is([data-fit="2"],[data-fit="3"]) .setrow small{display:none}
 #th:is([data-fit="2"],[data-fit="3"]) .quick .rows{display:flex;flex-wrap:wrap}
-#th:is([data-fit="2"],[data-fit="3"]) .quick .setrow{flex:1 1 45%;width:auto;min-height:46px;padding:3px 10px;border-top:0;box-shadow:0 0 0 .5px #ffffff1f}
+#th:is([data-fit="2"],[data-fit="3"]) .quick .setrow{flex:1 1 45%;width:auto;min-width:min-content;min-height:46px;padding:3px 10px;border-top:0;box-shadow:0 0 0 .5px #ffffff1f}
 #th:is([data-fit="2"],[data-fit="3"]) .quick .over{flex-basis:100%}
 #th:is([data-fit="2"],[data-fit="3"]) .tile{padding:6px 4px}
 #th:is([data-fit="2"],[data-fit="3"]) .pv{display:none}
@@ -131,14 +131,14 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
   .machine.narrow .betgrp .key.round{width:46px;height:46px}
 }
 /* jackpot bell-count badges: readable on small phones too (normal phones keep their size) */
-.machine.narrow .jp .jb em{font-size:9.5px}
-@media (max-width:370px){.machine.narrow .jp .jb em,.machine.narrow .jp.GRAND .jb em{font-size:10.5px}}
-@media (max-width:330px){.machine.narrow .jp .jb em,.machine.narrow .jp.GRAND .jb em{font-size:12.5px}}
-@media (max-width:300px){.machine.narrow .jp .jb em,.machine.narrow .jp.GRAND .jb em{font-size:14.5px}}
+.machine.narrow .jp .jb em{font-size:calc(9.5px*var(--tc,1))}
+@media (max-width:370px){.machine.narrow .jp .jb em,.machine.narrow .jp.GRAND .jb em{font-size:calc(10.5px*var(--tc,1))}}
+@media (max-width:330px){.machine.narrow .jp .jb em,.machine.narrow .jp.GRAND .jb em{font-size:calc(12.5px*var(--tc,1))}}
+@media (max-width:300px){.machine.narrow .jp .jb em,.machine.narrow .jp.GRAND .jb em{font-size:calc(14.5px*var(--tc,1))}}
 
 /* ---------- desktop cabinet on a smaller tablet or laptop ---------- */
 .machine.wide:not(.short) .betgrp .key.round{width:48px;height:48px}
-.machine.wide:not(.short) .jp .jb em{font-size:13px}
+.machine.wide:not(.short) .jp .jb em{font-size:calc(13px*var(--tc,1))}
 .machine.wide:not(.short) #refill{min-height:44px}
 
 /* ---------- short screens: info | reels | controls ---------- */
@@ -149,9 +149,9 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 .short .tag{display:none}
 .short .jps{grid-column:1;grid-row:2;gap:5px}
 .short .jp{padding:4px 10px}
-.short .jp b{font-size:14px}
-.short .jp span{font-size:20px}
-.short .jp .jb em{font-size:13px}
+.short .jp b{font-size:calc(14px*var(--tc,1))}
+.short .jp span{font-size:calc(20px*var(--tc,1))}
+.short .jp .jb em{font-size:calc(13px*var(--tc,1))}
 .short .disp{grid-column:1;grid-row:3;height:auto;min-height:64px;margin:6px 0}
 /* a two-line message fits the same height, so the panel never grows */
 .short .disp .pop{gap:2px}
@@ -160,32 +160,32 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 .short .disp .sub,.short .disp .lbl{font-size:14px}
 .short .meters{grid-column:1;grid-row:4;gap:5px;align-self:end}
 .short .m{padding:4px 10px}
-.short .m small{font-size:13px}
-.short .m output{font-size:19px}
+.short .m small{font-size:calc(13px*var(--tc,1))}
+.short .m output{font-size:calc(19px*var(--tc,1))}
 .short #winBox{min-height:52px}
 .short .reelwrap{grid-column:2;grid-row:1/5;align-self:stretch}
-.short .cell .v{font-size:15px}
+.short .cell .v{font-size:calc(15px*var(--tc,1))}
 .machine.short .deck{grid-column:3;grid-row:1/5;margin:0;padding:0;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:10px}
 .short .betgrp{justify-content:space-between;order:1}
 .machine.short .betgrp .key.round{width:52px;height:52px;font-size:24px}
 .short .betgrp .val{min-width:0}
 .short .betgrp .val small{font-size:13px}
 .short .betgrp .val output{font-size:20px}
-.short .start{order:2;align-self:center;width:132px;height:132px;font-size:24px}
+.short .start{order:2;align-self:center;width:132px;height:132px;font-size:calc(24px*var(--tc,1))}
 .short .keys{order:3;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .short .keys .key{min-height:54px;font-size:15px;flex-direction:column;gap:2px;padding:4px}
 .machine.short #more{display:flex}
 .short .base{display:none}
 
 /* jackpot plaques on small phones: labels and bell-count badges stay readable */
-@media (max-width:370px){.machine.narrow .jp b{font-size:11.5px;letter-spacing:.8px}}
-@media (max-width:330px){.machine.narrow .jp b{font-size:12px;letter-spacing:.3px}}
-@media (max-width:300px){.machine.narrow .jp b{font-size:13px;letter-spacing:0}}
+@media (max-width:370px){.machine.narrow .jp b{font-size:calc(11.5px*var(--tc,1));letter-spacing:.8px}}
+@media (max-width:330px){.machine.narrow .jp b{font-size:calc(12px*var(--tc,1));letter-spacing:.3px}}
+@media (max-width:300px){.machine.narrow .jp b{font-size:calc(13px*var(--tc,1));letter-spacing:0}}
 @media (max-width:330px){.machine.narrow .betgrp .val small,.machine.narrow .m small{font-size:12px;letter-spacing:.4px}}
 @media (max-width:300px){.machine.narrow .betgrp .val small,.machine.narrow .m small{font-size:13px;letter-spacing:0}}
 .vol input{flex:1;min-width:0;width:0;height:40px;accent-color:var(--gold)}
 .vol output{min-width:40px;text-align:right;font-weight:700}
-@media (max-width:300px){.machine.narrow .jp.GRAND b{font-size:13px;letter-spacing:2px}}
+@media (max-width:300px){.machine.narrow .jp.GRAND b{font-size:calc(13px*var(--tc,1));letter-spacing:2px}}
 @media (max-width:300px){.machine.narrow #auto,.machine.narrow #turbo,.machine.narrow #gam,.machine.narrow #more{font-size:13.5px}}
 
 /* ---------- layers over the whole page end in the colours of the phone's bars ----------
@@ -211,15 +211,41 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 
 /* ---------- the version: the Menu's last line on every tab, just above the buttons ----------
    It keeps its height while still empty, so a tab fitted before it arrives still fits after. */
-#th#th .ver{flex:none;margin:8px 0 0;min-height:16px;font-size:12px;line-height:16px;text-align:center;color:#d9c8b8}
+#th#th .ver{flex:none;margin:8px 0 0;min-height:16px;font-size:12px;line-height:1.334;display:grid;align-content:center;text-align:center;color:#d9c8b8}
 @media (min-width:601px),(orientation:landscape){#th .sfoot{margin-top:4px;padding-top:8px;padding-bottom:10px}}
 @media (max-width:600px) and (orientation:portrait){
   #th#th .ver{margin-top:auto;padding-top:8px}
   #th .sfoot{margin-top:0;padding-top:8px}
-  #th#th[data-fit="3"] .ver{padding-top:3px;min-height:14px;line-height:14px}
+  #th#th[data-fit="3"] .ver{margin-bottom:1px;padding-top:3px;min-height:14px;line-height:1.167}
   #th[data-fit="3"] .sfoot{padding-top:4px}
 }
 @media (max-height:620px) and (orientation:landscape){   /* the smallest phones on their side */
-  #th#th[data-fit="3"] .ver{margin:2px 0 -6px;min-height:14px;line-height:14px}
+  #th#th[data-fit="3"] .ver{margin:2px 0 -6px;min-height:14px;line-height:1.167}
   #th#th[data-fit="3"] .quick .setrow{min-height:36px}
+}
+
+/* text that has no room to grow (jackpots, START, bell values, the amounts on a sideways phone) keeps its normal size when the
+   phone's text size is above 100%: --tc is 1 up to 100% and 1/size above it, set in js/app.js (readTextSize) */
+@media (max-width:300px){#visOpts .opt{font-size:calc(13px*var(--tc,1))}.thtabs .key,#gameTab .setrow .key{font-size:calc(14px*var(--tc,1))}#gameTab .setrow{font-size:calc(15px*var(--tc,1))}}
+
+/* small labels: measured from the capitals where the browser can (text-box), so their middle is the label's middle at any text size.
+   The em in the badge's padding is what the trim takes off. START is a flex box, which cannot be trimmed: Rubik stands .035em high in it */
+@supports (text-box:trim-both cap alphabetic){
+  .hist i,#th#th .ver,.jp .jb em,#th:is([data-fit="2"],[data-fit="3"]) .setrow b{text-box:trim-both cap alphabetic}
+  .hist i,#th#th .ver{display:block;align-content:center;text-align:center}
+  .jp .jb em{padding-top:.3em;padding-bottom:.3em}
+  .machine.narrow .jp .jb em{padding-top:.35em;padding-bottom:.35em}
+}
+.machine .start{padding-top:.08em;padding-bottom:0}
+
+/* rows with a button: as much room above and below it as beside it. Where the tab would not fit with that, fitTab takes this room
+   away first (data-room 2, 1, 0), before it hides anything */
+#th#th[data-room="2"] .setrow:has(>.key){padding-top:11px;padding-bottom:11px}
+#th#th[data-room="1"] .setrow:has(>.key){padding-top:7px;padding-bottom:7px}
+#th[data-room="2"]:is([data-fit="0"],[data-fit="1"]) .setrow{min-height:54px}
+#th#th[data-room="2"]:is([data-fit="2"],[data-fit="3"]) .setrow:has(>.key){padding-top:9px;padding-bottom:9px}
+#th#th[data-room="2"][data-fit="2"] .quick .setrow{min-height:50px}
+@media (max-height:620px) and (orientation:landscape){
+  #th#th[data-room="2"] .rows .setrow:has(>.key){padding-top:8px;padding-bottom:8px}
+  #th#th[data-room="2"][data-fit] .quick .setrow{min-height:42px}
 }

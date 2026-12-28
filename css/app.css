@@ -51,11 +51,11 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 .jp::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff40 50%,transparent 70%);transform:translateX(-100%);animation:shine 5s infinite}
 .jp:nth-child(2)::after{animation-delay:1.2s}.jp:nth-child(3)::after{animation-delay:2.4s}.jp:nth-child(4)::after{animation-delay:3.6s}
 @keyframes shine{0%,70%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
-.jp b{font:400 14px Bungee,sans-serif;flex:1}
+.jp b{font:400 14px Bungee,sans-serif;font-size:calc(14px*var(--tc,1));flex:1}
 .jb{position:relative;width:34px;height:34px;flex:none}.jb svg{width:100%;height:100%;filter:drop-shadow(0 2px 2px #0008)}
-.jb em{position:absolute;bottom:-5px;right:-10px;font:400 12px Bungee,sans-serif;font-style:normal;background:#000b;border:1px solid #fff6;border-radius:6px;padding:0 4px;color:#fff}
+.jb em{position:absolute;bottom:-5px;right:-10px;font:400 12px Bungee,sans-serif;font-size:calc(12px*var(--tc,1));font-style:normal;background:#000b;border:1px solid #fff6;border-radius:6px;padding:0 4px;color:#fff}
 .jp.done{box-shadow:0 0 0 3px #fff,0 0 18px #fff}
-.jp span{font:400 30px Bungee,sans-serif;color:#fff;text-shadow:0 2px 0 #0008;white-space:nowrap}
+.jp span{font:400 30px Bungee,sans-serif;font-size:calc(30px*var(--tc,1));color:#fff;text-shadow:0 2px 0 #0008;white-space:nowrap}
 .jp.GRAND{background:linear-gradient(#ff3b4a,#8a0716)}.jp.MAJOR{background:linear-gradient(#22c24a,#05501a)}
 .jp.MINOR{background:linear-gradient(#3d73ff,#0c2477)}.jp.MINI{background:linear-gradient(#b14cf0,#4a0c78)}
 .jp.flash{animation:fl .2s 14 alternate}
@@ -83,7 +83,7 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 .cell svg{width:84%;height:84%;filter:drop-shadow(0 3px 2px #0009)}
 .pic{display:block;width:84%;height:84%;position:relative}
 .pic::before{content:"";position:absolute;inset:-6px -6px -9px;background:0 0/100% 100% no-repeat}
-.cell .v{position:absolute;left:0;right:0;top:50%;text-align:center;font:400 16px Bungee,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 2px 0 #000,0 0 6px #000}
+.cell .v{position:absolute;left:0;right:0;top:50%;text-align:center;font:400 16px Bungee,sans-serif;font-size:calc(16px*var(--tc,1));color:#fff;text-shadow:0 0 3px #000,0 2px 0 #000,0 0 6px #000}
 .cell.hit{animation:hit .4667s step-end infinite alternate;z-index:1}
 .cell.hit::before{content:"";position:absolute;inset:3px;border-radius:8px;border:2px solid #fff2a8;box-shadow:0 0 12px #ffd24a,inset 0 0 12px #ffd24a66}
 .cell.dim{opacity:.3}
@@ -130,7 +130,7 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
 .key.green{--c1:#3ee07a;--c2:#11883a;--edge:#064a1d}
 .key.on{box-shadow:inset 0 2px 0 #ffffff88,0 5px 0 var(--edge),0 0 16px 3px var(--c1);filter:brightness(1.25)}
 .key.on::after{content:"";width:8px;height:8px;border-radius:50%;background:#bfffd0;box-shadow:0 0 6px #5dff9a}
-.start{width:118px;height:118px;padding:1px 6px;border-radius:50%;border:0;background:radial-gradient(circle at 50% 35%,#fff6c0,#ffd03a 35%,#e08a00 75%,#9a5200);box-shadow:inset 0 3px 0 #fff9,inset 0 -6px 10px #7a3a00,0 7px 0 #6a3500,0 0 0 3px #b86a00,0 0 0 6px #ffc83a,0 10px 18px #000b;font:400 21px Bungee,sans-serif;color:#4a1800;text-shadow:0 1px 0 #fff8;transition:transform .06s,box-shadow .06s}
+.start{width:118px;height:118px;padding:1px 6px;border-radius:50%;border:0;background:radial-gradient(circle at 50% 35%,#fff6c0,#ffd03a 35%,#e08a00 75%,#9a5200);box-shadow:inset 0 3px 0 #fff9,inset 0 -6px 10px #7a3a00,0 7px 0 #6a3500,0 0 0 3px #b86a00,0 0 0 6px #ffc83a,0 10px 18px #000b;font:400 21px Bungee,sans-serif;font-size:calc(21px*var(--tc,1));color:#4a1800;text-shadow:0 1px 0 #fff8;transition:transform .06s,box-shadow .06s}
 .start:active:not(:disabled){transform:translateY(5px);box-shadow:inset 0 3px 0 #fff9,inset 0 -6px 10px #7a3a00,0 2px 0 #6a3500,0 0 0 3px #b86a00,0 0 0 6px #ffc83a}
 .start:disabled{filter:grayscale(.6) brightness(.6);cursor:not-allowed}
 .start.collect{background:radial-gradient(circle at 50% 35%,#d0ffe0,#3ee07a 35%,#11883a 75%,#064a1d);color:#02240c;box-shadow:inset 0 3px 0 #fff9,inset 0 -6px 10px #064a1d,0 7px 0 #03300f,0 0 0 3px #0b6a2a,0 0 0 6px #3ee07a,0 10px 18px #000b}
@@ -160,7 +160,7 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
 .gbtns{display:flex;gap:8px;margin:6px 0}
 .gbtns .key{min-height:40px;min-width:80px}
 .hist{display:flex;gap:4px}
-.hist i{width:16px;height:22px;border-radius:3px;background:#fff;font:700 11px/22px Rubik;text-align:center;font-style:normal}
+.hist i{width:16px;height:22px;border-radius:3px;background:#fff;font:700 11px/1 Rubik;display:grid;place-content:center;font-style:normal}
 
 /* rules: prizes and lines */
 .ov{position:fixed;inset:0;background:#000c;display:none;place-items:center;--pt:max(16px,var(--safe-top));--pb:max(16px,var(--safe-bottom));padding:var(--pt) max(16px,var(--safe-side)) var(--pb);z-index:9}
@@ -168,7 +168,7 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
 .sheet{max-width:640px;max-height:min(88vh,calc(100dvh - var(--pt) - var(--pb)));box-sizing:border-box;overflow:auto;background:#1d0610;border:3px solid var(--gold);border-radius:16px;padding:18px}
 .sheet h2{font:400 24px Bungee,sans-serif;color:var(--gold);margin:0 0 8px}
 .sheet h3{margin:16px 0 6px;color:#ffd98a}
-.pt{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px}
+.pt{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(205px,12.8em)),1fr));gap:8px}
 .pt>div{background:#0006;border-radius:8px;padding:8px 10px;display:flex;gap:10px;align-items:center;font-size:13px;line-height:1.35;min-width:0}
 .pt svg{width:40px;height:40px;flex:none}
 .pt table{border-collapse:collapse;flex:1;white-space:nowrap}
@@ -189,13 +189,13 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
 .narrow .tag{font-size:13px}
 .narrow .cab{padding:10px}
 .narrow .jp{padding:6px 10px}
-.narrow .jp b{font-size:12px}.narrow .jp span{font-size:21px}
+.narrow .jp b{font-size:calc(12px*var(--tc,1))}.narrow .jp span{font-size:calc(21px*var(--tc,1))}
 .narrow .disp{height:112px;margin:10px 0}
 .narrow .big{font-size:46px}.narrow .lbl{font-size:19px}
 .narrow .reelwrap{grid-template-columns:8px minmax(0,1fr) 8px;gap:4px;padding:6px}
 .narrow .reels{height:340px}
 .narrow .cell{height:85px}
-.narrow .cell .v{font-size:13px}
+.narrow .cell .v{font-size:calc(13px*var(--tc,1))}
 .narrow .m output{font-size:19px}
 .narrow .deck{grid-template-columns:minmax(0,1fr) auto;margin:12px -2px 0}
 .narrow .keys{grid-column:1/-1;order:3}
@@ -205,7 +205,7 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
 .narrow .key.round{width:62px;height:62px}
 .narrow .betgrp{justify-content:space-between}
 .narrow .betgrp .val output{font-size:24px}
-.narrow .start{width:128px;height:128px;font-size:24px}
+.narrow .start{width:128px;height:128px;font-size:calc(24px*var(--tc,1))}
 .narrow .base{margin:12px -14px 0;padding:10px 14px 14px;grid-template-columns:minmax(0,1fr)}
 .narrow .grill{display:none}
 .narrow .bill .key{min-height:48px}
@@ -217,7 +217,7 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
 .wide .topper{grid-column:1;grid-row:1;margin:0 0 12px;padding:16px 12px 14px;border-radius:22px}
 .wide .logo{font-size:34px}.wide .tag{font-size:12px}
 .wide .jps{grid-column:1;grid-row:2;grid-template-columns:minmax(0,1fr);gap:7px}
-.wide .jp span{font-size:24px}
+.wide .jp span{font-size:calc(24px*var(--tc,1))}
 .wide .disp{grid-column:1;grid-row:3;height:118px;margin:12px 0}
 .wide .disp .big{font-size:42px}.wide .disp .lbl{font-size:18px}
 .wide .meters{grid-column:1;grid-row:4;grid-template-columns:minmax(0,1fr);gap:6px;margin:0}
@@ -226,7 +226,7 @@ svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 
 .wide .reelwrap{grid-column:2;grid-row:1/5;align-self:stretch;align-content:center}
 .wide .reels{height:calc(var(--ch)*4)}
 .wide .cell{height:var(--ch)}
-.wide .cell .v{font-size:20px}
+.wide .cell .v{font-size:calc(20px*var(--tc,1))}
 .wide .deck{grid-column:1/-1;grid-row:5;margin:16px 0 0;grid-template-columns:auto auto minmax(0,1fr) auto}
 .wide .keys{grid-template-columns:repeat(3,112px)}
 .wide .start{order:5}
@@ -258,9 +258,9 @@ html.phone body::before,html.phone body::after,html.phone .vignette{display:none
 .narrow .jp{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:3px 4px;padding:6px 3px;border-radius:10px;text-align:center}
 .narrow .jp .jb{display:flex;align-items:center;gap:2px;width:auto;height:18px}
 .narrow .jp .jb svg{width:16px;height:16px}
-.narrow .jp .jb em{position:static;font-size:9.5px;padding:0 3px;border-radius:4px;line-height:1.4}
-.narrow .jp b{flex:none;font-size:10.5px}
-.narrow .jp span:last-child{grid-column:1/-1;font-size:14px;letter-spacing:-.3px}
+.narrow .jp .jb em{position:static;font-size:calc(9.5px*var(--tc,1));padding:0 3px;border-radius:4px;line-height:1.4}
+.narrow .jp b{flex:none;font-size:calc(10.5px*var(--tc,1))}
+.narrow .jp span:last-child{grid-column:1/-1;font-size:calc(14px*var(--tc,1));letter-spacing:-.3px}
 .narrow .disp{height:var(--dh,60px);margin:6px 0}
 .narrow .disp .big{font-size:32px}.narrow .disp .lbl{font-size:15px}.narrow .disp .sub{font-size:11.5px}
 .narrow .reelwrap{grid-template-columns:minmax(0,1fr);padding:4px;gap:0}
@@ -268,7 +268,7 @@ html.phone body::before,html.phone body::after,html.phone .vignette{display:none
 .narrow .cell{height:var(--ch)}
 .narrow .meters{margin-top:6px}
 .narrow .deck{margin:6px 0 0;padding:10px;gap:10px}
-.narrow .start{width:116px;height:116px;font-size:20px;letter-spacing:.2px}
+.narrow .start{width:116px;height:116px;font-size:calc(20px*var(--tc,1));letter-spacing:.2px}
 .narrow .start small{font-size:10.5px;max-width:80%}
 .narrow{background:none;box-shadow:none;border-radius:0;padding:4px 6px 8px}
 .narrow .key.round{width:52px;height:52px;font-size:24px}
@@ -333,7 +333,7 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 .narrow #auto.on::after,.narrow #turbo.on::after{display:none}
 .narrow #gam:not(:disabled){background:color-mix(in srgb,#ff5a6a 26%,transparent);border-color:#ff5a6a;color:#fff}
 .narrow #gam:disabled{filter:none;opacity:.35}
-.narrow .start{grid-row:2;grid-column:7/11;justify-self:center;width:100px;height:100px;font-size:19px;margin-bottom:6px}
+.narrow .start{grid-row:2;grid-column:7/11;justify-self:center;width:100px;height:100px;font-size:calc(19px*var(--tc,1));margin-bottom:6px}
 .narrow .start small{font-size:10px}
 .narrow.tall .topper{display:block;margin:2px 0 10px;padding:0}
 .narrow.tall .logo{font-size:34px}.narrow.tall .tag{font-size:11.5px;margin-top:2px}
@@ -362,8 +362,8 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 #gRed{background:color-mix(in srgb,#ff3b4a 45%,transparent);border-color:#ff5a6a;color:#fff}
 #gBlk{background:#000000a0;border-color:#ffffff55;color:#fff}
 /* ===== type: Bungee only for the logo, Rubik everywhere else ===== */
-.jp b{font:800 12px/1 Rubik,sans-serif;letter-spacing:.8px;text-transform:uppercase}
-.jb em{font:800 10px/1.3 Rubik,sans-serif}
+.jp b{font:800 12px/1 Rubik,sans-serif;font-size:calc(12px*var(--tc,1));letter-spacing:.8px;text-transform:uppercase}
+.jb em{font:800 10px/1.3 Rubik,sans-serif;font-size:calc(10px*var(--tc,1))}
 .jp span:last-child{font-family:Rubik,sans-serif;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:0}
 .big{font-family:Rubik,sans-serif;font-weight:900;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
 .lbl{font-family:Rubik,sans-serif;font-weight:800;letter-spacing:1px;text-transform:uppercase}
@@ -377,16 +377,16 @@ body::before,body::after,.vignette,.lights,.grill,.bill .slot,.machine::before,.
 /* ===== phone breathing room ===== */
 .narrow{padding:12px 14px 20px}
 .narrow .jps{gap:6px}
-.narrow .jp b{font-size:10.5px;letter-spacing:.5px}
-.narrow .jp span:last-child{font-size:16px}
+.narrow .jp b{font-size:calc(10.5px*var(--tc,1));letter-spacing:.5px}
+.narrow .jp span:last-child{font-size:calc(16px*var(--tc,1))}
 .narrow .reelwrap{margin-top:2px}
 .narrow .deck{margin-top:12px;row-gap:12px;column-gap:8px}
 .narrow .deck>.m output{font-size:18px}
 .narrow .betgrp .val output{font-size:19px}
-.narrow .start{width:90px;height:90px;font-size:17px;margin:0}
+.narrow .start{width:90px;height:90px;font-size:calc(17px*var(--tc,1));margin:0}
 .narrow .start small{font-size:9.5px}
 .narrow #auto,.narrow #turbo,.narrow #gam,.narrow #more{min-height:var(--kh,62px);font-size:12.5px}
-.narrow .start{width:96px;height:96px;font-size:15px;letter-spacing:.3px;padding:0 6px}
+.narrow .start{width:96px;height:96px;font-size:calc(15px*var(--tc,1));letter-spacing:.3px;padding:0 6px}
 .narrow .start small{font-size:9px;max-width:76%;margin-top:2px}
 .start{overflow:hidden;white-space:nowrap}
 .start small{white-space:normal}
@@ -427,11 +427,11 @@ html.menufull #stage{visibility:hidden}
 .narrow .jp{position:relative;overflow:hidden}
 .narrow .jp.GRAND{grid-column:1/-1;display:flex;justify-content:space-between;padding:8px 14px;border-radius:14px;border-color:#ffffff55;
   box-shadow:0 0 18px #ff3b4a66,inset 0 1px 0 #ffffff55}
-.narrow .jp.GRAND b{font-size:14px;letter-spacing:2px}
+.narrow .jp.GRAND b{font-size:calc(14px*var(--tc,1));letter-spacing:2px}
 .narrow .jp.GRAND .jb svg{width:22px;height:22px}
-.narrow .jp.GRAND span:last-child{font-size:26px;grid-column:auto}
-.narrow .jp b{font-size:11px}
-.narrow .jp span:last-child{font-size:17px}
+.narrow .jp.GRAND span:last-child{font-size:calc(26px*var(--tc,1));grid-column:auto}
+.narrow .jp b{font-size:calc(11px*var(--tc,1))}
+.narrow .jp span:last-child{font-size:calc(17px*var(--tc,1))}
 .jp::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff55 50%,transparent 65%);transform:translateX(-120%);animation:sheen 4.5s step-end infinite;pointer-events:none}
 .jp.MAJOR::after{animation-delay:.5s}.jp.MINOR::after{animation-delay:1s}.jp.MINI::after{animation-delay:1.5s}
 .logo{background-size:100% 200%}
@@ -470,9 +470,9 @@ html.menufull #stage{visibility:hidden}
 .narrow .cab{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
 .narrow .deck{margin-top:auto}
 /* START: one clear word, no hint line */
-.start{font-size:22px;letter-spacing:.5px}
-.narrow .start{font-size:18px}
-.narrow .start.collect{font-size:15px}
+.start{font-size:calc(22px*var(--tc,1));letter-spacing:.5px}
+.narrow .start{font-size:calc(18px*var(--tc,1))}
+.narrow .start.collect{font-size:calc(15px*var(--tc,1))}
 /* amounts: stay inside their own column; JS shrinks the font when a number is too long */
 #credit,#bet,#bet2,#win,.jp span:last-child{display:block;min-width:0;max-width:100%;white-space:nowrap;overflow:visible}
 .deck>.m,.meters>.m,.betgrp .val{min-width:0}
@@ -518,11 +518,11 @@ html.menufull #stage{visibility:hidden}
 .machine.narrow .jp{border-radius:14px;border:1px solid #ffffff33;box-shadow:inset 0 1px 0 #ffffff40;height:54px;box-sizing:border-box;padding:6px 4px;
   display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;justify-content:center;align-content:center;align-items:center;gap:2px 6px}
 .machine.narrow .jp .jb{height:18px}
-.machine.narrow .jp b{font-size:11px;letter-spacing:1px}
-.machine.narrow .jp span:last-child{grid-column:1/-1;font-size:18px;text-align:center}
+.machine.narrow .jp b{font-size:calc(11px*var(--tc,1));letter-spacing:1px}
+.machine.narrow .jp span:last-child{grid-column:1/-1;font-size:calc(18px*var(--tc,1));text-align:center}
 .machine.narrow .jp.GRAND{grid-column:1/-1;height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;box-shadow:inset 0 1px 0 #ffffff55,0 0 16px #ff3b4a55}
-.machine.narrow .jp.GRAND b{flex:1;text-align:left;font-size:14px;letter-spacing:2px}
-.machine.narrow .jp.GRAND span:last-child{font-size:28px;text-align:right}
+.machine.narrow .jp.GRAND b{flex:1;text-align:left;font-size:calc(14px*var(--tc,1));letter-spacing:2px}
+.machine.narrow .jp.GRAND span:last-child{font-size:calc(28px*var(--tc,1));text-align:right}
 /* message: fixed height so nothing jumps; one line when idle */
 .machine.narrow .disp{height:var(--dh,44px);margin:0;display:flex;align-items:center;justify-content:center}
 /* phone: Gamble fits the banner's own height, so opening it never moves the reels */
@@ -533,7 +533,7 @@ html.menufull #stage{visibility:hidden}
 .machine.narrow .gbtns{margin:0;gap:6px}
 .machine.narrow .gbtns .key{min-height:34px;min-width:64px}
 .machine.narrow .hist{gap:3px}
-.machine.narrow .hist i{width:14px;height:20px;line-height:20px;font-size:10px}
+.machine.narrow .hist i{width:14px;height:20px;font-size:10px}
 .machine.narrow .pop.idle .sub{display:none}
 .machine.narrow .pop.idle .lbl{font-size:16px;letter-spacing:2px}
 .machine.narrow .disp .big{font-size:28px;line-height:1.05}
@@ -546,7 +546,7 @@ html.menufull #stage{visibility:hidden}
 .machine.narrow .deck>.m small{align-self:center;line-height:16px}
 .machine.narrow .deck>.m output{align-self:center}
 .machine.narrow .betgrp{align-self:start;margin:16px 0 0}
-.machine.narrow .betgrp .val small{top:-17px;line-height:16px}
+.machine.narrow .betgrp .val small{top:-17px;height:16px;line-height:1;display:grid;align-content:center}
 .machine.narrow.tall .topper .logo{font-size:34px}
 /* ===== screen design v5: centred jackpot ladder + Bell Rush meter band ===== */
 .machine.narrow .jps{gap:8px}
@@ -554,16 +554,16 @@ html.menufull #stage{visibility:hidden}
   border:1.5px solid color-mix(in srgb,#ffd24a 70%,transparent);box-shadow:inset 0 1px 0 #ffffff55,inset 0 -8px 14px #0000004d,0 0 0 1px #00000066}
 .machine.narrow .jp .jb{position:absolute;left:6px;top:5px;height:auto}
 .machine.narrow .jp .jb svg{width:14px;height:14px}
-.machine.narrow .jp .jb em{font-size:8.5px}
-.machine.narrow .jp b{font-size:10.5px;letter-spacing:1.5px;opacity:.95}
-.machine.narrow .jp span:last-child{font-size:19px;line-height:1.1;text-align:center;max-width:100%}
+.machine.narrow .jp .jb em{font-size:calc(8.5px*var(--tc,1))}
+.machine.narrow .jp b{font-size:calc(10.5px*var(--tc,1));letter-spacing:1.5px;opacity:.95}
+.machine.narrow .jp span:last-child{font-size:calc(19px*var(--tc,1));line-height:1.1;text-align:center;max-width:100%}
 .machine.narrow .jp.GRAND{height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:4px 16px;
   border:2px solid #ffd24a;box-shadow:inset 0 1px 0 #ffffff66,inset 0 -10px 18px #00000059,0 0 0 1px #000a,0 10px 18px -4px #ff3b4a66}
 /* (the red glow falls downward: straight out, it lit the top edge of the screen and the status bar above no longer matched) */
 .machine.narrow .jp.GRAND .jb{left:12px;top:50%;transform:translateY(-50%)}
 .machine.narrow .jp.GRAND .jb svg{width:24px;height:24px}
-.machine.narrow .jp.GRAND b{flex:none;text-align:center;font-size:12px;letter-spacing:3px}
-.machine.narrow .jp.GRAND span:last-child{font-size:32px;text-align:center}
+.machine.narrow .jp.GRAND b{flex:none;text-align:center;font-size:calc(12px*var(--tc,1));letter-spacing:3px}
+.machine.narrow .jp.GRAND span:last-child{font-size:calc(32px*var(--tc,1));text-align:center}
 .machine.narrow .jp .jb{display:flex;align-items:center;gap:2px}
 /* Bell Rush meter (the idle message) */
 .meter{display:flex;align-items:center;justify-content:center;gap:10px}
@@ -581,7 +581,7 @@ html.menufull #stage{visibility:hidden}
 .machine.narrow .jp .jb,.machine.narrow .jp.GRAND .jb{position:static;transform:none;display:flex;align-items:center;gap:2px}
 .machine.narrow .jp span:last-child,.machine.narrow .jp.GRAND span:last-child{grid-column:1/-1}
 .machine.narrow .jp.GRAND .jb svg{width:16px;height:16px}
-.machine.narrow .jp.GRAND .jb em{font-size:9.5px}
+.machine.narrow .jp.GRAND .jb em{font-size:calc(9.5px*var(--tc,1))}
 .machine.narrow .jp,.machine.narrow .jp.GRAND{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:center;align-items:center;column-gap:5px;row-gap:1px}
 .machine.narrow .jp b{flex:none;width:auto;margin:0;padding:0;text-align:center}
 .machine.narrow .jp span:last-child,.machine.narrow .jp.GRAND span:last-child{flex:0 0 100%}

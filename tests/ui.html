@@ -710,6 +710,63 @@ async function layoutAt(label,w,h){
           if(seen(foot))ok(Math.min(...[...foot.querySelectorAll('button')].filter(seen).map(e=>R(e).top))>=x.bottom+3,`${k}: the version touches the buttons`)}
         th.classList.remove('show');await sleep(250);
       });
+    // Android's text size setting multiplies every font size and every line height in px, also those a script sets, but no box
+    const scaleText=k=>{
+      const go=rules=>{for(const r of rules){const s=r.style;
+        if(s){const raw=!s.getPropertyValue('font-size')&&s.getPropertyValue('font').match(/^(\d+ )(.+)\/(\S+) (\D.*)$/);   // a font with a var() in it is kept as it was written
+          if(raw)s.setProperty('font',`${raw[1]}calc((${raw[2]}) * ${k})/${/px/.test(raw[3])?`calc(${raw[3]} * ${k})`:raw[3]} ${raw[4]}`);
+          else for(const p of ['font-size','line-height']){const v=s.getPropertyValue(p);if(/px|v[wh]|cqw|var\(/.test(v))s.setProperty(p,`calc((${v}) * ${k})`,s.getPropertyPriority(p))}}
+        if(r.cssRules)go(r.cssRules)}};
+      for(const s of W.document.styleSheets){let r;try{r=s.cssRules}catch{continue}go(r)}   // (not the font service's own sheet)
+      const P=W.HTMLElement.prototype,d=Object.getOwnPropertyDescriptor(P,'style');
+      Object.defineProperty(P,'style',{configurable:true,set(v){d.set.call(this,v)},get(){return new Proxy(d.get.call(this),{get:(s,p)=>typeof s[p]==='function'?s[p].bind(s):s[p],set:(s,p,v)=>{s[p]=p==='fontSize'&&v?`calc((${v}) * ${k})`:v;return true}})}});
+      W.dispatchEvent(new W.Event('resize'))};
+    for(const [w,h] of [[280,653],[412,919],[844,390],[1366,768]])
+      await t(`labels at ${w}x${h}: the text is in the middle of its label and inside it, also with the phone's text at 85% or 130%`,async()=>{
+        const faults=[],R=e=>e.getBoundingClientRect(),pen=document.createElement('canvas').getContext('2d');
+        // a browser that cannot measure from the capitals (text-box, before Chrome 133) rounds the font's height to whole pixels
+        const exact=W.CSS.supports('text-box','trim-both cap alphabetic'),small=exact?.6:1.2;
+        // how far the middle of the capitals and digits is below the middle of the label (above it: less than 0)
+        const off=el=>{const n=[...el.childNodes].find(c=>c.nodeType===3&&c.data.trim()),D=W.document,c=W.getComputedStyle(el),z=R(el).height/el.offsetHeight||1;
+          pen.font=`${c.fontWeight} 200px ${c.fontFamily}`;const cap=pen.measureText('H').actualBoundingBoxAscent/200*parseFloat(c.fontSize)*z;
+          const line=D.createElement('span'),foot=D.createElement('i');line.style.cssText='all:unset';foot.style.cssText='all:unset;display:inline-block;width:0;height:0';
+          n.replaceWith(line);line.append(foot,n);const base=R(foot).bottom;line.replaceWith(n);const r=R(el);return base-cap/2-(r.top+r.bottom)/2};   // an empty inline block stands on the baseline
+        try{for(const k of [1,.85,1.3]){
+          await load(w,h);await W.document.fonts.ready;if(k!==1)scaleText(k);await sleep(120);let n=0;
+          const q=s=>[...W.document.querySelectorAll(s)].filter(e=>e.checkVisibility({visibilityProperty:true})),say=(e,m)=>faults.push(`${k*100}% "${e.textContent.trim().slice(0,24)}" ${m}`);
+          const mid=(s,most,pad=0)=>{const l=q(s);ok(l.length,'nothing to measure: '+s);for(const e of l){n++;const o=off(e)-pad;if(!(Math.abs(o)<=most))say(e,o.toFixed(2)+'px off the middle')}};
+          // the text itself inside its box (what a label cuts off, or runs out of)
+          const fits=(s,box)=>{for(const e of q(s)){n++;const g=W.document.createRange();g.selectNodeContents(e);const x=g.getBoundingClientRect(),b=R(box?e.closest(box):e);
+            if(x.left<b.left-1||x.right>b.right+1)say(e,'is cut off or sticks out sideways');else if((x.top+x.bottom)/2-x.height*.36<b.top||(x.top+x.bottom)/2+x.height*.36>b.bottom)say(e,'is cut off above or below')}};
+          const apart=(a,b)=>{for(const e of q(a)){const o=e.parentElement.querySelector(b);if(!o)continue;const g=W.document.createRange();g.selectNodeContents(e);const x=g.getBoundingClientRect(),y=R(o);if(x.right>y.left+1&&y.right>x.left+1&&x.bottom>y.top+1&&y.bottom>x.top+1)say(e,'runs into '+(o.textContent.trim()||'its switch'))}};
+          const plaques=()=>{mid('.jp .jb em',small);fits('.jp b','.jp');fits('.jp span:last-child','.jp');if(w>=600)for(const j of q('.jp')){const a=W.document.createRange(),b=W.document.createRange();a.selectNodeContents(j.querySelector('b'));b.selectNodeContents(j.lastElementChild);if(a.getBoundingClientRect().right>b.getBoundingClientRect().left)say(j,'name runs into the amount')}};
+          const bar=()=>{mid('#spin',1.1);fits('#spin');fits('#win','#winBox');fits('#credit','.m')};
+          plaques();bar();
+          if(w<600){const c=q('.deck>.m small')[0],b=q('.betgrp .val small')[0],y=e=>R(e).top+R(e).height/2+off(e);if(Math.abs(y(c)-y(b))>1)say(b,(y(b)-y(c)).toFixed(2)+'px from the line of Credit')}
+          ev("owed=12345.67;lastWin=[{what:'x',calc:'',amt:1}];renderBar()");bar();
+          ev("owed=0;auto=true;renderBar()");bar();ev("auto=false;stage='reels';renderBar()");bar();ev("stage='feature';renderJps({GRAND:2,MAJOR:1,MINOR:0,MINI:1});drawGrid([0,1,2,3,4].map(c=>[0,1,2,3].map(r=>({s:'B',v:r?100:.5}))));S.betIdx=0;fitNums();renderBar()");plaques();bar();fits('.cell .v','.cell');
+          ev("stage='';renderJps();owed=1250;ghist=[1,0,1,0,1,0].map(r=>({s:r?'\\u2665':'\\u2660',red:!!r}));phase='gamble';renderGamble();renderBar()");eq(q('.hist i').length,6,'cards already drawn');mid('.hist i',small);mid('.gbtns .key',1.2);
+          ev("owed=0;phase='idle';gambleBox(null);renderBar();$('themes').onclick()");$('ver').textContent='Version 1.0.7 \u00b7 27 Dec 2026';
+          for(const tab of ['game','look','sound','rules']){if(!q(`[data-tab=${tab}]`).length)continue;ev(`setThTab('${tab}')`);await sleep(40);mid('#ver',small,parseFloat(W.getComputedStyle($('ver')).paddingTop)/2);mid('.thtabs .key',1.2);fits('.thtabs .key');fits('#visOpts .opt');fits('.setrow .key');fits('.pt td.a','.pt>div');apart('.setrow .t','.key,.tgl')}
+          ok(n>60,'only '+n+' labels were measured')}
+        }finally{ev("ghist=[];auto=false;stage='';phase='idle';owed=0;lastWin=[]");await load(412,923)}
+        ok(!faults.length,faults.length+' faults: '+faults.slice(0,10).join('; '));
+      });
+    for(const [w,h,k,need] of [[412,919,.85,10],[412,919,1,10],[412,919,1.3,6],[280,653,1,1],[844,390,1,6],[1366,768,1,8]])
+      await t(`Quick settings at ${w}x${h}, text ${k*100}%: room above and below the buttons, the rows even, nothing scrolls`,async()=>{
+        await load(w,h);if(k!==1)scaleText(k);await sleep(120);ev("$('themes').onclick();setThTab('game')");await sleep(80);
+        const R=e=>e.getBoundingClientRect(),rows=[...$('gameTab').querySelectorAll('.setrow')].filter(e=>e.getClientRects().length),sh=$('th').querySelector('.sheet'),hs=[];
+        for(const r of rows){const b=r.querySelector('.key');if(!b)continue;const x=R(r),y=R(b),up=y.top-x.top,dn=x.bottom-y.bottom;hs.push(x.height);ok(y.height>=33.9,`${b.textContent} is only ${y.height}px high`);
+          ok(Math.min(up,dn)>=need,`${b.textContent}: ${up.toFixed(1)}px above, ${dn.toFixed(1)}px below, needs ${need}`);ok(Math.abs(up-dn)<=1.5,`${b.textContent}: ${up.toFixed(1)}px above but ${dn.toFixed(1)}px below`)}
+        eq(hs.length,2,'rows with a button');if(w>300&&k<=1)ok(Math.max(...rows.map(r=>R(r).height))-Math.min(...rows.map(r=>R(r).height))<=12,'the rows are uneven: '+rows.map(r=>R(r).height.toFixed(0)));
+        ok(sh.scrollHeight<=sh.clientHeight+1,'the Game tab scrolls');if(h>=900&&k<=1)eq($('th').dataset.fit,'0','content is hidden for the room');await load(412,923);
+      });
+    await t('a number made to fit has the same size with the phone\'s text at 85% or 130% as measured, not scaled twice',async()=>{
+      let full=0;   // the size at 100%: a wider text is made to fit, and then ends at this size too
+      for(const k of [1,.85,1.3]){await load(412,923);if(k!==1)scaleText(k);await sleep(120);ev('owed=5;renderBar()');full||=parseFloat(W.getComputedStyle($('credit')).fontSize);const want=Math.min(24*k,full);
+        for(const id of ['credit','win']){const f=parseFloat(W.getComputedStyle($(id)).fontSize);ok(Math.abs(f-want)<.3,`${k*100}%: ${id} is ${f}px, should be ${want.toFixed(1)}px`)}}
+      await load(412,923);
+    });
     for(const [w,h] of [[280,653],[320,568],[412,919],[919,412],[1280,900]])
       await t(`Rules tab at ${w}x${h}: tabs on one line, prizes first and at the current bet, scrolls under the tabs, closes like the rest`,async()=>{
         await load(w,h);const D=W.document,th=$('th'),sh=th.querySelector('.sheet'),seen=e=>!!e&&e.getClientRects().length>0,menu=th.classList.contains('hasGame'),R=e=>e.getBoundingClientRect();
