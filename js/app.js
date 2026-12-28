@@ -789,7 +789,9 @@ $('winBox').onclick=openWd;$('wdClose').onclick=()=>$('wd').classList.remove('sh
 $('wd').onclick=e=>{if(e.target.id==='wd')$('wd').classList.remove('show')};
 
 // ---------- rules (a tab in the Menu): prizes follow the current bet ----------
-const RTP='97%, plus about 0.6% fed into the Major and Grand meters';
+// 96.2% (give or take 0.2) in the simulation, which pays Major and Grand at their starting value. The 0.6% of every bet that spin() adds to
+// their meters comes on top of it. Neither the size of the bet nor Gamble (an even chance to double) changes it.
+const RTP='96% of total bet over the long run, plus the 0.6% of every bet that feeds the Major and Grand meters';
 function renderRules(){
   const b=bet(),lb=b/40;$('ptBet').textContent=fmt(b);
   const row=(n,f,a)=>`<tr><td class="n">${n}</td><td class="f">${f}</td><td class="a">${a}</td></tr>`;
@@ -798,7 +800,7 @@ function renderRules(){
    +`<div>${ART.W}<span class="tx">Reels 2&ndash;4 only. Substitutes for fruits and 7s.</span></div>`
    +`<div>${bellSvg()}<span class="tx">${fmt(b)} to ${fmt(b*25)} each, or a jackpot. Pays only in Bell Rush (6+ bells).</span></div>`;
   $('plines').innerHTML=Engine.LINES.map((_,l)=>`<figure>${lineSvg(l)}<figcaption>Line ${l+1}</figcaption></figure>`).join('');
-  $('rtp').textContent=`Estimated return to player: about ${RTP} of total bet over the long run, from a 2,000,000-spin simulation of this game's maths (an estimate, not a guarantee; short sessions vary widely).`;
+  $('rtp').textContent=`Estimated return to player: about ${RTP}, from a 104,000,000-spin simulation of this game's maths (an estimate, not a guarantee; short sessions vary widely).`;
 }
 
 // ---------- themes sheet ----------

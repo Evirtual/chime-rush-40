@@ -34,7 +34,7 @@ Collect and card sounds: [Casino Audio](https://kenney.nl/assets/casino-audio); 
 
 ## Tests
 
-- **Engine tests** (no install needed, Node 18+): `npm test`. They load `js/engine.js`, the same file the page uses, check paylines, wilds, scatters, Bell Rush and the jackpot rules, and run a 300,000-spin simulation that prints an estimated return to player. That short run prints 93.7%, because a rare jackpot can move it by a few percent; the Rules tab gives the figure of a longer simulation, about 97%. Both are estimates, not exact figures.
+- **Engine tests** (no install needed, Node 18+): `npm test`. They load `js/engine.js`, the same file the page uses, check paylines, wilds, scatters, Bell Rush and the jackpot rules, and run a 300,000-spin simulation that prints an estimated return to player. That short run prints 93.7%, because a rare jackpot can move it by a few percent; the Rules tab gives the figure of a 104,000,000-spin simulation, about 96% (96.2%, give or take 0.2), plus the 0.6% of every bet that feeds the Major and Grand meters. Both are estimates, not exact figures.
 - **UI tests**: `npm run serve`, then open http://127.0.0.1:5192/tests/ui.html (or `npm run test:ui` from the command line). It plays the real game in a frame at five screen sizes with forced spins: losing spin, line win and collect, win lines clearing, big-win celebration, gamble, Bell Rush, Grand jackpot screen, bet limits, not enough credit, Space key, hold-to-auto, menus and reload. Your saved credit and settings are put back when it finishes.
 
 ## Deploys and shared tooling
