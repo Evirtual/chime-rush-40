@@ -779,6 +779,21 @@ async function layoutAt(label,w,h){
         for(const id of ['credit','win']){const f=parseFloat(W.getComputedStyle($(id)).fontSize);ok(f<=24*k+.3&&f>=Math.min(24*k,full)-.3,`${k*100}%: ${id} is ${f}px, should be ${Math.min(24*k,full).toFixed(1)} to ${(24*k).toFixed(1)}px`);ok($(id).scrollWidth<=$(id).clientWidth+1,`${k*100}%: ${id} is cut`)}}
       await load(412,923);
     });
+    // with room to spare, as every phone draws letters a little wider or narrower
+    for(const [w,h] of [[280,653],[320,568],[360,740],[412,919],[844,390],[1366,768]])
+      await t(`Menu amounts at ${w}x${h}: every length fits its tile with room to spare, also with the phone's text at 85% or 130%`,async()=>{
+        const faults=[],width=e=>{const g=W.document.createRange();g.selectNodeContents(e);return g.getBoundingClientRect().width};
+        try{for(const k of [1,.85,1.3]){
+          await load(w,h);await W.document.fonts.ready;if(k!==1)scaleText(k);await sleep(120);if(!$('th').classList.contains('hasGame'))return;
+          ev("$('more').onclick();setThTab('game')");await sleep(60);let n=0;
+          for(const [spins,a] of [[7,10],[128,212.5],[999,5000],[1377,1377.5],[12345,12345.5],[12345,123456.78],[12345,987654.25],[123456,1234567.89],[1234567,88888888.88]]){
+            ev(`S.stats={spins:${spins},bet:${a},won:${a*.9},best:${a},bestFrom:0};S.credit=${a};owed=${a};renderGame();owed=0`);
+            for(const e of W.document.querySelectorAll('.tile>*'))if(e.getClientRects().length){n++;const x=width(e)*(e.tagName==='B'?1.02:1);
+              if(e.tagName==='B'?x>e.clientWidth:x>e.clientWidth+1)faults.push(`${k*100}% "${e.textContent}" ${x.toFixed(1)} in ${e.clientWidth}`)}}
+          ok(n>50,'nothing measured')}
+          ok(!faults.length,[...new Set(faults)].slice(0,12).join(' | '))}
+        finally{await load(w,h)}
+      });
     for(const [w,h] of [[280,653],[320,568],[412,919],[919,412],[1280,900]])
       await t(`Rules tab at ${w}x${h}: tabs on one line, prizes first and at the current bet, scrolls under the tabs, closes like the rest`,async()=>{
         await load(w,h);const D=W.document,th=$('th'),sh=th.querySelector('.sheet'),seen=e=>!!e&&e.getClientRects().length>0,menu=th.classList.contains('hasGame'),R=e=>e.getBoundingClientRect();

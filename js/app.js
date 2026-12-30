@@ -958,8 +958,10 @@ $('fs').onclick=goFull;
 addEventListener('fullscreenchange',()=>{if(grid)renderBar()});
 
 // ---------- the Menu's Game tab: what is being played, the numbers since the last reset, quick settings ----------
-// a tile's number shrinks with its length (--n) so any amount fits
-const tile=(v,l,c='')=>`<div class="tile ${c}"><b style="--n:${v.length}">${v}</b><small>${l}</small></div>`;
+// a tile's number shrinks with its width in letter sizes (--em) so any amount fits: counted for a wider font than the game's own,
+// because the first words on a slow line, or without one, are shown in the phone's font
+const emW=v=>[...v].reduce((a,c)=>a+(/[.,]/.test(c)?.37:c==='%'?1.3:.72),0).toFixed(2);
+const tile=(v,l,c='')=>`<div class="tile ${c}"><b style="--em:${emW(v)}">${v}</b><small>${l}</small></div>`;
 function renderGame(){
   const st=S.stats,b=bet(),none='\u2013',busy=phase!=='idle',top=S.betIdx===BETS.length-1,net=Math.round((st.won-st.bet)*100)/100;
   $('nowTiles').innerHTML=tile(fmt(S.credit),'Credit')+tile(fmt(b),'Bet a spin')+tile(fmt(owed),'Win');

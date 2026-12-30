@@ -25,7 +25,7 @@
 .sheet .note{margin:8px 0 0;text-align:center;font-size:13px;line-height:1.35;color:#d9c8b8}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .tile{container-type:inline-size;min-width:0;padding:7px 6px;border-radius:12px;background:#0006;border:1px solid #ffffff1a;text-align:center}
-.tile b{display:block;white-space:nowrap;font-weight:800;line-height:24px;font-size:20px;font-size:min(20px,calc(100cqw/(var(--n)*.62)));color:#fff;font-variant-numeric:tabular-nums}
+.tile b{display:block;white-space:nowrap;font-weight:800;line-height:24px;font-size:20px;font-size:min(20px,calc(100cqw/var(--em)*var(--tc,1)));color:#fff;font-variant-numeric:tabular-nums}
 .tile small{display:block;font-size:12.5px;line-height:1.25;color:#d9c8b8}
 .rows{border-radius:12px;background:#0006;border:1px solid #ffffff1a;overflow:hidden}
 .setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;min-height:49px;margin:0;padding:4px 12px;border:0;background:none;color:#fff;font:400 15px Rubik,sans-serif;text-align:left}
@@ -239,7 +239,7 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 
 /* text that has no room to grow (jackpots, START, bell values, the amounts on a sideways phone) keeps its normal size when the
    phone's text size is above 100%: --tc is 1 up to 100% and 1/size above it, set in js/app.js (readTextSize) */
-@media (max-width:300px){#visOpts .opt{font-size:calc(13px*var(--tc,1))}.thtabs .key,#gameTab .setrow .key{font-size:calc(14px*var(--tc,1))}#gameTab .setrow{font-size:calc(15px*var(--tc,1))}}
+@media (max-width:300px){.tile small{font-size:calc(12.5px*var(--tc,1))}#visOpts .opt{font-size:calc(13px*var(--tc,1))}.thtabs .key,#gameTab .setrow .key{font-size:calc(14px*var(--tc,1))}#gameTab .setrow{font-size:calc(15px*var(--tc,1))}}
 
 /* small labels: measured from the capitals where the browser can (text-box), so their middle is the label's middle at any text size.
    The em in the badge's padding is what the trim takes off. START is a flex box, which cannot be trimmed: Rubik stands .035em high in it */
