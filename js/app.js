@@ -11,7 +11,7 @@ let thTab='look';
 // each tab takes the roomiest of its four layouts that fits the screen without scrolling (0 roomy ... 3 tightest; css/fit.css)
 function fitTab(){if(!thEl.classList.contains('show'))return;for(let i=0;i<4;i++)for(let room=2;room>=0;room--){thEl.dataset.fit=i;thEl.dataset.room=room;if(thTab==='rules'||thSheet.scrollHeight<=thSheet.clientHeight)return}}   // first the room around the buttons goes, then content
 addEventListener('resize',()=>requestAnimationFrame(fitTab));
-function setThTab(k){thTab=k;thEl.dataset.tab=k;thSheet.scrollTop=0;if(k==='rules')renderRules();thEl.querySelectorAll('.thtabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k));if(k==='game'&&grid)renderGame();fitTab()}
+function setThTab(k){thTab=k;thEl.dataset.tab=k;if(k==='rules')renderRules();thEl.querySelectorAll('.thtabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k));if(k==='game'&&grid)renderGame();fitTab();thSheet.scrollTop=0}
 // no paragraph in a sheet ends with one word alone on its last line: the last two words stay together
 document.querySelectorAll('.sheet p,.sheet li').forEach(el=>{const tw=document.createTreeWalker(el,4);let last=null;
   for(let n;(n=tw.nextNode());)if(n.data.trim())last=n;
@@ -109,7 +109,7 @@ const STEP=1000/30;
     kf('sheen',135,i=>'transform:translateX('+at([[0,-120],[74,-120],[115,120],[135,120]],inOut,i)+'%)'),
     kf('glow',48,op([[0,0],[24,1],[48,0]],ease)),
     // START's gold glow: how bright the first version, a growing shadow, was just outside START, measured every 50 ms
-    kf('halo',48,op([[0,0],[4.5,0],[6,.04],[7.5,.125],[9,.25],[1.5,.42],[12,.54],[13.5,.67],[15,.75],[16.5,.83],[18,.92],[19.5,.96],[21,1],[24,1],[25.5,.875],[27,.67],[28.5,.42],[30,.21],[31.5,.083],[33,.04],[34.5,0],[48,0]],line)),
+    kf('halo',48,op([[0,0],[4.5,0],[6,.04],[7.5,.125],[9,.25],[10.5,.42],[12,.54],[13.5,.67],[15,.75],[16.5,.83],[18,.92],[19.5,.96],[21,1],[24,1],[25.5,.875],[27,.67],[28.5,.42],[30,.21],[31.5,.083],[33,.04],[34.5,0],[48,0]],line)),
     kf('logoShine',90,op([[0,0],[90,1]],inOut)),kf('beat',30,i=>'transform:scale('+at([[0,1],[15,1.18],[30,1]],inOut,i)+')'),
     kf('pulse',15,i=>'transform:scale('+at([[0,1],[15,1.08]],ease,i)+')'),
     kf('hit',14,i=>'transform:scale('+at([[0,1],[14,1.1]],ease,i)+')'),
@@ -129,6 +129,7 @@ function placeHalo(){const s=$('spin'),p=s.offsetParent;if(!p)return;
   const v=[exact((a.left-b.left)/k-p.clientLeft,s.offsetLeft),exact((a.top-b.top)/k-p.clientTop,s.offsetTop),s.offsetWidth,s.offsetHeight].map(n=>n+'px');
   for(const st of [halo.style,lit.style]){
   if(st.left!==v[0])st.left=v[0];if(st.top!==v[1])st.top=v[1];if(st.width!==v[2])st.width=v[2];if(st.height!==v[3])st.height=v[3]}}
+let haloT=0;const haloSoon=()=>{if(!haloT)haloT=requestAnimationFrame(()=>{haloT=0;placeHalo()})};
 addEventListener('resize',fit);
 new ResizeObserver(()=>machine.classList.contains('narrow')&&fit()).observe(document.getElementById('disp'));
 new ResizeObserver(fit).observe(document.documentElement);
@@ -188,7 +189,7 @@ if(!VIS[P.vis])P.vis='ruby';if(!SND[P.snd])P.snd='arcade';
 const savePrefs=()=>{try{localStorage.setItem('chimeRush40prefs',JSON.stringify(P))}catch{}};
 function applyVis(){const v=VIS[P.vis].v,st=document.documentElement.style;for(const k in v)st.setProperty('--'+k,v[k]);barNow()}
 // the phone's status bar: the colour at the very top of the page (the cabinet's), or black while a big win dims the screen
-function statusBar(c){document.querySelector('meta[name=theme-color]')?.setAttribute('content',c);document.documentElement.style.setProperty('--bar',c)}
+let barC='';function statusBar(c){if(c===barC)return;barC=c;document.querySelector('meta[name=theme-color]')?.setAttribute('content',c);document.documentElement.style.setProperty('--bar',c)}
 // a layer over the whole page: the status bar takes the colour at the layer's top while it is open
 // (popups dim the page with #000 at 80%: the cabinet colour darkened by the same amount; the big-win screen: black)
 const dim=(hex,a)=>{const n=parseInt(hex.slice(1,7),16);return '#'+[16,8,0].map(k=>Math.round(((n>>k)&255)*(1-a)).toString(16).padStart(2,'0')).join('')};
@@ -431,7 +432,8 @@ const cap=k=>k[0]+k.slice(1).toLowerCase();
 // Credit and Win in mirrored equal columns at one shared size. Numbers are always shown in full, with cents;
 // the font shrinks where they don't fit. Measuring makes the browser lay the page out, so it is done only for a number
 // that changed, or when the layout may have (fitV).
-function setAmt(id,v){const e=$(id);e.dataset.v=v;e.textContent=fmt(v)}
+const put=(e,t)=>{if(e.textContent!==t)e.textContent=t};
+function setAmt(id,v){const e=$(id);e.dataset.v=v;put(e,fmt(v))}
 // text width in layout pixels (the game is scaled to the screen, and ranges report on-screen pixels)
 const textW=el=>{const r=document.createRange();r.selectNodeContents(el);const k=el.getBoundingClientRect().width;return k?r.getBoundingClientRect().width*el.offsetWidth/k:0};
 // The phone's text size setting: the system multiplies every font size by it, also one set here, and reports the multiplied one back.
@@ -453,9 +455,9 @@ function fitNums(){
       // symmetric row: Credit and Win share the smaller of their two sizes
       const m=Math.min(parseFloat(getComputedStyle(c).fontSize),parseFloat(getComputedStyle(w).fontSize));setFont(c,m);setFont(w,m)}
     else{shrinkToFit(c,1);shrinkToFit(w,1)}}
-  const b=$('bet'),bv=+b.dataset.v||0,bt=narrow&&Number.isInteger(bv)?bv.toLocaleString('en-US'):fmt(bv);if(b.textContent!==bt)b.textContent=bt;
+  const b=$('bet'),bv=+b.dataset.v||0,bt=narrow&&Number.isInteger(bv)?bv.toLocaleString('en-US'):fmt(bv);put(b,bt);
   for(const e of [b,$('bet2'),...document.querySelectorAll('.jp span:last-child')])if(!asFitted(e,narrow))shrinkToFit(e,1);
-  placeHalo();
+  haloSoon();
 }
 // an amount while it counts: all digits are equally wide, so its size can only change when it gets longer
 function countAmt(id,v){const e=$(id),t=fmt(v);if(t.length===e.textContent.length){e.dataset.v=v;e.textContent=t}else{setAmt(id,v);fitNums()}}
@@ -464,14 +466,14 @@ addEventListener('resize',()=>requestAnimationFrame(()=>{fitV++;readTextSize();f
 function renderJps(n){
   const box=$('jps');
   if(!box.firstChild)box.innerHTML=JPS.map(k=>`<div class="jp ${k}" id="jp${k}"><span class="jb">${bellSvg(k,true)}<em></em></span><b>${cap(k)}</b><span></span></div>`).join('');
-  for(const k of JPS){const e=$('jp'+k),need=Engine.NEED[k],got=n?Math.min(n[k],need):0,set=(x,t)=>{if(x.textContent!==t)x.textContent=t};
+  for(const k of JPS){const e=$('jp'+k),need=Engine.NEED[k],got=n?Math.min(n[k],need):0,set=put;
     set(e.querySelector('em'),n?got+'/'+need:need+'\u00d7');set(e.lastElementChild,fmt(Engine.jpValue(k,bet(),S.extra)));
     e.classList.toggle('done',!!n&&got>=need);e.classList.remove('flash')}
 }
 let creditRaf=0;
 function renderBar(win){
   cancelAnimationFrame(creditRaf);
-  setAmt('credit',S.credit);setAmt('bet',bet());$('bet2').textContent=fmt(bet());
+  setAmt('credit',S.credit);$('bet').dataset.v=bet();put($('bet2'),fmt(bet()));
   setAmt('win',win??owed);fitNums();
   $('winBox').classList.toggle('has',lastWin.length>0);
   const st=S.stats;
@@ -483,10 +485,10 @@ function renderBar(win){
   const sp=$('spin'),col=!stage&&(phase==='gamble'||(owed>0&&phase==='idle'&&!auto));
   const [lab,hint]=stage==='reels'?['Stop','tap = quick stop']:stage?[rush?'Fast':'Skip','tap = speed up']
     :col?['Collect',phase==='gamble'?'take the win':'tap again = spin']:auto?['Auto',holding?'release = stop':'tap = stop auto']:['Start','hold = auto spin'];
-  sp.textContent=lab;sp.title=hint.charAt(0).toUpperCase()+hint.slice(1);sp.setAttribute('aria-description',hint);sp.classList.toggle('collect',col);sp.classList.toggle('busy',!!stage);
+  put(sp,lab);sp.title=hint.charAt(0).toUpperCase()+hint.slice(1);sp.setAttribute('aria-description',hint);sp.classList.toggle('collect',col);sp.classList.toggle('busy',!!stage);
   if(litBtn.textContent!==lab)litBtn.textContent=lab;litBtn.classList.toggle('collect',col);
   $('auto').classList.toggle('on',auto);$('turbo').classList.toggle('on',turbo);
-  $('sndTxt').textContent=S.mute?'Muted':'Sound';$('sndWave').style.display=S.mute?'none':'';$('sndX').style.display=S.mute?'':'none';
+  put($('sndTxt'),S.mute?'Muted':'Sound');$('sndWave').style.display=S.mute?'none':'';$('sndX').style.display=S.mute?'':'none';
 }
 // a message of the same kind changes only the line that is new; another kind of message comes in as a whole
 const disp=(h,cls='')=>{const d=$('disp'),n=document.createElement('div');n.className='pop '+cls;n.innerHTML=h;const p=d.querySelector('.pop');
@@ -588,7 +590,7 @@ function roll(el,D,dur,{delay=0,pull=true}={}){
 // the symbol just outside the window, seen for a moment as the reel pulls back or runs a little past its stop
 const near=(c,cls='')=>`<div class="cell${cls}">${sym(['C','L','O','P','G','M'][Math.random()*6|0])}</div>`;
 // a bell swings once, at the moment it sounds
-const ring=e=>{e=e&&(e.classList.contains('bell')?e:e.querySelector('.bell'));if(reduce||!e)return;e.classList.remove('ring');void e.offsetWidth;e.classList.add('ring')};
+const ring=e=>{e=e&&(e.classList.contains('bell')?e:e.querySelector('.bell'));if(reduce||!e)return;if(e.classList.contains('ring')){e.classList.remove('ring');void e.offsetWidth}e.classList.add('ring')};
 function animateReels(g){
   SFX.start();const stopHum=SFX.hum();
   let stopped=0;reelStops=[];
@@ -598,7 +600,7 @@ function animateReels(g){
     // it hits the stop a moment before it stands still: that is when it sounds
     const hit=()=>{SFX.stop();let bell=false;g[c].forEach((x,r)=>{if(x.s==='B'){bell=true;ring(cellEl(c,r))}});if(bell)SFX.bell(.02,1046+c*90)};
     const finish=()=>{if(done)return;done=true;clearTimeout(hitT);
-      if(reduce){s.innerHTML=g[c].map(x=>cellHTML(x)).join('');hit()}else{while(s.children.length>4)s.lastChild.remove();an.cancel()}
+      if(reduce){s.innerHTML=g[c].map(x=>cellHTML(x)).join('');hit()}else{const r=document.createRange();r.setStartBefore(s.children[4]);r.setEndAfter(s.lastChild);r.deleteContents();an.cancel()}
       if(++stopped===5)stopHum();
       res()};
     const go=(D,ms,o)=>{if(an)an.cancel();an=roll(s,D,ms,o);clearTimeout(hitT);hitT=setTimeout(hit,ms-Math.min(110,ms*.3));return setTimeout(finish,ms)};
@@ -917,8 +919,9 @@ $('wd').onclick=e=>{if(e.target.id==='wd')$('wd').classList.remove('show')};
 // 96.2% (give or take 0.2) in the simulation, which pays Major and Grand at their starting value. The 0.6% of every bet that spin() adds to
 // their meters comes on top of it. Neither the size of the bet nor Gamble (an even chance to double) changes it.
 const RTP='96% of total bet over the long run, plus the 0.6% of every bet that feeds the Major and Grand meters';
+let rulesFor=0;
 function renderRules(){
-  const b=bet(),lb=b/40;$('ptBet').textContent=fmt(b);
+  const b=bet(),lb=b/40;if(b===rulesFor)return;rulesFor=b;   // only the bet changes them$('ptBet').textContent=fmt(b);
   const row=(n,f,a)=>`<tr><td class="n">${n}</td><td class="f">${f}</td><td class="a">${a}</td></tr>`;
   $('pt').innerHTML=['S','G','M','C','L','O','P'].map(k=>`<div>${ART[k]}<table>${[5,4,3].map(n=>row(n+'&times;',times(Engine.PAY[k][n])+' &times; '+fmtLine(lb),fmt(lb*Engine.PAY[k][n]))).join('')}</table></div>`).join('')
    +`<div>${ART.D}<table>${[5,4,3].map(n=>row(n+(n===5?'+':'')+'&times;',Engine.SCAT[n]+' &times; bet',fmt(b*Engine.SCAT[n]))).join('')}<tr><td colspan="3" class="f">anywhere on the reels</td></tr></table></div>`
@@ -936,7 +939,8 @@ function renderThemes(){
   $('vol').value=P.vol;$('volOut').textContent=P.vol+'%';
 }
 const sample=()=>{SFX.stop();setTimeout(()=>SFX.bell(0,1046),120);setTimeout(()=>SFX.win(false),450)};
-$('themes').onclick=()=>{setThTab('look');renderThemes();$('th').classList.add('show');fitTab();$('th').querySelector('.sheet').scrollTop=0;$('thX').focus({preventScroll:true})};
+const openMenu=k=>{renderThemes();$('th').classList.add('show');setThTab(k);$('thX').focus({preventScroll:true})};
+$('themes').onclick=()=>openMenu('look');
 $('thX').onclick=()=>$('thClose').click();
 $('thClose').onclick=()=>$('th').classList.remove('show');
 $('th').onclick=e=>{
@@ -1003,8 +1007,8 @@ $('max').onclick=()=>setBet(BETS.length-1);
 $('auto').onclick=()=>{auto=!auto;renderBar();if(auto&&phase==='idle')spin()};
 $('turbo').onclick=()=>{turbo=!turbo;S.turbo=turbo;save();renderBar()};
 $('gam').onclick=()=>{startGamble()};
-$('info').onclick=()=>{$('themes').onclick();setThTab('rules')};   // desktop: the Rules button outside the Menu
-$('more').onclick=()=>{$('themes').onclick();setThTab('game')};
+$('info').onclick=()=>openMenu('rules');   // desktop: the Rules button outside the Menu
+$('more').onclick=()=>openMenu('game');
 $('snd').onclick=()=>{S.mute=!S.mute;renderBar();save()};
 $('refill').onclick=()=>{if(phase!=='idle'&&phase!=='gamble')return;auto=false;phase='idle';owed=0;S.credit=5000;S.stats=newStats();clearLines();logo();renderBar();save()};
 addEventListener('keydown',e=>{
