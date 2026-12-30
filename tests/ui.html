@@ -312,6 +312,11 @@ async function layoutAt(label,w,h){
       pressStart();await sleep(200);force(loseGrid);pressStart();await idle();await sleep(3300);
       ok($('lines').innerHTML==='','an old win line came back');ok(!W.document.querySelector('.cell.hit'),'old cells still highlighted');
     });
+    await t('win lines are drawn from left to right the first time only',async()=>{
+      const l=$('lines'),show=n=>ev(`showWins({wins:[...Array(${n}).keys()].map(l=>({line:l,n:3,sym:'C',pay:20,cells:[0,1,2].map(c=>[c,Engine.LINES[l][c]])}))});0`),drawn=()=>l.classList.contains('run'),wait=async f=>{for(let i=0;i<80&&!f();i++)await sleep(50);return f()};
+      try{show(3);const all=l.childElementCount;ok(all>0&&drawn(),'three lines: not drawn at first');ok(await wait(()=>l.childElementCount&&l.childElementCount<all),'three lines: no turns');ok(!drawn(),'three lines: drawn again at their turn');
+        show(9);eq(l.childElementCount,0,'nine lines: shown together');ok(await wait(()=>l.childElementCount>0),'nine lines: no turns');ok(drawn(),'nine lines: not drawn at their first turn')}finally{ev('clearLines();0')}
+    });
     await t('big win: celebration opens, closes, and leaves no repeating lines',async()=>{
       force(g=>{for(let c=0;c<5;c++){g[c][0]={s:'S'};g[c][1]={s:'S'}}});pressStart();
       let seen=false;for(let i=0;i<60&&!seen;i++){await sleep(100);seen=$('cel').classList.contains('show')}

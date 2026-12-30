@@ -544,7 +544,7 @@ function toCredit(was){
   countAmt('credit',was);creditRaf=requestAnimationFrame(f);
 }
 
-const setLines=h=>{const l=$('lines');l.innerHTML=h;if(h&&!reduce){l.classList.remove('run');void l.clientWidth;l.classList.add('run')}};
+const setLines=(h,draw)=>{const l=$('lines');l.classList.remove('run');l.innerHTML=h;if(h&&draw&&!reduce){void l.clientWidth;l.classList.add('run')}};   // drawn from left to right the first time only: later turns just show it, which costs a waiting phone nothing
 function clearLines(){clearInterval(lineTimer);lineTimer=null;$('lines').innerHTML='';document.querySelectorAll('.cell.hit,.cell.dim').forEach(e=>e.classList.remove('hit','dim'))}
 const COLORS=['#ffe14d','#19e3c1','#ff5ecf','#7cf25a','#ff8a2a','#5ab8ff'];
 // a lit tube behind the symbols, from edge to edge: bright up to the last symbol it pays, faint after it. Lines shown together lie side by side
@@ -561,13 +561,13 @@ function showWins(res){
   const all=()=>{document.querySelectorAll('.strip .cell').forEach(e=>{e.classList.add('dim');e.classList.remove('hit')})};
   all();
   list.forEach(w=>w.cells.forEach(([c,r])=>{const e=cellEl(c,r);e.classList.remove('dim');e.classList.add('hit');e.style.removeProperty('--lc')}));
-  const lines=list.filter(w=>w.line!=null);setLines(lines.length>8?'':lines.map((w,i)=>poly(w,i,lines.length)).join(''));   // more than 8 at once are a tangle: the lit symbols first, then line by line
+  const lines=list.filter(w=>w.line!=null);setLines(lines.length>8?'':lines.map((w,i)=>poly(w,i,lines.length)).join(''),true);   // more than 8 at once are a tangle: the lit symbols first, then line by line
   if(list.length===1&&lines.length)list[0].cells.forEach(([c,r])=>cellEl(c,r).style.setProperty('--lc',COLORS[list[0].line%6]));
-  let i=-1;
+  let i=-1,turn=-1;
   lineTimer=setInterval(()=>{if(document.hidden||document.documentElement.classList.contains('menufull'))return; // nobody can see it
-    i=(i+1)%list.length;const w=list[i];all();
+    turn++;i=(i+1)%list.length;const w=list[i];all();
     w.cells.forEach(([c,r])=>{const e=cellEl(c,r);e.classList.remove('dim');e.classList.add('hit');e.style.setProperty('--lc',w.line!=null?COLORS[w.line%6]:'#ffd24a')});
-    if(list.length>1)setLines(w.line!=null?poly(w):'');   // one line alone just stays
+    if(list.length>1)setLines(w.line!=null?poly(w):'',lines.length>8&&turn<list.length);   // one line alone just stays
     if(phase==='idle'&&owed>0)show2(fmt(owed),w.txt);
   },1500);
 }
