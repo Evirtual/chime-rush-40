@@ -37,6 +37,8 @@
 <radialGradient id="gO" cx=".35" cy=".3"><stop offset="0" stop-color="#ffe0a0"/><stop offset=".5" stop-color="#ff8a00"/><stop offset="1" stop-color="#a43c00"/></radialGradient>
 <radialGradient id="gP" cx=".35" cy=".3"><stop offset="0" stop-color="#e7a8ff"/><stop offset=".5" stop-color="#8a1fc4"/><stop offset="1" stop-color="#36064f"/></radialGradient>
 <radialGradient id="gG" cx=".35" cy=".3"><stop offset="0" stop-color="#e8ffb0"/><stop offset=".5" stop-color="#5cc21c"/><stop offset="1" stop-color="#1d5a03"/></radialGradient>
+<radialGradient id="gM" cx=".4" cy=".15" r=".8"><stop offset="0" stop-color="#ff7a80"/><stop offset=".6" stop-color="#ee2a3c"/><stop offset="1" stop-color="#b00a20"/></radialGradient>
+<radialGradient id="gC" cx=".35" cy=".3"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#ffc21a"/><stop offset="1" stop-color="#b86a00"/></radialGradient>
 <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6b8"/><stop offset=".45" stop-color="#ffc21a"/><stop offset="1" stop-color="#b85d00"/></linearGradient>
 <linearGradient id="gBellMINI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c8ff"/><stop offset=".5" stop-color="#a33be0"/><stop offset="1" stop-color="#4a0c78"/></linearGradient>
 <linearGradient id="gBellMINOR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0ff"/><stop offset=".5" stop-color="#2f62e6"/><stop offset="1" stop-color="#0d2777"/></linearGradient>
@@ -44,21 +46,19 @@
 <linearGradient id="gBellGRAND" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd0d0"/><stop offset=".5" stop-color="#e0202f"/><stop offset="1" stop-color="#7c0614"/></linearGradient>
 </defs></svg>
 
-<div class="vignette"></div>
 <div id="stage"><div class="machine" id="machine">
-  <div class="topper"><div class="lights" id="lights"></div>
+  <div class="topper">
     <div class="logobox"><i class="logo shine" aria-hidden="true"></i><div class="logo">Chime Rush 40</div></div><div class="tag">40 lines &middot; Bell Rush hold &amp; respin &middot; 4 jackpots</div>
   </div>
   <div class="cab">
     <div class="jps" id="jps"></div>
     <div class="disp" id="disp"></div>
     <div class="reelwrap">
-      <div class="side"></div>
       <div class="win-area">
+        <div class="backs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <svg class="lines" id="lines" viewBox="0 0 500 400" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="reels" id="reels"></div>
-        <svg class="lines" id="lines" viewBox="0 0 500 400" preserveAspectRatio="none"></svg>
       </div>
-      <div class="side"></div>
     </div>
     <div class="meters">
       <div class="m"><small>Credit</small><output id="credit">0</output></div>
@@ -88,9 +88,7 @@
     </div>
   </div>
   <div class="base">
-    <div class="grill"></div>
-    <div class="bill"><div class="slot"></div><span>Free play credits only &mdash; no real money is used, won or paid out.<span class="kbd"> Space = start, arrows = bet.</span></span><span id="stats"></span><button class="key" id="refill">Reset to 5,000</button></div>
-    <div class="grill"></div>
+    <div class="bill"><span>Free play credits only &mdash; no real money is used, won or paid out.<span class="kbd"> Space = start, arrows = bet.</span></span><span id="stats"></span><button class="key" id="refill">Reset to 5,000</button></div>
   </div>
 </div></div>
 
@@ -150,10 +148,10 @@
 </div></div>
 
 <div class="ov" id="wd" role="dialog" aria-modal="true" aria-labelledby="wdTitle"><div class="sheet">
-  <h2 id="wdTitle">Win details</h2>
+  <div class="shead"><h2 id="wdTitle">Win details</h2><button class="x" id="wdX" aria-label="Close">&times;</button></div>
   <p id="wdBet"></p>
   <table class="wdt"><thead><tr><th>Combination</th><th>How it pays</th><th>Win</th></tr></thead><tbody id="wdList"></tbody></table>
-  <button class="key" id="wdClose">Close</button>
+  <div class="row sfoot"><button class="key green" id="wdClose">Close</button></div>
 </div></div>
 
 <script src="js/engine.js"></script>

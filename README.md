@@ -23,10 +23,11 @@ Once installed, it opens full-screen and works offline.
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The whole game |
+| `index.html` | The page: the layout of the game, its Menu and its dialogs |
 | `manifest.webmanifest`, icons | Install details |
 | `sw.js`, `precache.json` | Offline cache and its file list (see below). |
-| `css/app.css`, `js/engine.js`, `js/app.js` | Styles, game engine (no DOM), screen and controls. |
+| `css/app.css`, `css/fit.css` | Styles, and how the game fits each screen |
+| `js/engine.js`, `js/app.js` | Game engine (no DOM); screen, symbols and controls |
 
 ## Sound credits
 

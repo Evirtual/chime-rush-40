@@ -22,6 +22,7 @@ const restore=()=>KEYS.forEach(k=>backup[k]==null?localStorage.removeItem(k):loc
 const frame=document.getElementById('stage'),out=document.getElementById('out');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let W,errors=[];
+const savedNow=()=>JSON.parse(localStorage.getItem('chimeRush40')).credit;
 const ev=s=>W.__game(s);
 const $=id=>W.document.getElementById(id);
 
@@ -200,8 +201,8 @@ async function layoutAt(label,w,h){
       await load(w,h);
       await t(`phone ${w}x${h}: every banner state is a heading at the title's size over a 13px line, centred in the banner; inside it and clear of the bells`,async()=>{
         const dp=$('disp'),states=["logo()",
-          "say('Lost','The card was \\u2660')","say('Gamble','Red or black: double it or lose it')","say('Low credit','Not enough for this bet: lower it or reset to 5,000')",
-          "say('Bell Rush!','3 respins: every new bell resets them','bigwin')","say('5 bells','Bell Rush needs 6: one more would have started it')",
+          "say('Gamble','Red or black: double it or lose it')","say('Low credit','Not enough for this bet: lower it or reset to 5,000')",
+          "say('Bell Rush!','3 respins: every new bell resets them','bigwin')","say('5 bells','Bell Rush needs 6')","say('Lost','The card was the Queen of Diamonds')","say('12,345.00','Bell Rush 12,095.00 + lines 250.00','bigwin')",
           "say('20,000.00','Full screen &middot; Jackpots: Grand, Major, Minor, Mini','bigwin')","say('12 bells','3 respins left &middot; held bells stay')",
           "say('1,250.00','Big win!','bigwin','cnt')","say('120.00','3 lines &middot; Cherry x4')"];
         const bells=[...W.document.querySelectorAll('.deco .bl,.deco .br')];bells.forEach(b=>b.style.animation='none');
@@ -287,8 +288,6 @@ async function layoutAt(label,w,h){
           ok(shown<=v+1e-6,v+' is shown as '+txt+', more than the real amount');
           ok(txt===ev('fmt('+v+')'),v+' is shown as '+txt+', not the exact amount with cents');
           ok(c.scrollWidth<=c.clientWidth+1,txt+' overflows');widths.add(c.clientWidth);
-          if(txt!==ev('fmt('+v+')')){c.closest('.m').click();await sleep(50);
-            const tip=c.closest('.m').querySelector('.tip');ok(tip&&tip.classList.contains('show')&&tip.textContent===ev('fmt('+v+')'),'tap did not show the exact amount for '+txt)}
         }
         ok(widths.size===1,'the Credit space changes width with its text: '+[...widths].join(', '));
       }finally{ev('S.credit='+keep+';renderBar()')}
@@ -600,8 +599,8 @@ async function layoutAt(label,w,h){
       await t(`messages at ${w}x${h}: every one has the same heading and the same line under it, in the same place`,async()=>{
         await load(w,h);const G=W.getComputedStyle,seen=[],where=ev("$('th').classList.contains('hasGame')")?' in the Menu':'';
         const all=[["logo()",'Good luck!'],["say('25.00','Win')"],["say('25.00','Line 4: 3 &times; Orange pays 25.00')"],["say('1,250.00','Big win!','bigwin')"],["say('30.00','3 &times; scatter pays 30.00')"],["say('120.00','Line win: Bell Rush next')"],
-          ["say('5 bells','Bell Rush needs 6: one more would have started it')"],["say('Bell Rush!','3 respins: every new bell resets them','bigwin')"],["say('12 bells','3 respins left &middot; held bells stay')"],["say('80.00','Collecting the bells')"],
-          ["say('640.00','8 bells &middot; Bell Rush complete','bigwin')"],["say('20,000.00','Full screen &middot; Jackpots: Grand, Major, Minor, Mini','bigwin')"],["say('Gamble','Red or black: double it or lose it')"],["say('Lost','The card was \u2660')"],
+          ["say('5 bells','Bell Rush needs 6')"],["say('Bell Rush!','3 respins: every new bell resets them','bigwin')"],["say('12 bells','3 respins left &middot; held bells stay')"],["say('80.00','Collecting the bells')"],
+          ["say('640.00','8 bells &middot; Bell Rush complete','bigwin')"],["say('20,000.00','Full screen &middot; Jackpots: Grand, Major, Minor, Mini','bigwin')"],["say('Gamble','Red or black: double it or lose it')"],["say('Lost','The card was the Queen of Diamonds')"],["say('12,345.00','Bell Rush 12,095.00 + lines 250.00','bigwin')"],
           [`say('Low credit','Not enough for this bet: lower it or reset to 5,000${where}')`],[`say('Out of credit','Not enough for any bet: reset to 5,000${where}')`]];
         try{for(const [st] of all){ev(st);await sleep(30);const p=$('disp').querySelector('.pop'),hd=p.querySelector('.hd'),sub=p.querySelector('.sub');p.style.animation=hd.style.animation='none';
           const look=e=>{const c=G(e);return [c.fontFamily,c.fontSize,c.fontWeight,c.letterSpacing,c.textTransform,c.color,c.webkitTextFillColor,c.lineHeight].join(' ')},r=e=>e.getBoundingClientRect(),line=parseFloat(G(sub).lineHeight)*r(sub).width/sub.offsetWidth;
@@ -683,7 +682,8 @@ async function layoutAt(label,w,h){
       await load(412,923);ev("S.stats={spins:4,bet:4,won:10,best:10,bestFrom:0};owed=10;phase='idle';renderBar();startGamble()");$('more').click();await sleep(80);
       const N=()=>$('playTiles').children[2].firstChild.textContent+' '+$('nowTiles').children[2].firstChild.textContent,card=()=>!!$('gbox').querySelector('.card.face');
       try{eq(N(),'10.00 10.00','before the guess');ok(!card(),'a card is shown before the guess');
-        $('gRed').click();ok(card(),'the card is not shown with the result');ok(['20.00 20.00','0.00 0.00'].includes(N()),`after the guess: ${N()}`);eq(ev('S.stats.best'),10,'biggest win is before any gamble');
+        $('gRed').click();eq(N(),'10.00 10.00','numbers before the card has turned');ok(ev('owed===20||owed===0'),'the guess is not settled at once');eq(savedNow(),ev('S.credit+owed'),'saved at the moment of the guess');
+        await sleep(260);ok(card(),'the card is not shown with the result');ok(['20.00 20.00','0.00 0.00'].includes(N()),`after the guess: ${N()}`);eq(ev('S.stats.best'),10,'biggest win is before any gamble');
       }finally{$('thClose').click();await sleep(1200);ev("if(phase==='gamble')endGamble()")}
     });
     await t('biggest win: kept from real spins, a smaller one leaves it, saved with the game, an old save starts from now',async()=>{
@@ -744,8 +744,9 @@ async function layoutAt(label,w,h){
           plaques();bar();
           if(w<600){const c=q('.deck>.m small')[0],b=q('.betgrp .val small')[0],y=e=>R(e).top+R(e).height/2+off(e);if(Math.abs(y(c)-y(b))>1)say(b,(y(b)-y(c)).toFixed(2)+'px from the line of Credit')}
           ev("owed=12345.67;lastWin=[{what:'x',calc:'',amt:1}];renderBar()");bar();
+          for(const m of ["say('5 bells','Bell Rush needs 6')","say('12,345.00','Bell Rush 12,095.00 + lines 250.00','bigwin')","say('Lost','The card was the Queen of Diamonds')","say('Out of credit','Not enough for any bet: reset to 5,000 in the Menu')","logo()"]){ev(m);await sleep(40);fits('#disp .hd','#disp');fits('#disp .sub','#disp')}
           ev("owed=0;auto=true;renderBar()");bar();ev("auto=false;stage='reels';renderBar()");bar();ev("stage='feature';renderJps({GRAND:2,MAJOR:1,MINOR:0,MINI:1});drawGrid([0,1,2,3,4].map(c=>[0,1,2,3].map(r=>({s:'B',v:r?100:.5}))));S.betIdx=0;fitNums();renderBar()");plaques();bar();fits('.cell .v','.cell');
-          ev("stage='';renderJps();owed=1250;ghist=[1,0,1,0,1,0].map(r=>({s:r?'\\u2665':'\\u2660',red:!!r}));phase='gamble';renderGamble();renderBar()");eq(q('.hist i').length,6,'cards already drawn');mid('.hist i',small);mid('.gbtns .key',1.2);
+          ev("stage='';renderJps();owed=1250;ghist=[1,0,1,0,1,0].map(r=>({s:r?'\\u2665':'\\u2660',red:!!r,rank:r?'10':'Q'}));phase='gamble';renderGamble();renderBar()");eq(q('.hist i').length,6,'cards already drawn');fits('.hist i b','.hist i');mid('.gbtns .key',1.2);
           ev("owed=0;phase='idle';gambleBox(null);renderBar();$('themes').onclick()");$('ver').textContent='Version 1.0.7 \u00b7 27 Dec 2026';
           for(const tab of ['game','look','sound','rules']){if(!q(`[data-tab=${tab}]`).length)continue;ev(`setThTab('${tab}')`);await sleep(40);mid('#ver',small,parseFloat(W.getComputedStyle($('ver')).paddingTop)/2);mid('.thtabs .key',1.2);fits('.thtabs .key');fits('#visOpts .opt');fits('.setrow .key');fits('.pt td.a','.pt>div');apart('.setrow .t','.key,.tgl')}
           ok(n>60,'only '+n+' labels were measured')}
@@ -796,6 +797,67 @@ async function layoutAt(label,w,h){
     await t('reload keeps credit',async()=>{
       const c=ev('S.credit+owed');frame.onload=null;await new Promise(r=>{frame.onload=r;W.location.reload()});W=frame.contentWindow;await sleep(500);
       eq(num($('credit').textContent),c,'credit after reload');
+    });
+    // ----- round 1: what moves now must not change what is paid, saved or waited for -----
+    const spinTo=async(fn)=>{force(fn);pressStart();await sleep(60);await idle()},cherries=n=>g=>{loseGrid(g);for(let c=0;c<n;c++)g[c][0]={s:'C'}};
+    await t('a win smaller than the bet is counted without music and shown truthfully; a larger one plays',async()=>{
+      await load(412,923);ev('window.__w=0;window.__wo=SFX.win;SFX.win=()=>{__w++};window.__ce=0');
+      try{await spinTo(cherries(3));const w=ev('owed'),b=ev('bet()');ok(w>0&&w<b,`3 cherries pay ${w} for a bet of ${b}`);eq(ev('__w'),0,'music for a win below the bet');eq(num($('win').textContent),w,'Win');eq(num($('disp').querySelector('.hd').textContent),w,'banner');
+        ev('collect();clearLines();renderBar()');await spinTo(cherries(5));ok(ev('owed>=bet()'),'5 cherries should pay the bet');ok(ev('__w')>0,'no music for a real win');
+      }finally{ev('SFX.win=__wo')}
+    });
+    await t('coins on their way to Credit never hold START back; the credit is right and saved before they arrive',async()=>{
+      await load(412,923);ev('turbo=false;renderBar()');await spinTo(cherries(3));const c0=ev('S.credit'),w=ev('owed');pressStart();
+      eq(ev('S.credit'),c0+w,'credit at the tap');eq(savedNow(),c0+w,'saved at the tap');ok(W.document.querySelectorAll('#fx *').length>0,'no coins fly');
+      ok(W.getComputedStyle($('fx')).pointerEvents==='none','the coins take taps');
+      force(loseGrid);pressStart();ok(ev("phase==='spinning'"),'START waited for the coins');eq(W.document.querySelectorAll('#fx *').length,0,'coins of the last win still fly');eq(num($('credit').textContent),c0+w-ev('bet()'),'credit shown');await idle();
+    });
+    await t('a big win first shows its symbols (0.8 s, a tap skips it), then the win screen; a win below 10x opens none',async()=>{
+      await load(412,923);ev('turbo=true;renderBar()');const big=g=>{for(let c=0;c<5;c++){g[c][0]={s:'S'};g[c][1]={s:'S'}}},cel=()=>$('cel').classList.contains('show');
+      const wait=async tapIt=>{force(big);pressStart();for(let i=0;i<200&&!ev("stage==='show'");i++)await sleep(10);const t0=performance.now();ok(ev("stage==='show'"),'the symbols are not shown first');ok(W.document.querySelectorAll('.cell.hit').length>=5,'the winning symbols are not lit');eq(num($('win').textContent),0,'Win before it is counted');
+        if(tapIt)pressStart();for(let i=0;i<300&&!cel();i++)await sleep(5);const ms=performance.now()-t0;await idle();ev('collect();clearLines();renderBar()');return ms};
+      const a=await wait(false),b=await wait(true);ok(a>650&&a<1500,`the win screen came after ${a.toFixed(0)} ms`);ok(b<350,`after a tap it still took ${b.toFixed(0)} ms`);
+      force(cherries(3));pressStart();let seen=false;for(let i=0;i<150&&!ev("phase==='idle'");i++){seen=seen||cel();await sleep(20)}ok(!seen,'a small win opened the win screen');
+    });
+    await t('Bell Rush: every empty place turns, bells stay, and what stands there at the end is what the next spin starts from; no line seems to win',async()=>{
+      await load(412,923);ev('turbo=true;renderBar()');
+      force(g=>{loseGrid(g);[[0,0],[1,1],[2,2],[3,3],[4,0],[2,1]].forEach(([c,r])=>g[c][r]={s:'B',v:2})});pressStart();
+      let turned=0,least=6;for(const t0=Date.now();Date.now()-t0<60000&&!ev("phase==='idle'&&!stage");){if(ev("phase==='feature'")){turned=Math.max(turned,W.document.querySelectorAll('.cell.X .mini .mc.fast').length);const h=W.document.querySelectorAll('.cell.B.held').length;if(h){ok(h>=least,`${h} bells held after ${least}`);least=h}}
+        if($('cel').classList.contains('show')){tap($('cel'));await sleep(150)}await sleep(20)}
+      ok(turned>=10,`only ${turned} passing symbols in the empty places`);
+      ok(ev("grid.every(c=>c.length===4&&c.every(x=>x.s!=='X'))"),'empty places left on the reels');
+      const drawn=[...W.document.querySelectorAll('.strip .cell')].map(e=>e.classList.contains('B')?'B':(e.querySelector('.pic')?.className.match(/pic-(\w)/)||[])[1]).join(''),kept=ev("grid.flat().map(x=>x.s).join('')");if(ev('picsOn'))eq(drawn,kept,'symbols on the reels');
+      eq(ev("Engine.evaluate(grid,bet()).wins.length"),0,'lines that seem to win at the end');ev('collect();clearLines();renderBar()');
+      force(loseGrid);pressStart();ok(W.document.querySelectorAll('.strip .cell').length>20,'the next spin does not turn');await idle();
+    });
+    await t('a tap makes a whole Bell Rush quick, and its amount is the settled one',async()=>{
+      await load(412,923);ev('turbo=false;renderBar()');force(g=>{loseGrid(g);[[0,0],[1,1],[2,2],[3,3],[4,0],[2,1]].forEach(([c,r])=>g[c][r]={s:'B',v:2})});pressStart();
+      for(let i=0;i<60&&!ev("phase==='feature'");i++)await sleep(100);const sv=savedNow(),t0=Date.now();while(Date.now()-t0<30000&&!ev("phase==='idle'&&!stage")){tap($('cel').classList.contains('show')?$('cel'):$('spin'));await sleep(100)}
+      ok(ev("phase==='idle'"),'it did not end');eq(ev('S.credit+owed'),sv,'paid');eq(W.document.querySelectorAll('.feat').length,0,'the reels still look like Bell Rush');
+    });
+    await t('five right guesses in a row take the win by themselves, 32 times the first',async()=>{
+      await load(412,923);ev("turbo=true;S.credit=100;owed=2;lastBet=1;phase='idle';renderBar();startGamble()");
+      for(let i=0;i<5;i++){for(let k=0;k<60&&(!$('gRed')||$('gRed').disabled);k++)await sleep(25);ok($('gRed'),'guess '+(i+1)+' is not offered');ev('{const r=Math.random;Math.random=()=>0;$("gRed").click();Math.random=r}')}
+      for(let k=0;k<60&&!ev("phase==='idle'");k++)await sleep(25);eq(ev('S.credit'),164,'credit after five');eq(ev('owed'),0,'left over');await sleep(400);ok(!$('gbox'),'the card is still there');
+    });
+    await t('Win details open at the top with X and Close in view, also with 40 lines won',async()=>{
+      for(const [w,h] of [[320,568],[844,390]]){await load(w,h);ev("lastBet=1;lastWin=Array.from({length:40},(_,i)=>({line:i,n:5,what:'Line '+(i+1)+': 5 &times; Watermelon (wild helped)',calc:'1,000 &times; 0.025',amt:25}))");
+        for(let k=0;k<2;k++){ev('openWd()');await sleep(120);const s=$('wd').querySelector('.sheet'),q=s.getBoundingClientRect();eq(s.scrollTop,0,'opening '+(k+1)+' starts at');
+          const mid=[(q.left+q.right)/2,(q.top+q.bottom)/2];for(const y of [0,1e6]){s.scrollTop=y;await sleep(40);for(const id of ['wdX','wdClose']){const r=$(id).getBoundingClientRect(),hit=W.document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);ok(hit&&$(id).contains(hit),`${w}x${h}: ${id} is out of reach`)}}
+          ok(s.scrollWidth<=s.clientWidth+1,`${w}x${h}: wider than its sheet`);$('wdClose').click();await sleep(120)}}
+    });
+    await t('every text in the Menu and Win details can be read in all five looks (contrast 4.5 at least)',async()=>{
+      await load(412,923);const keep=ev('P.vis'),bad=[],C=W.getComputedStyle,rgb=s=>(s.match(/[\d.]+/g)||[]).map(Number),lum=c=>{const f=c.slice(0,3).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*f[0]+.7152*f[1]+.0722*f[2]};
+      const over=(a,b)=>{const k=a[3]??1;return [0,1,2].map(i=>a[i]*k+b[i]*(1-k))};
+      try{ev("lastBet=1;lastWin=[{line:3,n:5,what:'Line 4: 5 &times; Orange',calc:'100 &times; 0.025',amt:2.5}]");
+        for(const k of ev('Object.keys(VIS)')){ev(`P.vis='${k}';applyVis()`);for(const tab of ['game','look','sound','rules','wd']){if(tab==='wd'){$('th').classList.remove('show');await sleep(60);ev('openWd()')}else{ev("$('themes').onclick()");ev(`setThTab('${tab}')`)}await sleep(60);const sh=$(tab==='wd'?'wd':'th').querySelector('.sheet');
+          for(const e of sh.querySelectorAll('*')){if(e.disabled||e.closest(':disabled')||!e.getClientRects().length||![...e.childNodes].some(n=>n.nodeType===3&&n.data.trim()))continue;
+            let bg=rgb(C(W.document.documentElement).getPropertyValue('--sheet').trim().replace(/^#(..)(..)(..)$/,(_,a,b,c)=>[a,b,c].map(x=>parseInt(x,16)).join(' '))),chain=[],op=1;for(let n=e;n&&n!==sh;n=n.parentElement){chain.unshift(n);op*=+C(n).opacity}
+            for(const n of chain){const s=C(n),c=rgb(s.backgroundColor),g=s.backgroundImage.match(/rgba?\([^)]*\)/);bg=over(c.length?c:[0,0,0,0],bg);if(g&&s.webkitBackgroundClip!=='text')bg=over(rgb(g[0]),bg)}
+            const fg=rgb(C(e).color);fg[3]=(fg[3]??1)*op;const a=lum(over(fg,bg)),b=lum(bg),x=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);if(x<4.5)bad.push(`${k}, ${tab}: "${e.textContent.trim().slice(0,20)}" ${x.toFixed(1)}`)}}
+          $('wd').classList.remove('show');await sleep(60)}
+      }finally{ev(`P.vis='${keep}';applyVis()`)}
+      ok(!bad.length,bad.length+' too faint: '+bad.slice(0,8).join('; '));await sleep(200);
     });
     // the page can be closed at any moment: a spin's win is saved the moment the bet is taken
     const reloadFrame=async()=>{frame.onload=null;await new Promise(r=>{frame.onload=r;W.location.reload()});W=frame.contentWindow;errors=[];
@@ -855,9 +917,9 @@ async function layoutAt(label,w,h){
     await t('phone 412x923: the reels use the ready-made symbol pictures, one for every symbol, and a win still counts up exactly',async()=>{
       await load(412,923);for(let i=0;i<80&&!ev('picsOn');i++)await sleep(100);ok(ev('picsOn'),'the pictures were not ready after 8 s');
       force(g=>{loseGrid(g);for(let c=0;c<3;c++)g[c][0]={s:'C'};g[4][3]={s:'B',jp:'MINI'}});pressStart();await idle();
-      const pics=[...W.document.querySelectorAll('.strip .pic')];eq(pics.length,20,'pictures on the reels');
-      for(const k of [...Object.keys(ev('ART')),'B','BMINI','BMINOR','BMAJOR','BGRAND']){const e=W.document.createElement('i');e.className='pic pic-'+k;pics[0].after(e);
-        const u=W.getComputedStyle(e,'::before').backgroundImage;e.remove();ok(/^url\("data:image/.test(u),`no picture for ${k}: ${u}`)}
+      const pics=[...W.document.querySelectorAll('.strip .pic')],at=new Set();eq(pics.length,21,'pictures on the reels (a bell has two: the bell and its clapper)');
+      for(const k of [...Object.keys(ev('ART')),'K','B','BMINI','BMINOR','BMAJOR','BGRAND']){const e=W.document.createElement('i');e.className='pic pic-'+k;pics[0].after(e);
+        const c=W.getComputedStyle(e,'::before'),u=c.backgroundImage,p=c.backgroundPosition;e.remove();ok(/^url\("(blob|data):/.test(u),`no picture for ${k}: ${u}`);ok(!at.has(p),`${k} shows the picture of another symbol`);at.add(p)}
       eq(num($('win').textContent),ev('owed'),'the Win amount after counting');
       ok($('win').scrollWidth<=$('win').clientWidth,'the Win amount does not fit');
     });

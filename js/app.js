@@ -34,6 +34,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------- fit the whole machine to the window ----------
 const machine=$('machine'),stageEl=$('stage');
 function fit(){
+  fitV++;
   const cs=getComputedStyle(stageEl);
   const W=stageEl.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-12;
   // height: the padding keeps clear of the phone's bars by the rule every game shares (css/safe-zone.css)
@@ -111,9 +112,11 @@ const STEP=1000/30;
     kf('halo',48,op([[0,0],[4.5,0],[6,.04],[7.5,.125],[9,.25],[1.5,.42],[12,.54],[13.5,.67],[15,.75],[16.5,.83],[18,.92],[19.5,.96],[21,1],[24,1],[25.5,.875],[27,.67],[28.5,.42],[30,.21],[31.5,.083],[33,.04],[34.5,0],[48,0]],line)),
     kf('logoShine',90,op([[0,0],[90,1]],inOut)),kf('beat',30,i=>'transform:scale('+at([[0,1],[15,1.18],[30,1]],inOut,i)+')'),
     kf('pulse',15,i=>'transform:scale('+at([[0,1],[15,1.08]],ease,i)+')'),
-    kf('hit',14,i=>'transform:scale('+at([[0,1],[14,1.06]],ease,i)+');filter:brightness('+at([[0,1],[14,1.3]],ease,i)+')')].join('\n')}))}
+    kf('hit',14,i=>'transform:scale('+at([[0,1],[14,1.1]],ease,i)+')'),
+    // the clapper of a banner bell comes a quarter of a swing after its bell
+    kf('clapL',78,i=>'transform:rotate('+num(9*Math.cos((i-20)/78*2*Math.PI))+'deg)'),kf('clapR',78,i=>'transform:rotate('+num(-9*Math.cos((i-20)/78*2*Math.PI))+'deg)')].join('\n')}))}
 // the same moments for all: every loop's start is moved to a whole step of the page's clock (at most 17 ms); not the win screen's
-const inStep=()=>{for(const a of document.getAnimations())if(a.startTime!=null&&!a.effect.target.closest('#cel')&&a.effect.getTiming().iterations===Infinity){const t=Math.round(a.startTime/STEP)*STEP;if(Math.abs(t-a.startTime)>.01)a.startTime=t}};
+const inStep=()=>{for(const a of document.getAnimations())if(a.startTime!=null&&a.animationName&&!a.effect.target.closest('#cel')&&a.effect.getTiming().iterations===Infinity){const t=Math.round(a.startTime/STEP)*STEP;if(Math.abs(t-a.startTime)>.01)a.startTime=t}};
 let stepT=0;const stepSoon=()=>{if(!stepT)stepT=requestAnimationFrame(()=>{stepT=0;inStep()})};
 document.addEventListener('animationstart',stepSoon);
 // START's glow (css #spinHalo) is its own layer right after START, kept on START's spot whenever the layout may have moved it
@@ -130,31 +133,28 @@ addEventListener('resize',fit);
 new ResizeObserver(()=>machine.classList.contains('narrow')&&fit()).observe(document.getElementById('disp'));
 new ResizeObserver(fit).observe(document.documentElement);
 
-// marquee lights around the topper
-{
-  const L=$('lights'),pts=[],n=44;
-  for(let i=0;i<n;i++){
-    const t=i/n;let x,y;
-    if(t<.35){x=t/.35*100;y=0}else if(t<.5){x=100;y=(t-.35)/.15*100}else if(t<.85){x=100-(t-.5)/.35*100;y=100}else{x=0;y=100-(t-.85)/.15*100}
-    pts.push(`<i style="left:${x}%;top:${y}%"></i>`);
-  }
-  L.innerHTML=pts.join('');
-}
-
 // ---------- sprites ----------
 const SV=b=>`<svg viewBox="0 0 100 100" aria-hidden="true">${b}</svg>`;
+// the star's ten sides, light where they face the upper left
+const STAR=(p=>p.map(([x,y],i)=>{const [u,v]=p[(i+1)%10],a=Math.atan2((y+v)/2-51,(x+u)/2-50)+(i%2?.55:-.55),l=Math.max(0,Math.min(1,.5-.5*Math.cos(a-.79)));
+  return `<path d="M50 51L${x} ${y}L${u} ${v}z" fill="${['#c26a00','#e08a08','#ffb41a','#ffd24a','#fff0a0'][Math.round(l*4)]}" stroke="#ffd95a" stroke-width=".5"/>`}).join(''))([[50,4],[62,36],[96,38],[69,58],[79,92],[50,72],[21,92],[31,58],[4,38],[38,36]]);
 const ART={
 C:SV('<path d="M34 66C38 40 52 22 70 14M66 68C66 46 68 30 70 14" stroke="#2f7d12" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M70 14c10-6 22-2 24 6-10 6-20 4-24-6z" fill="#3fb31a"/><circle cx="32" cy="70" r="19" fill="url(#gR)"/><circle cx="66" cy="72" r="19" fill="url(#gR)"/><circle cx="25" cy="63" r="5" fill="#fff8"/><circle cx="59" cy="65" r="5" fill="#fff8"/>'),
-L:SV('<ellipse cx="50" cy="54" rx="40" ry="29" fill="url(#gY)"/><ellipse cx="9" cy="54" rx="6" ry="5" fill="#e6c000"/><ellipse cx="91" cy="54" rx="6" ry="5" fill="#e6c000"/><ellipse cx="38" cy="42" rx="12" ry="5" fill="#fff9"/>'),
+L:SV('<path d="M5 54C10 51 14 48 19 42C27 31 38 25 50 25C62 25 73 31 81 42C86 48 90 51 95 54C90 57 86 60 81 66C73 77 62 83 50 83C38 83 27 77 19 66C14 60 10 57 5 54Z" fill="url(#gY)"/><ellipse cx="38" cy="41" rx="12" ry="5" fill="#fff9"/>'),
 O:SV('<circle cx="50" cy="56" r="36" fill="url(#gO)"/><path d="M50 22c6-12 20-14 28-8-6 10-18 12-28 8z" fill="#3fb31a"/><circle cx="50" cy="22" r="3" fill="#5b3"/><ellipse cx="38" cy="42" rx="10" ry="6" fill="#fff7"/>'),
 P:SV('<ellipse cx="50" cy="56" rx="32" ry="37" fill="url(#gP)" transform="rotate(-12 50 56)"/><path d="M54 22c-4 20-2 46 6 70" stroke="#2a033d" stroke-width="2" fill="none" opacity=".5"/><path d="M52 20c2-8 8-12 14-12" stroke="#5a3a10" stroke-width="4" fill="none"/><ellipse cx="38" cy="40" rx="8" ry="12" fill="#fff5"/>'),
 G:SV('<path d="M50 8v12" stroke="#5a3a10" stroke-width="5"/><path d="M52 14c10-8 26-6 30 2-12 6-24 4-30-2z" fill="#3fb31a"/>'+[[38,30],[62,30],[26,48],[50,48],[74,48],[38,66],[62,66],[50,84]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="13" fill="url(#gG)"/><circle cx="${x-4}" cy="${y-4}" r="3" fill="#fff8"/>`).join('')),
-M:SV('<path d="M6 40a44 44 0 0 0 88 0z" fill="#1d7a10"/><path d="M12 40a38 38 0 0 0 76 0z" fill="#e9ffd0"/><path d="M16 40a34 34 0 0 0 68 0z" fill="#ff3348"/>'+[[30,50],[44,56],[58,56],[72,50],[40,68],[60,68],[50,46]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="2.5" ry="4" fill="#200"/>`).join('')),
-S:SV('<text x="50" y="86" text-anchor="middle" font-family="Bungee,sans-serif" font-size="92" fill="url(#gR)" stroke="#fff" stroke-width="4" paint-order="stroke">7</text>'),
-W:SV('<polygon points="50,4 62,36 96,38 69,58 79,92 50,72 21,92 31,58 4,38 38,36" fill="url(#gGold)" stroke="#fff" stroke-width="3"/><text x="50" y="62" text-anchor="middle" font-family="Bungee,sans-serif" font-size="19" fill="#a00" stroke="#fff" stroke-width="3" paint-order="stroke">WILD</text>'),
-D:SV('<circle cx="50" cy="50" r="42" fill="url(#gGold)" stroke="#fff" stroke-width="3"/><circle cx="50" cy="50" r="32" fill="none" stroke="#b85d00" stroke-width="3"/><text x="50" y="68" text-anchor="middle" font-family="Bungee,sans-serif" font-size="50" fill="#1e8a24" stroke="#fff" stroke-width="3" paint-order="stroke">$</text>'),
+M:SV('<path d="M6 40a44 44 0 0 0 88 0z" fill="url(#gG)"/><path d="M12 40a38 38 0 0 0 76 0z" fill="#e9ffd0"/><path d="M16 40a34 34 0 0 0 68 0z" fill="url(#gM)"/>'+[[30,50],[44,56],[58,56],[72,50],[40,68],[60,68],[50,46]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="2.5" ry="4" fill="#200"/>`).join('')+'<path d="M16 40h68" stroke="#ffc0c4" stroke-width="2.5" stroke-linecap="round"/>'),
+// 7, star and coin are thick: their side shows to the lower right, the light comes from the upper left as on the fruit
+S:SV([5,4,3,2,1].map(d=>`<text x="${50+d*.8}" y="${84+d}" text-anchor="middle" font-family="Bungee,sans-serif" font-size="92" fill="${d>3?'#3a0004':'#7d0410'}">7</text>`).join('')+'<text x="50" y="84" text-anchor="middle" font-family="Bungee,sans-serif" font-size="92" fill="url(#gR)" stroke="#ff8d8d" stroke-width="1.6">7</text>'),
+W:SV('<path d="M52 8l12 32 34 2-27 21 10 34-29-20-29 20 10-34L6 42l34-2z" fill="#8a4a00"/>'+STAR+'<text x="50" y="62" text-anchor="middle" font-family="Bungee,sans-serif" font-size="19" fill="#a00000" stroke="#fff3c4" stroke-width="3.4" paint-order="stroke">WILD</text>'),
+D:SV('<circle cx="52" cy="54" r="42" fill="#7d4300"/><circle cx="50" cy="50" r="42" fill="url(#gC)"/><circle cx="50" cy="50" r="40.5" fill="none" stroke="#fff0a8" stroke-width="1.6" opacity=".8"/><circle cx="51" cy="51.5" r="31" fill="none" stroke="#fff0a8" stroke-width="2" opacity=".7"/><circle cx="50" cy="50" r="31" fill="none" stroke="#a35400" stroke-width="2.6"/><text x="51.6" y="70" text-anchor="middle" font-family="Bungee,sans-serif" font-size="50" fill="#0b4a10">$</text><text x="50" y="68" text-anchor="middle" font-family="Bungee,sans-serif" font-size="50" fill="#23952a" stroke="#d9ffb0" stroke-width="1.4">$</text>'),
 };
-const bellSvg=jp=>SV(`<path d="M50 8c5 0 7 3 7 7 16 4 24 18 24 36 0 14 4 22 14 28v6H5v-6c10-6 14-14 14-28 0-18 8-32 24-36 0-4 2-7 7-7z" fill="url(#${jp?'gBell'+jp:'gGold'})" stroke="#fff6" stroke-width="2"/><circle cx="50" cy="92" r="7" fill="url(#${jp?'gBell'+jp:'gGold'})"/><ellipse cx="36" cy="40" rx="6" ry="14" fill="#fff6"/>`);
+// a bell is two parts, so the clapper can swing by itself: K the clapper (behind), then the bell; rim: a light edge, for a bell on its own colour
+const BODY='M50 8c5 0 7 3 7 7 16 4 24 18 24 36 0 14 4 22 14 28v6H5v-6c10-6 14-14 14-28 0-18 8-32 24-36 0-4 2-7 7-7z';
+const CLAP='<path d="M50 34v54" stroke="#a35400" stroke-width="4"/><circle cx="50" cy="91" r="7.5" fill="url(#gGold)"/>';
+const body=(jp='')=>`<path d="${BODY}" fill="url(#${jp?'gBell'+jp:'gGold'})" stroke="#fff6" stroke-width="2"/><path d="M6 80h88" stroke="#0003" stroke-width="3"/><ellipse cx="36" cy="40" rx="6" ry="14" fill="#fff6"/>`;
+const bellSvg=(jp,rim)=>SV((rim?`<circle cx="50" cy="91" r="11" fill="#fff0b8"/><path d="${BODY}" fill="none" stroke="#fff0b8" stroke-width="11" stroke-linejoin="round"/>`:'')+CLAP+body(jp));
 
 // ---------- state ----------
 setThTab('look');
@@ -170,11 +170,11 @@ const save=()=>{try{localStorage.setItem('chimeRush40',JSON.stringify(saved()))}
 
 // ---------- personal themes (saved per browser) ----------
 const VIS={
-  ruby:{name:'Ruby neon',v:{neon:'#ff2d55',side:'#19e3c1',top1:'#8a1238',top2:'#3a0716',top3:'#1c040c',cab1:'#3a0d1c',cab2:'#1a0510',cab3:'#12040b',disp1:'#6a1236',disp2:'#1a0410',reel1:'#7a1a30',reel2:'#3a0814',dot1:'#7a1530',dot2:'#1d3a8a',sky:'#14040d',wall:'#2a0a1a',floor:'#3a0c1e',floor2:'#1a0610'}},
-  midnight:{name:'Midnight',v:{neon:'#5a7bff',side:'#ff4fd8',top1:'#1d2a8a',top2:'#0b1240',top3:'#05081c',cab1:'#121a4a',cab2:'#080d2a',cab3:'#050818',disp1:'#22307a',disp2:'#070b24',reel1:'#1c2a6e',reel2:'#0a1036',dot1:'#3a2a8a',dot2:'#0a6a7a',sky:'#05061a',wall:'#0a0c2a',floor:'#141850',floor2:'#0a0c24'}},
-  emerald:{name:'Emerald',v:{neon:'#2ee07a',side:'#ffd24a',top1:'#0e6a3a',top2:'#05361c',top3:'#021a0d',cab1:'#0c3a22',cab2:'#062012',cab3:'#03140b',disp1:'#12623a',disp2:'#04200f',reel1:'#146a3e',reel2:'#063018',dot1:'#0e5a30',dot2:'#7a5a10',sky:'#020d06',wall:'#062012',floor:'#0c3a22',floor2:'#03140b'}},
-  noir:{name:'Black & gold',v:{neon:'#ffc83a',side:'#fff4d0',top1:'#3a3326',top2:'#17130c',top3:'#0a0806',cab1:'#26221a',cab2:'#14110c',cab3:'#0b0907',disp1:'#3a321e',disp2:'#0e0b06',reel1:'#3a3122',reel2:'#15110a',dot1:'#5a4410',dot2:'#2a2a2a',sky:'#080604',wall:'#121008',floor:'#1e1a10',floor2:'#0d0b07'}},
-  candy:{name:'Candy',v:{neon:'#ff5ecf',side:'#4ff0ff',top1:'#8a1e7a',top2:'#401040',top3:'#1e0620',cab1:'#4a1450',cab2:'#26082a',cab3:'#16041a',disp1:'#7a1e7a',disp2:'#220626',reel1:'#8a2a86',reel2:'#3a0c3c',dot1:'#b02a8a',dot2:'#1e8aa0',sky:'#16041a',wall:'#2a0a2e',floor:'#4a1050',floor2:'#200628'}},
+  ruby:{name:'Ruby neon',v:{sheet:'#1d0610',neon:'#ff2d55',side:'#19e3c1',top1:'#8a1238',cab1:'#3a0d1c',cab2:'#1a0510',reel1:'#7a1a30',reel2:'#3a0814'}},
+  midnight:{name:'Midnight',v:{sheet:'#0a1034',neon:'#5a7bff',side:'#ff4fd8',top1:'#1d2a8a',cab1:'#121a4a',cab2:'#080d2a',reel1:'#1c2a6e',reel2:'#0a1036'}},
+  emerald:{name:'Emerald',v:{sheet:'#062414',neon:'#2ee07a',side:'#ffd24a',top1:'#0e6a3a',cab1:'#0c3a22',cab2:'#062012',reel1:'#146a3e',reel2:'#063018'}},
+  noir:{name:'Black & gold',v:{sheet:'#1c180f',neon:'#ffc83a',side:'#fff4d0',top1:'#3a3326',cab1:'#26221a',cab2:'#14110c',reel1:'#3a3122',reel2:'#15110a'}},
+  candy:{name:'Candy',v:{sheet:'#2a0a30',neon:'#ff5ecf',side:'#4ff0ff',top1:'#8a1e7a',cab1:'#4a1450',cab2:'#26082a',reel1:'#8a2a86',reel2:'#3a0c3c'}},
 };
 const SND={
   arcade:{name:'Casino',d:'Warm chimes with a little echo',map:{},vol:1,pitch:1,decay:1,verb:.28,cut:7500,noise:1},
@@ -198,7 +198,7 @@ function barNow(){const c=VIS[P.vis].v.cab1,cel=document.getElementById('cel'),t
   document.documentElement.classList.toggle('menuopen',th.classList.contains('show'));
   setTimeout(stepSoon,60);   // after the Menu everything moves on from where it stood, not at the shared moments
   document.documentElement.classList.toggle('menufull',th.classList.contains('show')&&fullMenu.matches);
-  statusBar(cel&&cel.classList.contains('show')?'#000000':th.classList.contains('show')&&fullMenu.matches?'#1d0610':document.querySelector('.ov.show')?dim(c,.8):c)}
+  statusBar(cel&&cel.classList.contains('show')?'#000000':th.classList.contains('show')&&fullMenu.matches?VIS[P.vis].v.sheet:document.querySelector('.ov.show')?dim(c,.8):c)}
 fullMenu.addEventListener('change',barNow);
 // Back goes one step back: it does what the player could do to what is on top. False = nothing is open, so back may leave.
 // The Android app asks this directly; in a browser one extra history entry stands for "something is open".
@@ -326,9 +326,7 @@ function play(kind,{t=0,v=1,rate=1}={}){
 }
 const C=[261.63,293.66,329.63,392,440,523.25,587.33,659.25,783.99,880,1046.5,1174.7,1318.5,1568,1760,2093];
 const SFX={
-  click(){},
   start(){noise({d:.4,v:.08,freq:250,f2:900,type:'lowpass',q:.5})},
-  tick(){},
   stop(){tone(92,{d:.24,v:.26,f2:58,a:.01})},
   bell(t=0,f=1046.5){chime(f,{t,v:.11,idx:1.4})},
   coin(){chime(1568*(1+Math.random()*.25),{d:.6,v:.03,ratio:2,idx:.5})},
@@ -346,7 +344,8 @@ const SFX={
     [0,.12,.24,.36].forEach((t,i)=>chime(C[10+i],{t:.7+t,v:.1}));
   },
   lose(){if(jingle('lose',.7))return;[392,329.6,261.6].forEach((f,i)=>tone(f,{t:i*.16,d:.3,v:.12,a:.01}))},
-  jackpot(){for(let i=0;i<10;i++)chime(C[8+(i%6)],{t:i*.09,v:.1,d:1.2});SFX.win(true)},
+  peal(){for(let i=0;i<10;i++)chime(C[8+(i%6)],{t:i*.09,v:.1,d:1.2})},
+  jackpot(){SFX.peal();SFX.win(true)},
   respin(){tone(440,{type:'triangle',d:.16,v:.08,f2:660})},
   card(){play('card',{v:.9})||noise({d:.09,v:.18,freq:2500,q:.6,f2:6000})},
   hum,
@@ -357,16 +356,21 @@ const reelsEl=$('reels');
 reelsEl.innerHTML=[0,1,2,3,4].map(c=>`<div class="reel"><div class="strip" id="s${c}"></div></div>`).join('');
 const strips=[0,1,2,3,4].map(c=>$('s'+c));
 
-function cellHTML(x){
-  if(x.s==='X')return `<div class="cell X">${x.under?ART[x.under]:''}</div>`;
-  if(x.s==='B')return `<div class="cell B">${sym('B'+(x.jp||''))}<span class="v">${x.jp?x.jp:fmt(x.v*bet())}</span></div>`;
-  return `<div class="cell">${sym(x.s)}</div>`;
+// what a bell pays; whole amounts from 1,000 on without cents, so they stay on the bell
+const bellAmt=v=>v>=1000&&Number.isInteger(v)?v.toLocaleString('en-US'):fmt(v);
+const bellHTML=x=>`<i class="bell">${picsOn?sym('K')+sym('B'+(x.jp||'')):SV(CLAP)+SV(body(x.jp))}<span class="v">${x.jp?x.jp:bellAmt(x.v*bet())}</span></i>`;
+// fast: a symbol that only passes by, drawn as the eye sees it in motion
+function cellHTML(x,fast=false){
+  if(x.s==='X')return `<div class="cell X"><div class="mini"><div class="mc">${x.under?sym(x.under):''}</div></div></div>`;   // Bell Rush: an empty place is a small reel of its own
+  if(x.s==='B'){const v=`<span class="v">${x.jp?x.jp:bellAmt(x.v*bet())}</span>`,k='B'+(x.jp||'');
+    return fast?`<div class="cell B fast">${picsOn?sym(k):bellSvg(x.jp)}${v}</div>`:`<div class="cell B${x.held?' held':''}">${bellHTML(x)}</div>`}
+  return `<div class="cell${fast?' fast':''}">${sym(x.s)}</div>`;
 }
-const drawGrid=g=>strips.forEach((s,c)=>{s.style.transition='none';s.style.transform='none';s.innerHTML=g[c].map(cellHTML).join('')});
+const drawGrid=g=>strips.forEach((s,c)=>{s.style.transition='none';s.style.transform='none';s.innerHTML=g[c].map(x=>cellHTML(x)).join('')});
 const cellEl=(c,r)=>strips[c].children[r];
 // ----- ready-made pictures of the symbols: drawn once for this screen, so a turning reel copies pictures instead of drawing shapes -----
-let picsOn=false,picKey='',picT=0;
-const sym=k=>picsOn?'<i class="pic pic-'+k+'"></i>':k[0]==='B'?bellSvg(k.slice(1)):ART[k];
+let picsOn=false,picKey='',picT=0,picURL='';
+const sym=k=>picsOn?'<i class="pic pic-'+k+'"></i>':ART[k];
 const picStyle=document.head.appendChild(document.createElement('style'));
 const picsSoon=()=>{clearTimeout(picT);picT=setTimeout(makePics,400)};
 async function makePics(){
@@ -381,11 +385,13 @@ async function makePics(){
   // the symbol's own 100 x 100 space, centred in its box
   const place=x=>{x.setTransform(k,0,0,k,0,0);x.translate(M+(w-100*s)/2,M+(h-100*s)/2);x.scale(s,s)};
   const rest=()=>new Promise(r=>window.requestIdleCallback?requestIdleCallback(r,{timeout:100}):setTimeout(r,30));
-  const rules=[];
-  try{for(const name of [...Object.keys(ART),'B',...JPS.map(j=>'B'+j)]){
+  // one sheet for all: a sharp row of pictures and one drawn out up and down, for reels at speed
+  const names=['K',...Object.keys(ART),'B',...JPS.map(j=>'B'+j)],COLS=6,all=names.length*2-1,ROWS=Math.ceil(all/COLS),sheet=document.createElement('canvas'),sh=sheet.getContext('2d');
+  sheet.width=W*COLS;sheet.height=H*ROWS;let at=0,clapper=null;const rules=[],put=(sel,c)=>{sh.drawImage(c,at%COLS*W,(at/COLS|0)*H);rules.push(`${sel}::before{background-position:${at%COLS/(COLS-1)*100}% ${(at/COLS|0)/(ROWS-1)*100}%}`);at++};
+  try{for(const name of names){
     await rest();if(picKey!==key)throw 0;   // the screen changed meanwhile: a newer run is on its way
     // the letters are read from a live copy, then drawn with the page's own font (an SVG used as an image can't use it)
-    const live=document.createElement('div');live.style.cssText='position:absolute;width:100px;height:100px;visibility:hidden';live.innerHTML=name[0]==='B'?bellSvg(name.slice(1)):ART[name];machine.append(live);
+    const live=document.createElement('div');live.style.cssText='position:absolute;width:100px;height:100px;visibility:hidden';live.innerHTML=name==='K'?SV(CLAP):name[0]==='B'?SV(body(name.slice(1))):ART[name];machine.append(live);
     const svg=live.firstChild,texts=[...svg.querySelectorAll('text')].map(t=>{const b=t.getBBox(),a=n=>t.getAttribute(n);
       return {b,str:t.textContent,x:+a('x'),y:+a('y'),font:getComputedStyle(t).fontWeight+' '+a('font-size')+'px '+a('font-family'),fill:a('fill'),stroke:a('stroke'),sw:+a('stroke-width')}});
     svg.querySelectorAll('text').forEach(t=>t.remove());const inner=svg.innerHTML;live.remove();
@@ -406,14 +412,15 @@ async function makePics(){
       l.fillStyle=f;l.fillRect(-9,-9,19,19);x.save();x.setTransform(1,0,0,1,0,0);x.drawImage(lc,0,0);x.restore();
     }
     x.restore();
-    for(const [sel,filter] of [['.pic-'+name+'::before','drop-shadow(0 '+3*k+'px '+2*k+'px #0009)'],['.strip.blur .pic-'+name+'::before','blur('+1.6*k+'px)']]){
-      const [c,y]=board();y.filter=filter;y.drawImage(base,0,0);
-      const url=c.toDataURL();   // not toBlob: that waits for spare time, and all 28 took over 10 s
-      const ready=new Image();ready.src=url;await ready.decode();rules.push(sel+'{background-image:url('+url+')}');
-    }
-  }}catch(e){if(e!==0)console.warn('symbol pictures',e);return}
-  if(picKey!==key)return;
-  picStyle.textContent=rules.join('\n');picsOn=true;
+    {const [c,y]=board();y.filter='drop-shadow(0 '+3*k+'px '+2*k+'px #0009)';y.drawImage(base,0,0);put('.pic-'+name,c)}
+    if(name==='K'){clapper=base;continue}
+    // at speed: many faint copies, one above the other, add up to a smear that is only up and down
+    {const [c,y]=board(),n=13;y.globalCompositeOperation='lighter';y.globalAlpha=1/n;for(let i=0;i<n;i++){const dy=(i/(n-1)-.5)*13*k;if(name[0]==='B')y.drawImage(clapper,0,dy);y.drawImage(base,0,dy)}put('.fast .pic-'+name,c)}
+  }
+  const blob=await new Promise(r=>sheet.toBlob(r)),url=URL.createObjectURL(blob),ready=new Image();ready.src=url;await ready.decode();
+  if(picKey!==key){URL.revokeObjectURL(url);return}
+  const old=picURL;picURL=url;picStyle.textContent='.pic::before{background-image:url('+url+');background-size:'+COLS*100+'% '+ROWS*100+'%}\n'+rules.join('\n');picsOn=true;if(old)setTimeout(()=>URL.revokeObjectURL(old),1000);
+  }catch(e){if(e!==0)console.warn('symbol pictures',e)}
 }
 addEventListener('resize',picsSoon);document.fonts?.ready.then(picsSoon);document.fonts?.addEventListener?.('loadingdone',picsSoon);
 
@@ -421,11 +428,10 @@ const cap=k=>k[0]+k.slice(1).toLowerCase();
 // amounts shrink to fit their space (long credit, big jackpots) instead of running into each other
 // ----- amounts -----
 // Each amount keeps its exact value in data-v. On phones the row is symmetric: Credit | bet pill | Win,
-// Credit and Win in mirrored equal columns at one shared size. Numbers are always shown in full; above 10,000 the
-// cents may be dropped (rounded down, never showing more than you have) and tapping Credit shows the exact figure.
-// If a number still doesn't fit, the font shrinks. Elsewhere amounts show in full and only shrink if they overflow.
+// Credit and Win in mirrored equal columns at one shared size. Numbers are always shown in full, with cents;
+// the font shrinks where they don't fit. Measuring makes the browser lay the page out, so it is done only for a number
+// that changed, or when the layout may have (fitV).
 function setAmt(id,v){const e=$(id);e.dataset.v=v;e.textContent=fmt(v)}
-const floorTo=(v,d)=>Math.floor(v*10**d+1e-9)/10**d;
 // text width in layout pixels (the game is scaled to the screen, and ranges report on-screen pixels)
 const textW=el=>{const r=document.createRange();r.selectNodeContents(el);const k=el.getBoundingClientRect().width;return k?r.getBoundingClientRect().width*el.offsetWidth/k:0};
 // The phone's text size setting: the system multiplies every font size by it, also one set here, and reports the multiplied one back.
@@ -438,29 +444,33 @@ function shrinkToFit(el,fill){el.style.fontSize='';const w=el.clientWidth;if(!w)
   if(tw>w*fill+.5){const f=parseFloat(getComputedStyle(el).fontSize);setFont(el,Math.max(9,f*w*fill/tw))}
   // the estimate can be a pixel or two off from what the browser draws (other fonts, other systems): check the real width
   for(let i=0;i<8&&el.scrollWidth>el.clientWidth;i++){const f=parseFloat(getComputedStyle(el).fontSize);if(f<=9)break;setFont(el,Math.max(9,f*.97))}}
-const PHONE={credit:{fill:.94,min:11},win:{fill:.94,min:11}};
-function fitAmt(el,cfg){const v=+el.dataset.v||0;el.style.fontSize='';const w=el.clientWidth;if(!w)return;
-  const opts=[fmt(v)]; // always the exact amount with cents; the font shrinks if it doesn't fit
-  for(const o of opts){el.textContent=o;if(textW(el)<=w*cfg.fill){done();return}}
-  // even the short form is too wide: shrink it, but not below the minimum size
-  const f=parseFloat(getComputedStyle(el).fontSize),tw=textW(el);setFont(el,Math.max(cfg.min,f*w*cfg.fill/tw));done();
-  function done(){const ab=el.textContent!==fmt(v);el.classList.toggle('abbr',ab);el.closest('.m')?.setAttribute('title',ab?'Exact: '+fmt(v):'')}}
+let fitV=0;
+const fitted=new WeakMap(),asFitted=(e,k='')=>{k=fitV+'|'+k+'|'+e.textContent;if(fitted.get(e)===k)return true;fitted.set(e,k);return false};
 function fitNums(){
-  const narrow=machine.classList.contains('narrow');
-  for(const id of ['credit','win']){const e=$(id);if(narrow)fitAmt(e,PHONE[id]);else{e.textContent=fmt(+e.dataset.v||0);e.classList.remove('abbr');shrinkToFit(e,1)}}
-  // symmetric row: Credit and Win share the smaller of their two sizes
-  if(narrow){const c=$('credit'),w=$('win'),m=Math.min(parseFloat(getComputedStyle(c).fontSize),parseFloat(getComputedStyle(w).fontSize));setFont(c,m);setFont(w,m)}
-  const b=$('bet'),bv=+b.dataset.v||0;b.textContent=narrow&&Number.isInteger(bv)?bv.toLocaleString('en-US'):fmt(bv);shrinkToFit(b,1);
-  shrinkToFit($('bet2'),1);document.querySelectorAll('.jp span:last-child').forEach(e=>shrinkToFit(e,1));placeHalo();
+  const narrow=machine.classList.contains('narrow'),c=$('credit'),w=$('win'),both=[asFitted(c,narrow),asFitted(w,narrow)];
+  if(!both[0]||!both[1]){
+    if(narrow){for(const e of [c,w]){e.style.fontSize='';const room=e.clientWidth*.94,tw=textW(e);if(room&&tw>room)setFont(e,Math.max(11,parseFloat(getComputedStyle(e).fontSize)*room/tw))}
+      // symmetric row: Credit and Win share the smaller of their two sizes
+      const m=Math.min(parseFloat(getComputedStyle(c).fontSize),parseFloat(getComputedStyle(w).fontSize));setFont(c,m);setFont(w,m)}
+    else{shrinkToFit(c,1);shrinkToFit(w,1)}}
+  const b=$('bet'),bv=+b.dataset.v||0,bt=narrow&&Number.isInteger(bv)?bv.toLocaleString('en-US'):fmt(bv);if(b.textContent!==bt)b.textContent=bt;
+  for(const e of [b,$('bet2'),...document.querySelectorAll('.jp span:last-child')])if(!asFitted(e,narrow))shrinkToFit(e,1);
+  placeHalo();
 }
-// the Win amount while it counts: all digits are equally wide, so its size can only change when it gets longer
-function countWin(v){const e=$('win'),t=fmt(v);if(t.length===e.textContent.length){e.dataset.v=v;e.textContent=t}else{setAmt('win',v);fitNums()}}
-addEventListener('resize',()=>requestAnimationFrame(()=>{readTextSize();fitNums()}));
+// an amount while it counts: all digits are equally wide, so its size can only change when it gets longer
+function countAmt(id,v){const e=$(id),t=fmt(v);if(t.length===e.textContent.length){e.dataset.v=v;e.textContent=t}else{setAmt(id,v);fitNums()}}
+const countWin=v=>countAmt('win',v);
+addEventListener('resize',()=>requestAnimationFrame(()=>{fitV++;readTextSize();fitNums()}));
 function renderJps(n){
-  $('jps').innerHTML=JPS.map(k=>{const need=Engine.NEED[k],got=n?Math.min(n[k],need):0;
-    return `<div class="jp ${k}${n&&got>=need?' done':''}" id="jp${k}"><span class="jb">${bellSvg(k)}<em>${n?got+'/'+need:need+'&times;'}</em></span><b>${cap(k)}</b><span>${fmt(Engine.jpValue(k,bet(),S.extra))}</span></div>`}).join('');
+  const box=$('jps');
+  if(!box.firstChild)box.innerHTML=JPS.map(k=>`<div class="jp ${k}" id="jp${k}"><span class="jb">${bellSvg(k,true)}<em></em></span><b>${cap(k)}</b><span></span></div>`).join('');
+  for(const k of JPS){const e=$('jp'+k),need=Engine.NEED[k],got=n?Math.min(n[k],need):0,set=(x,t)=>{if(x.textContent!==t)x.textContent=t};
+    set(e.querySelector('em'),n?got+'/'+need:need+'\u00d7');set(e.lastElementChild,fmt(Engine.jpValue(k,bet(),S.extra)));
+    e.classList.toggle('done',!!n&&got>=need);e.classList.remove('flash')}
 }
+let creditRaf=0;
 function renderBar(win){
+  cancelAnimationFrame(creditRaf);
   setAmt('credit',S.credit);setAmt('bet',bet());$('bet2').textContent=fmt(bet());
   setAmt('win',win??owed);fitNums();
   $('winBox').classList.toggle('has',lastWin.length>0);
@@ -478,72 +488,129 @@ function renderBar(win){
   $('auto').classList.toggle('on',auto);$('turbo').classList.toggle('on',turbo);
   $('sndTxt').textContent=S.mute?'Muted':'Sound';$('sndWave').style.display=S.mute?'none':'';$('sndX').style.display=S.mute?'':'none';
 }
-const disp=(h,cls='')=>{const d=$('disp'),n=document.createElement('div');n.className='pop '+cls;n.innerHTML=h;const p=d.querySelector('.pop');if(p&&p.className===n.className&&p.innerHTML===n.innerHTML)return;p?p.replaceWith(n):d.append(n)};
-// banner art behind the message (phones): glow, two swinging bells, twinkling sparkles
+// a message of the same kind changes only the line that is new; another kind of message comes in as a whole
+const disp=(h,cls='')=>{const d=$('disp'),n=document.createElement('div');n.className='pop '+cls;n.innerHTML=h;const p=d.querySelector('.pop');
+  if(p&&p.className===n.className){if(p.innerHTML===n.innerHTML)return;
+    const a=[...p.children],b=[...n.children];if(a.length===2&&b.length===2&&b.every((e,i)=>e.classList[0]===a[i].classList[0])){b.forEach((e,i)=>{if(e.outerHTML!==a[i].outerHTML){a[i].id=e.id;a[i].innerHTML=e.innerHTML}});return}}
+  p?p.replaceWith(n):d.append(n)};
+// banner art behind the message: glow, two swinging bells, twinkling sparkles
 {const deco=document.createElement('div');deco.className='deco';deco.setAttribute('aria-hidden','true');
-  deco.innerHTML='<span class="bl">'+bellSvg()+'</span><span class="br">'+bellSvg()+'</span>'+
-    [[8,22],[20,70],[31,30],[44,80],[57,18],[69,64],[81,28],[92,74],[15,46],[86,50]].map(([x,y],i)=>`<b style="left:${x}%;top:${y}%;animation-delay:${(Math.round((i*.37)%2.6*30)/30).toFixed(4)}s"></b>`).join('');
+  const bell='<i class="clap">'+SV(CLAP)+'</i>'+SV(body());
+  // the sparkles stay around the bells: over the words they look like spots on the letters
+  deco.innerHTML='<span class="bl">'+bell+'</span><span class="br">'+bell+'</span>'+
+    [[3,20],[17,13],[2,70],[14,88],[97,24],[83,12],[98,72],[86,89]].map(([x,y],i)=>`<b style="left:${x}%;top:${y}%;animation-delay:${(Math.round((i*.37)%2.6*30)/30).toFixed(4)}s"></b>`).join('');
   $('disp').prepend(deco)}
-// idle message: "Good luck!" with a light shimmer (phones show just this line)
 // every banner state is two lines: a heading (same size as the title) and one line under it
-const say=(head,sub,cls='',id='')=>disp(`<div class="hd"${id?` id="${id}"`:''}>${head}</div><div class="sub">${sub}</div>`,cls);
+const show2=(head,sub,cls='',id='')=>disp(`<div class="hd"${id?` id="${id}"`:''}>${head}</div><div class="sub">${sub}</div>`,cls);
+const say=(head,sub,cls,id)=>{show2(head,sub,cls,id);if(id!=='cnt')hear(head+'. '+sub)};
+// for a screen reader: the last thing said, once it has stood for a moment (a running count is left out, its end is told)
+const said=document.createElement('div');said.id='said';said.setAttribute('role','status');document.body.append(said);let saidT=0;
+const hear=h=>{clearTimeout(saidT);saidT=setTimeout(()=>{said.innerHTML=h},400)};
 const logo=()=>{gambleBox(null);disp('<div class="hd blogo">Chime Rush 40</div><div class="sub">Good luck!</div>','idle')};
 
-function countUp(el,to,ms){
+function countUp(el,to,ms,quiet){
   return new Promise(res=>{
     if(reduce||ms<=0){if(el.id==='win'){setAmt('win',to);fitNums()}else el.textContent=fmt(to);return res()}
     const st=performance.now();let last=0;
     const f=now=>{const p=rush?1:Math.min(1,(now-st)/ms);if(el.id==='win')countWin(to*p);else el.textContent=fmt(to*p);
-      if(now-last>220){SFX.coin();last=now}
+      if(!quiet&&now-last>220){SFX.coin();last=now}
       p<1?requestAnimationFrame(f):res()};
     requestAnimationFrame(f);
   });
 }
 
+// ---------- money and lights that travel ----------
+// Only a show on its own layer: the amounts are settled and saved before it, nothing waits for it, and a tap anywhere goes through it.
+const fx=document.createElement('div');fx.id='fx';fx.setAttribute('aria-hidden','true');document.body.append(fx);
+const noFly=()=>fx.replaceChildren();
+function fly(cls,html,from,to,ms,{delay=0,size=.3,end=.7,dx=0}={}){
+  if(reduce||rush||document.hidden||!from||!to)return;
+  const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();if(!a.width||!b.width)return;
+  const e=document.createElement('i'),x=b.left+b.width/2-a.left-a.width/2,y=b.top+b.height/2-a.top-a.height/2,up=Math.min(60,Math.hypot(x,y)*.18),n=[];
+  e.className=cls;e.innerHTML=html;e.style.cssText=`left:${a.left+a.width/2+dx}px;top:${a.top+a.height/2}px;font-size:${Math.max(11,a.height*size).toFixed(1)}px`;fx.append(e);
+  // thrown: along a low arc, slow to leave and quick to arrive
+  for(let i=0;i<=8;i++){const u=i/8,p=u*u*(1.6-.6*u);n.push({offset:u,transform:`translate(-50%,-50%) translate(${((x-dx)*p).toFixed(1)}px,${(y*p-up*4*p*(1-p)).toFixed(1)}px) scale(${(1+.25*Math.sin(Math.PI*u)-(1-end)*u).toFixed(3)})`,opacity:u===1?.2:1})}
+  const an=e.animate(n,{duration:ms,delay,fill:'backwards'});if(delay){e.style.visibility='hidden';setTimeout(()=>e.style.visibility='',delay)}
+  an.onfinish=()=>e.remove();
+}
+const bump=e=>{if(!reduce&&!rush&&e)e.animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],180)};
+// the win goes to the credit: a few coins, and Credit counts up from what it was; the next tap shows the exact credit at once
+function toCredit(was){
+  const now=S.credit,coins=Math.min(7,3+Math.floor(Math.log10(Math.max(1,now-was))*1.5));if(!(now>was)||reduce||document.hidden)return;
+  for(let i=0;i<coins;i++)fly('fcoin','',$('win'),$('credit'),420,{delay:i*45,end:.8,dx:(i%3-1)*9});
+  const t0=performance.now()+300,f=t=>{const p=Math.max(0,Math.min(1,(t-t0)/(coins*45+120)));countAmt('credit',was+(now-was)*p);if(p<1)creditRaf=requestAnimationFrame(f);else bump($('credit'))};
+  countAmt('credit',was);creditRaf=requestAnimationFrame(f);
+}
+
+const setLines=h=>{const l=$('lines');l.innerHTML=h;if(h&&!reduce){l.classList.remove('run');void l.clientWidth;l.classList.add('run')}};
 function clearLines(){clearInterval(lineTimer);lineTimer=null;$('lines').innerHTML='';document.querySelectorAll('.cell.hit,.cell.dim').forEach(e=>e.classList.remove('hit','dim'))}
 const COLORS=['#ffe14d','#19e3c1','#ff5ecf','#7cf25a','#ff8a2a','#5ab8ff'];
-const poly=l=>`<polyline points="${Engine.LINES[l].map((r,c)=>`${c*100+50},${r*100+50}`).join(' ')}" fill="none" stroke="${COLORS[l%6]}" stroke-width="5" vector-effect="non-scaling-stroke" stroke-linejoin="round" opacity=".95"/>`;
+// a lit tube behind the symbols, from edge to edge: bright up to the last symbol it pays, faint after it. Lines shown together lie side by side
+const poly=(w,i=0,n=1)=>{const d=(i-(n-1)/2)*Math.min(11,56/n),p=Engine.LINES[w.line].map((r,c)=>[c*100+50,r*100+50+d]),col=COLORS[w.line%6],
+  pts=a=>a.map(q=>q.join()).join(' '),on=[[0,p[0][1]],...p.slice(0,w.n)],off=[...p.slice(w.n-1),[500,p[4][1]]],
+  tube=(a,o,x='')=>`<g opacity="${o}">${[['#000a',n>4?6:10],[col,n>4?3.5:6],['#fff',n>4?0:1.6]].map(([s,b])=>b?`<polyline points="${pts(a)}" fill="none" stroke="${s}" stroke-width="${b}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>`:'').join('')}</g>`;
+  return tube(off,w.n<5?.28:1)+tube(on,1)};
 function showWins(res){
-  const list=[...res.wins.map(w=>({cells:w.cells,line:w.line,txt:`Line ${w.line+1}: ${w.n} &times; ${Engine.NAMES[w.sym]} pays ${fmt(w.pay)}`})),
+  const list=[...res.wins.map(w=>({cells:w.cells,line:w.line,n:w.n,txt:`Line ${w.line+1}: ${w.n} &times; ${Engine.NAMES[w.sym]} pays ${fmt(w.pay)}`})),
     ...(res.scatter?[{cells:res.scatter.cells,txt:`${res.scatter.n} &times; scatter pays ${fmt(res.scatter.pay)}`}]:[])];
   clearInterval(lineTimer);lineTimer=null; // never leave an older cycle running
   if(!list.length)return;
   const all=()=>{document.querySelectorAll('.strip .cell').forEach(e=>{e.classList.add('dim');e.classList.remove('hit')})};
   all();
-  list.forEach(w=>w.cells.forEach(([c,r])=>{const e=cellEl(c,r);e.classList.remove('dim');e.classList.add('hit')}));
-  $('lines').innerHTML=list.filter(w=>w.line!=null).map(w=>poly(w.line)).join('');
+  list.forEach(w=>w.cells.forEach(([c,r])=>{const e=cellEl(c,r);e.classList.remove('dim');e.classList.add('hit');e.style.removeProperty('--lc')}));
+  const lines=list.filter(w=>w.line!=null);setLines(lines.map((w,i)=>poly(w,i,lines.length)).join(''));if(list.length===1&&lines.length)list[0].cells.forEach(([c,r])=>cellEl(c,r).style.setProperty('--lc',COLORS[list[0].line%6]));
   let i=-1;
   lineTimer=setInterval(()=>{if(document.hidden||document.documentElement.classList.contains('menufull'))return; // nobody can see it
     i=(i+1)%list.length;const w=list[i];all();
-    w.cells.forEach(([c,r])=>{const e=cellEl(c,r);e.classList.remove('dim');e.classList.add('hit')});
-    $('lines').innerHTML=w.line!=null?poly(w.line):'';
-    if(phase==='idle'&&owed>0)say(fmt(owed),w.txt);
+    w.cells.forEach(([c,r])=>{const e=cellEl(c,r);e.classList.remove('dim');e.classList.add('hit');e.style.setProperty('--lc',w.line!=null?COLORS[w.line%6]:'#ffd24a')});
+    if(list.length>1)setLines(w.line!=null?poly(w):'');   // one line alone just stays
+    if(phase==='idle'&&owed>0)show2(fmt(owed),w.txt);
   },1500);
 }
 
 // ---------- reels ----------
+// How a reel turns, in symbols: a small pull back, up to speed, even speed, a short braking, a little past the stop and back.
+// D: how far; dur: until it stands still; delay: it starts later but stops at the same time. Moves by transform alone.
+function roll(el,D,dur,{delay=0,pull=true}={}){
+  dur=Math.max(40,dur);const h=cellH(),a=pull?Math.min(80,dur*.1):0,b=pull?Math.min(130,dur*.2):0,d=Math.min(90,dur*.24),e=Math.min(36,dur*.12),f=Math.min(90,dur*.24),c=dur-delay-a-b-d-e-f,P=pull?.16:0,O=.11,v=(D+P)/(b/2+c+.65*d),K=[];
+  const key=(t,x)=>K.push({offset:Math.min(1,t/dur),transform:`translateY(${((x-D)*h).toFixed(2)}px)`}),part=(t0,len,n,x)=>{if(len>0)for(let i=1;i<=n;i++)key(t0+len*i/n,x(i/n))};
+  key(0,0);if(delay)key(delay,0);let t=delay,x0=0;
+  part(t,a,4,u=>-P*Math.sin(u*Math.PI/2));t+=a;x0=-P;
+  part(t,b,6,u=>x0+v*b*u*u/2);t+=b;x0+=v*b/2;
+  key(t+c,x0+v*c);t+=c;x0+=v*c;
+  part(t,d,5,u=>x0+v*d*(u-.35*u*u));t+=d;
+  part(t,e,3,u=>D+O*(1-(1-u)*(1-u)));t+=e;
+  part(t,f,6,u=>D+O*(1+Math.cos(u*Math.PI))/2);
+  return el.animate(K,{duration:dur,fill:'both'});
+}
+// the symbol just outside the window, seen for a moment as the reel pulls back or runs a little past its stop
+const near=(c,cls='')=>`<div class="cell${cls}">${sym(['C','L','O','P','G','M'][Math.random()*6|0])}</div>`;
+// a bell swings once, at the moment it sounds
+const ring=e=>{e=e&&(e.classList.contains('bell')?e:e.querySelector('.bell'));if(reduce||!e)return;e.classList.remove('ring');void e.offsetWidth;e.classList.add('ring')};
 function animateReels(g){
-  const base=turbo||reduce?[5,6,7,8,9]:[14,18,22,26,30];
-  SFX.start();
-  let ticking=setInterval(()=>SFX.tick(),turbo?70:95);const stopHum=SFX.hum();
+  SFX.start();const stopHum=SFX.hum();
   let stopped=0;reelStops=[];
   return Promise.all(strips.map((s,c)=>new Promise(res=>{
-    const N=base[c],filler=Array.from({length:N},()=>Engine.randomCell(c,Math.random));
-    s.innerHTML=[...g[c],...filler,...grid[c]].map(cellHTML).join('');
-    s.classList.add('blur');
-    s.style.transition='none';s.style.transform=`translateY(${-(N+4)*cellH()}px)`;s.offsetHeight;
-    const dur=reduce?120:(turbo?240+c*80:620+c*220);
-    s.style.transition=`transform ${dur}ms cubic-bezier(.25,.1,.3,1.06)`;s.style.transform='translateY(0)';
-    let done=false;
-    const finish=()=>{if(done)return;done=true;
-      s.classList.remove('blur');s.style.transition='none';s.style.transform='none';s.innerHTML=g[c].map(cellHTML).join('');
-      SFX.stop();if(g[c].some(x=>x.s==='B'))SFX.bell(.02,1046+c*90);
-      if(++stopped===5){clearInterval(ticking);stopHum()}
-      res();};
-    const tid=setTimeout(finish,dur);
-    // quick stop: slam this reel to its result in 110 ms
+    const dur=reduce?120:(turbo?240+c*80:620+c*220),N=turbo?2+c*2:[8,14,19,25,30][c];
+    let done=false,an=null,hitT=0;
+    // it hits the stop a moment before it stands still: that is when it sounds
+    const hit=()=>{SFX.stop();let bell=false;g[c].forEach((x,r)=>{if(x.s==='B'){bell=true;ring(cellEl(c,r))}});if(bell)SFX.bell(.02,1046+c*90)};
+    const finish=()=>{if(done)return;done=true;clearTimeout(hitT);
+      if(reduce){s.innerHTML=g[c].map(x=>cellHTML(x)).join('');hit()}else{while(s.children.length>4)s.lastChild.remove();an.cancel()}
+      if(++stopped===5)stopHum();
+      res()};
+    const go=(D,ms,o)=>{if(an)an.cancel();an=roll(s,D,ms,o);clearTimeout(hitT);hitT=setTimeout(hit,ms-Math.min(110,ms*.3));return setTimeout(finish,ms)};
+    let tid;
+    if(reduce)tid=setTimeout(finish,dur);
+    else{
+      s.style.transform='none';
+      s.innerHTML=[...g[c].map(x=>cellHTML(x)),...Array.from({length:N},()=>cellHTML(Engine.randomCell(c,Math.random),true)),...grid[c].map(x=>cellHTML(x)),near(c),near(c,' above')].join('');
+      tid=go(N+4,dur,{delay:c*(turbo?12:32)});
+    }
+    // quick stop: the last few symbols go by at once, then the same firm stop
     reelStops[c]=delay=>{if(done)return;clearTimeout(tid);setTimeout(()=>{if(done)return;
-      s.style.transition='transform 110ms cubic-bezier(.2,.7,.3,1.15)';s.style.transform='translateY(0)';setTimeout(finish,110)},delay)};
+      if(reduce)return finish();
+      go(3,140,{pull:false})},delay)};
   })));
 }
 
@@ -560,7 +627,25 @@ cel.innerHTML='<div class="rays"></div><canvas></canvas><div class="box"><div cl
 document.body.append(cel);new MutationObserver(backNow).observe(cel,{attributes:true,attributeFilter:['class']});
 const TIERS=[[50,'Epic win','#ff5ad1'],[25,'Mega win','#5ad1ff'],[10,'Big win','#ffc83a']];
 let lastFeatureJp=[];
-function celebrate(amount,b,jp=[]){
+// a coin turning over, in pictures made once: it has a thickness, and its side shows as it turns; light from the upper left
+const COIN_N=24;let coinPics=null;
+function makeCoins(){
+  if(coinPics)return coinPics;
+  const dpr=Math.min(2,devicePixelRatio||1),R=Math.ceil(16*dpr),Z=R*2+4,cv=document.createElement('canvas'),x=cv.getContext('2d'),bell=new Path2D(BODY);cv.width=Z*COIN_N;cv.height=Z;
+  const side=x.createLinearGradient(0,-R,0,R);side.addColorStop(0,'#e0981c');side.addColorStop(.5,'#9a5a08');side.addColorStop(1,'#5a2c00');
+  const face=x.createLinearGradient(-R*.7,-R,R*.7,R);face.addColorStop(0,'#fff6c0');face.addColorStop(.45,'#ffc83a');face.addColorStop(1,'#b86a00');
+  for(let i=0;i<COIN_N;i++){const a=(i+.5)/COIN_N*Math.PI,w=Math.abs(Math.cos(a))*(R-1),h=R*.13*Math.sin(a),d=i<COIN_N/2?1:-1;
+    x.save();x.translate(i*Z+Z/2,Z/2);
+    x.fillStyle=side;x.beginPath();x.ellipse(d*h,0,w,R-1,0,0,7);x.rect(-h,1-R,2*h,2*R-2);x.fill();x.beginPath();x.ellipse(-d*h,0,w,R-1,0,0,7);x.fill();
+    if(w>1){x.translate(-d*h,0);x.scale(w/R,1);x.fillStyle=face;x.beginPath();x.arc(0,0,R-1,0,7);x.fill();
+      x.lineWidth=R*.07;x.strokeStyle='#a35a00';x.beginPath();x.arc(0,0,R*.74,0,7);x.stroke();x.strokeStyle='#fff3b8';x.beginPath();x.arc(R*.03,R*.04,R*.7,.2,1.9);x.stroke();
+      x.scale(R*.0095,R*.0095);x.translate(-50,-47);x.fillStyle='#fff0a8';x.translate(2,3);x.fill(bell);x.translate(-2,-3);x.fillStyle='#b06a08';x.fill(bell)}
+    x.restore()}
+  return coinPics={cv,Z};
+}
+const drawCoin=(ctx,c,r,a,tilt,x,y)=>{const i=Math.floor(((a%Math.PI)+Math.PI)%Math.PI/Math.PI*COIN_N)%COIN_N,q=Math.cos(tilt),s=Math.sin(tilt);ctx.setTransform(q,s,-s,q,x,y);ctx.drawImage(c.cv,i*c.Z,0,c.Z,c.Z,-r,-r,2*r,2*r)};
+// full: the amount has already been counted in front of the player (Bell Rush), so it stands there at once
+function celebrate(amount,b,jp=[],full=false){
   return new Promise(done=>{
     const ratio=amount/b,tier=TIERS.find(x=>ratio>=x[0]);
     const isJp=jp.length>0,name=isJp?jp.slice().sort((a,c)=>Engine.JP[c]-Engine.JP[a])[0]:null;
@@ -568,26 +653,24 @@ function celebrate(amount,b,jp=[]){
     cel.style.setProperty('--rc',col);
     const tEl=cel.querySelector('.tier'),sEl=cel.querySelector('.sub'),aEl=cel.querySelector('.amt');
     tEl.className='tier'+(isJp?' jp':'');tEl.textContent=isJp?cap(name)+' jackpot':tier[1];
-    sEl.textContent=isJp?(jp.length>1?'+ '+jp.filter(k=>k!==name).map(cap).join(' + ')+' jackpot':'Bell Rush'):(Math.floor(ratio)+'x your bet');
-    aEl.textContent=fmt(0);
-    warmEnd();cel.classList.add('show');barNow();isJp?SFX.jackpot():SFX.win(true);
+    sEl.textContent=isJp?(jp.length>1?'+ '+jp.filter(k=>k!==name).map(cap).join(' + ')+' jackpot':'Bell Rush'):(Math.floor(ratio).toLocaleString('en-US')+'\u00d7 your bet');
+    aEl.textContent=fmt(full?amount:0);noFly();
+    warmEnd();cel.classList.remove('ready');cel.classList.add('show');barNow();isJp?SFX.jackpot():SFX.win(true);
     // falling coins on a canvas
     const cv=cel.querySelector('canvas'),ctx=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);
     const W=cv.width=innerWidth*dpr,H=cv.height=innerHeight*dpr;
     const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const area=Math.min(1,innerWidth*innerHeight/(1100*800)),N=calm?14:Math.round((isJp?120:tier[0]>=50?100:tier[0]>=25?75:50)*(.35+.65*area)),cs=Math.min(1,Math.max(.55,innerWidth/900));
-    const coins=Array.from({length:N},()=>({x:Math.random()*W,y:-Math.random()*H*1.2,vx:(Math.random()-.5)*2*dpr,vy:(2+Math.random()*4)*dpr,r:(8+Math.random()*8)*cs*dpr,a:Math.random()*6.28,va:.05+Math.random()*.15}));
-    // each coin's shading is made once: it is drawn in the coin's own space, so the same gradient serves every frame
-    for(const c of coins){const g=ctx.createRadialGradient(-c.r*.3,-c.r*.3,c.r*.1,0,0,c.r);g.addColorStop(0,'#fff6b8');g.addColorStop(.5,'#ffc21a');g.addColorStop(1,'#a85a00');c.g=g}
-    let raf=0,alive=true;
+    const coins=Array.from({length:N},()=>({x:Math.random()*W,y:-Math.random()*H*1.2,vx:(Math.random()-.5)*2*dpr,vy:(2+Math.random()*4)*dpr,r:(8+Math.random()*8)*cs*dpr,t:Math.random()-.5,a:Math.random()*6.28,va:.05+Math.random()*.15}));
+    const pics=makeCoins();
+    let raf=0,alive=true,raining=true;if(full)setTimeout(()=>raining=false,1800);
     let prevT=0;
     // moved by time: the same speed on a 60, 90 or 120 Hz screen, the one it has at 60 (a long stall counts as at most 3 frames)
-    const draw=now=>{if(!alive)return;const dt=prevT&&now?Math.min(3,(now-prevT)*60/1000):1;prevT=now||0;ctx.clearRect(0,0,W,H);
-      for(const c of coins){c.vy+=.12*dpr*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.a+=c.va*dt;if(c.y-c.r>H){c.y=-c.r*2;c.vy=(2+Math.random()*3)*dpr;c.x=Math.random()*W}
-        const sx=Math.abs(Math.cos(c.a))*.9+.1;ctx.save();ctx.translate(c.x,c.y);ctx.scale(sx,1);
-        ctx.fillStyle=c.g;ctx.beginPath();ctx.arc(0,0,c.r,0,6.283);ctx.fill();ctx.strokeStyle='#7a3f00';ctx.lineWidth=1.5*dpr;ctx.stroke();
-        ctx.beginPath();ctx.arc(0,0,c.r*.62,0,6.283);ctx.strokeStyle='#ffe58a';ctx.lineWidth=1.2*dpr;ctx.stroke();ctx.restore()}
-      raf=requestAnimationFrame(draw)};
+    // the coins fall for as long as the amount counts; then the last ones fall out of the picture
+    const draw=now=>{if(!alive)return;const dt=prevT&&now?Math.min(3,(now-prevT)*60/1000):1;prevT=now||0;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);let n=0;
+      for(const c of coins){if(c.y-c.r>H){if(!raining)continue;c.y=-c.r*2;c.vy=(2+Math.random()*3)*dpr;c.x=Math.random()*W}
+        n++;c.vy+=.12*dpr*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.a+=c.va*dt;if(c.y>-c.r)drawCoin(ctx,pics,c.r,c.a,c.t,c.x,c.y)}
+      raf=n?requestAnimationFrame(draw):0};
     draw();
     // count up all the way, then hold. A tap during the count speeds it up (never skips it);
     // the screen can only close once the full amount has been on screen for a moment.
@@ -596,12 +679,12 @@ function celebrate(amount,b,jp=[]){
       if(now-lastCoin>240){SFX.coin();lastCoin=now}
       if(pos<1)requestAnimationFrame(step);else finish()};
     const hurry=()=>{rate=Math.max(rate,(1-pos)/700)};
-    const finish=()=>{if(!counting)return;counting=false;aEl.textContent=fmt(amount);shownAt=performance.now();cel.classList.remove('pulse');void cel.offsetWidth;cel.classList.add('pulse');closeT=setTimeout(close,auto?1600:3500)};
-    const close=()=>{clearTimeout(closeT);alive=false;cancelAnimationFrame(raf);cel.classList.remove('show','pulse');barNow();cel.onpointerdown=null;removeEventListener('keydown',key,true);done()};
+    const finish=()=>{if(!counting)return;counting=false;aEl.textContent=fmt(amount);shownAt=performance.now();if(!full)raining=false;setTimeout(()=>cel.classList.add('ready'),HOLD);cel.classList.remove('pulse');void cel.offsetWidth;cel.classList.add('pulse');closeT=setTimeout(close,auto?1600:3500)};
+    const close=()=>{clearTimeout(closeT);alive=false;cancelAnimationFrame(raf);cel.classList.remove('show','pulse','ready');barNow();cel.onpointerdown=null;removeEventListener('keydown',key,true);done()};
     const tap=()=>{if(counting)hurry();else if(performance.now()-shownAt>=HOLD)close()};
     const key=e=>{if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopPropagation();tap()}};
     cel.onpointerdown=e=>{e.preventDefault();tap()};addEventListener('keydown',key,true);
-    requestAnimationFrame(step);
+    full?finish():requestAnimationFrame(step);
   });
 }
 
@@ -613,21 +696,20 @@ function warmWin(tries=20){
   const cv=cel.querySelector('canvas'),x=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);
   cel.style.setProperty('--rc','#ffc83a');cel.querySelector('.tier').textContent='Big win';cel.setAttribute('aria-hidden','true');
   cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;cel.classList.add('warm');
-  let n=0;const draw=()=>{if(!cel.classList.contains('warm'))return;x.clearRect(0,0,cv.width,cv.height);
-    for(let i=0;i<8;i++){const r=(6+i)*dpr,g=x.createRadialGradient(-r*.3,-r*.3,r*.1,0,0,r);g.addColorStop(0,'#fff6b8');g.addColorStop(.5,'#ffc21a');g.addColorStop(1,'#a85a00');
-      x.save();x.translate((i+1)*40*dpr,(60+n*3)*dpr);x.scale(.2+i*.1,1);x.fillStyle=g;x.beginPath();x.arc(0,0,r,0,6.283);x.fill();x.strokeStyle='#7a3f00';x.lineWidth=1.5*dpr;x.stroke();
-      x.beginPath();x.arc(0,0,r*.62,0,6.283);x.strokeStyle='#ffe58a';x.lineWidth=1.2*dpr;x.stroke();x.restore()}
+  const pics=makeCoins();let n=0;const draw=()=>{if(!cel.classList.contains('warm'))return;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);
+    for(let i=0;i<8;i++)drawCoin(x,pics,(6+i)*dpr,i*.4,i*.1,(i+1)*40*dpr,(60+n*3)*dpr);
     cel.querySelector('.amt').textContent=fmt(n+++.5);requestAnimationFrame(draw)};
   draw();warmT=setTimeout(warmEnd,450);
 }
 document.fonts?.ready.then(()=>setTimeout(warmWin,1300));
 
+const times=n=>n.toLocaleString('en-US');
 async function spin(){
   warmEnd();
   if(phase==='gamble'){endGamble();return}
   if(phase!=='idle')return;
-  if(owed>0&&!auto){SFX.collect();collect();clearLines();logo();renderBar();return}
-  collect();clearLines();
+  if(owed>0&&!auto){const was=S.credit;SFX.collect();collect();clearLines();logo();renderBar();toCredit(was);return}
+  noFly();collect();clearLines();
   const b=bet();
   if(S.credit<b){auto=false;const where=$('th').classList.contains('hasGame')?' in the Menu':'';
     S.credit<BETS[0]?say('Out of credit',`Not enough for any bet: reset to 5,000${where}`):say('Low credit',`Not enough for this bet: lower it or reset to 5,000${where}`);renderBar();return}
@@ -642,131 +724,170 @@ async function spin(){
   await animateReels(g);grid=g;reelStops=[];setStage(null);
   const res=Engine.evaluate(g,b),lb=b/40;
   let win=res.total;
-  lastWin=[...res.wins.map(w=>({line:w.line,n:w.n,what:`Line ${w.line+1}: ${w.n} &times; ${Engine.NAMES[w.sym]}${w.cells.some(([c,r])=>g[c][r].s==='W')?' (wild helped)':''}`,calc:`${Engine.PAY[w.sym][w.n]} &times; line bet ${fmtLine(lb)}`,amt:w.pay})),
-    ...(res.scatter?[{what:`${res.scatter.n} &times; Dollar scatter, anywhere`,calc:`${Engine.SCAT[Math.min(res.scatter.n,5)]} &times; total bet ${fmt(b)}`,amt:res.scatter.pay}]:[])];
+  lastWin=[...res.wins.map(w=>({line:w.line,n:w.n,what:`Line&nbsp;${w.line+1}: ${w.n}&nbsp;&times;&nbsp;${Engine.NAMES[w.sym]}${w.cells.some(([c,r])=>g[c][r].s==='W')?' (wild helped)':''}`,calc:`${times(Engine.PAY[w.sym][w.n])}&nbsp;&times;&nbsp;${fmtLine(lb)}`,amt:w.pay})),
+    ...(res.scatter?[{what:`${res.scatter.n} &times; Dollar scatter, anywhere`,calc:`${Engine.SCAT[Math.min(res.scatter.n,5)]}&nbsp;&times;&nbsp;${fmt(b)}`,amt:res.scatter.pay}]:[])];
   lastBet=b;
   if(Engine.bellCount(g)>=Engine.TRIGGER){
     setStage('feature');
-    if(win){pay(win);SFX.win(false);renderBar();say(fmt(win),'Line win: Bell Rush next');showWins(res);await sleep(1600);clearLines();win=0}
+    const line=win;
+    if(win){pay(win);if(win>=b)SFX.win(false);renderBar();say(fmt(win),'Line win: Bell Rush next');showWins(res);await sleep(1600);clearLines();win=0}
     win+=await feature(g,b,fx);
     if(win>0)pay(win);
-    if(lastFeatureJp.length||win>=b*10){await celebrate(win,b,lastFeatureJp);renderBar()}
+    if(lastFeatureJp.length||win>=b*10){await celebrate(win,b,lastFeatureJp,true);renderBar()}
+    if(line)say(fmt(owed),`Bell Rush ${fmt(win)} + lines ${fmt(line)}`,'bigwin');
   }else if(win>0){
     pay(win);
-    const big=win>=b*10;
-    showWins(res);if(big){await celebrate(win,b);rush=true}else SFX.win(false);
+    const big=win>=b*10,quiet=win<b;   // less than the bet came back: it is counted, not celebrated
+    showWins(res);
+    // first the symbols that won, then the win screen over them
+    if(big){stage='show';renderBar(0);await sleep(800);await celebrate(win,b);rush=true}else if(!quiet)SFX.win(false);
     say('0.00',big?'Big win!':'Win',big?'bigwin':'','cnt');
     const ms=Math.min(2200,250+win/b*60);setStage('count');
-    await Promise.all([countUp($('cnt'),owed,ms),countUp($('win'),owed,ms)]);
+    await Promise.all([countUp($('cnt'),owed,ms,quiet),countUp($('win'),owed,ms,quiet)]);
+    hear(`Win ${fmt(owed)}`);
   }
-  if(!win&&!owed&&Engine.bellCount(g)===Engine.TRIGGER-1)say(`${Engine.TRIGGER-1} bells`,`Bell Rush needs ${Engine.TRIGGER}: one more would have started it`);
-  if(!win&&!owed&&Engine.bellCount(g)<Engine.TRIGGER-1)logo();
+  if(!win&&!owed){if(Engine.bellCount(g)===Engine.TRIGGER-1)say(`${Engine.TRIGGER-1} bells`,`Bell Rush needs ${Engine.TRIGGER}`);
+    else{if(Engine.bellCount(g)<Engine.TRIGGER)logo();hear('No win')}}
   phase='idle';stage=null;rush=false;pend=0;pendReset=[];save();renderBar();
   if(auto)setTimeout(()=>{if(auto&&phase==='idle')spin()},win>=b*20?2600:win?1300:350);
 }
 
+// One place's own reel: it turns, slows down and stops on x, a bell or a symbol that pays nothing. hit: at the moment it stops
+const FRUIT=['C','L','O','P','G','M','S'],mcHTML=x=>x.s==='B'?bellHTML(x):sym(x.s);
+function turnPlace(c,r,x,ms,pull,hit){
+  const e=cellEl(c,r),m=e.firstElementChild,steps=Math.max(3,Math.round(ms/75)),was=m.innerHTML;let an=null,hitT=0,endT=0,over=null;
+  const rest=()=>{while(m.children.length>1)m.lastChild.remove();an.cancel();over()};
+  const go=(D,t,o)=>{if(an)an.cancel();an=roll(m,D,t,o);clearTimeout(hitT);clearTimeout(endT);hitT=setTimeout(()=>{hitT=0;if(x.s==='B'){e.className='cell B held';ring(m.querySelector('.bell'))}hit(e)},t-Math.min(110,t*.3));endT=setTimeout(rest,t)};
+  const mc=(h,cls='')=>`<div class="mc${cls}">${h}</div>`,any=()=>sym(FRUIT[Math.random()*7|0]);
+  m.innerHTML=mc(mcHTML(x))+Array.from({length:steps-1},()=>mc(any(),' fast')).join('')+was+mc(any())+mc(any(),' above');
+  const done=new Promise(res=>over=res),at=performance.now();go(steps,ms,{pull});
+  // told to stop early (a tap, or Turbo switched on meanwhile): the last two go by, then the same stop
+  return {done,stop(){if(hitT&&ms-(performance.now()-at)>150)go(2,110,{pull:false})}};
+}
 async function feature(g,b,fx){
   let k=0;const rng=()=>k<fx.seq.length?fx.seq[k++]:Math.random(); // the respins settled when the spin started
   phase='feature';renderBar();
-  const cells=Engine.featureStart(g);
-  // spots without a bell keep showing the symbol from the triggering spin
+  const cells=Engine.featureStart(g),wa=reelsEl.parentNode,bells=()=>cells.flatMap((col,c)=>col.flatMap((x,r)=>x.s==='B'?[[c,r,x]]:[]));
+  // places without a bell keep showing the symbol from the triggering spin
   cells.forEach((col,c)=>col.forEach((x,r)=>{if(x.s==='X')x.under=g[c][r].s}));
-  for(let c=0;c<5;c++)for(let r=0;r<4;r++)if(cells[c][r].s==='B')cellEl(c,r).classList.add('hit');
+  // a coloured bell sends a light to its jackpot, whose count goes up as it arrives
+  const light=(c,r,jp)=>{const ms=rush?0:turbo?160:420;fly('spark '+jp,'',cellEl(c,r),$('jp'+jp).querySelector('.jb'),ms,{end:.5});setTimeout(()=>{if(phase==='feature'&&counting){renderJps(Engine.jpCount(cells));bump($('jp'+jp).querySelector('.jb'))}},ms)};
+  let counting=true;
+  for(const [c,r] of bells()){cellEl(c,r).classList.add('hit');ring(cellEl(c,r))}
   SFX.fanfare();say('Bell Rush!','3 respins: every new bell resets them','bigwin');
   await sleep(1900);
-  reelsEl.classList.add('feat');
-  drawGrid(cells);markHeld(cells);renderJps(Engine.jpCount(cells));
+  reelsEl.classList.add('feat');wa.classList.add('feat');
+  drawGrid(cells.map(col=>col.map(x=>x.s==='B'?{...x,held:true}:x)));renderJps(Engine.jpCount(cells));
+  for(const [c,r,x] of bells())if(x.jp)light(c,r,x.jp);
   let spins=3;
   const show=()=>say(`${Engine.bellCount(cells)} bells`,`${spins} ${spins===1?'respin':'respins'} left &middot; held bells stay`);
   show();await sleep(700);
   while(spins>0&&Engine.bellCount(cells)<20){
     spins--;show();SFX.respin();
-    // every empty spot spins; locked bells stay put
-    const FR=['C','L','O','P','G','M','S'],rnd=()=>ART[FR[Math.random()*FR.length|0]];
-    const empties=[];cells.forEach((col,c)=>col.forEach((x,r)=>{if(x.s==='X'){empties.push([c,r]);const e=cellEl(c,r);e.classList.add('spin');e.innerHTML=rnd()}}));
-    // spinning spots flick through symbols; the locked bells stay put
-    const spinTick=setInterval(()=>empties.forEach(([c,r])=>{const e=cellEl(c,r);if(e.classList.contains('spin'))e.innerHTML=rnd()}),140);
-    const add=Engine.respinStep(cells,rng);
+    const empties=[];cells.forEach((col,c)=>col.forEach((x,r)=>{if(x.s==='X')empties.push([c,r])}));
+    const add=Engine.respinStep(cells,rng),f=rush?.2:turbo?1/3:1,cols=[...new Set(empties.map(p=>p[0]))],turns=[];
+    if(!reduce)for(const [c,r] of empties){const x=cells[c][r],i=cols.indexOf(c);
+      // what it stops on without a bell pays nothing: reel 1 and reel 2 never show the same symbol, so no line can seem to win
+      if(x.s==='X')x.under=(c===0?['C','L','O','P']:c===1?['G','M','S']:FRUIT)[Math.random()*(c===0?4:c===1?3:7)|0];
+      turns.push([c,turnPlace(c,r,x.s==='B'?x:{s:x.under},(500+170*(i+1))*f,!rush,()=>landed(c,r,x))])}
+    const landed=(c,r,x)=>{if(x.s==='B'){SFX.bell(0,x.jp?1568:1046+r*130);if(x.jp)light(c,r,x.jp)}};
     await sleep(500);
-    for(let c=0;c<5;c++){
-      const inCol=empties.filter(p=>p[0]===c);if(!inCol.length)continue;
+    for(const c of cols){
       await sleep(170);
-      for(const [,r] of inCol){
-        const x=cells[c][r];
-        strips[c].children[r].outerHTML=cellHTML(x);
-        if(x.s==='B'){const e=cellEl(c,r);e.classList.add('held','new');lockCell(e);SFX.bell(0,x.jp?1568:1046+r*130);if(x.jp)renderJps(Engine.jpCount(cells))}
-      }
+      if(reduce)for(const [,r] of empties.filter(p=>p[0]===c)){const x=cells[c][r];if(x.s==='B'){strips[c].children[r].outerHTML=cellHTML({...x,held:true});landed(c,r,x)}}
+      for(const [k,t] of turns)if(k===c)t.stop();
       SFX.stop();
     }
-    clearInterval(spinTick);
+    await Promise.all(turns.map(t=>t[1].done));
     if(add.length)spins=3;
     show();await sleep(add.length?700:500);
   }
-  const ft=fx.ft;
-  let sum=0;const before=owed;
+  counting=false;renderJps(Engine.jpCount(cells));
+  const ft=fx.ft,won=ft.won,screen=won.length>0||ft.total>=b*10;   // screen: the win screen follows and brings the music
+  let sum=0,late=0;const before=owed;
   say('0.00','Collecting the bells','','cnt');
+  // each amount leaves its bell or its jackpot and is added as it arrives
   for(const it of ft.items){
-    if(it.c!=null)cellEl(it.c,it.r).classList.add('hit');
-    if(it.jp){$('jp'+it.jp)?.classList.add('flash');SFX.jackpot()}else if(it.jpBell)SFX.click();else SFX.coin();
-    sum+=it.amt;const el=$('cnt');if(el)el.textContent=fmt(sum);
-    countWin(before+sum);
+    const e=it.c!=null?cellEl(it.c,it.r):$('jp'+it.jp),ms=it.jp?600:turbo?90:240,quick=reduce||rush||it.jpBell||document.hidden,add=()=>{sum+=it.amt;const el=$('cnt');if(el)el.textContent=fmt(sum);countWin(before+sum)};
+    if(it.c!=null){ring(e);e.classList.add('paid')}
+    if(it.jp){e.classList.add('flash');SFX.peal()}else if(!it.jpBell)SFX.coin();
+    if(quick)add();else{fly('fv',it.jp?fmt(it.amt):bellAmt(it.amt),it.jp?e.lastElementChild:e.querySelector('.v'),$('win'),ms,{size:it.jp?.9:.95});late=Math.max(late,performance.now()+ms);setTimeout(add,ms)}
     await sleep(it.jp?1000:170);
   }
-  const won=ft.won;
+  // the last amounts are still on their way; their time comes off the pause below
+  const wait=Math.max(0,late-performance.now());if(wait){await new Promise(r=>setTimeout(r,wait+20))}
   // breakdown: value bells grouped by value, then jackpots, then coloured bells that fell short
   const byV={};ft.items.filter(i=>i.c!=null&&!i.jpBell).forEach(i=>{byV[i.amt]=(byV[i.amt]||0)+1});
-  Object.keys(byV).map(Number).sort((a,b)=>b-a).forEach(v=>lastWin.push({what:`${byV[v]} &times; bell ${fmt(v)}`,calc:`${v/b} &times; bet each`,amt:v*byV[v]}));
+  Object.keys(byV).map(Number).sort((a,b)=>b-a).forEach(v=>lastWin.push({what:`${byV[v]} &times; bell ${fmt(v)}`,calc:`${v/b}&nbsp;&times;&nbsp;bet each`,amt:v*byV[v]}));
   ft.items.filter(i=>i.jp).forEach(i=>lastWin.push({what:`${cap(i.jp)} jackpot`,calc:ft.full&&i.jp==='GRAND'&&ft.count.GRAND<Engine.NEED.GRAND?'all 20 spots filled':`${Math.max(ft.count[i.jp],Engine.NEED[i.jp])>Engine.NEED[i.jp]?ft.count[i.jp]:Engine.NEED[i.jp]} of ${Engine.NEED[i.jp]} ${cap(i.jp)} bells`,amt:i.amt}));
   Object.keys(Engine.NEED).filter(k=>ft.count[k]&&!won.includes(k)).forEach(k=>lastWin.push({what:`${ft.count[k]} of ${Engine.NEED[k]} ${cap(k)} bells`,calc:'not enough for the jackpot',amt:0}));
   if(won.includes('MAJOR'))S.extra.MAJOR=0;
   if(won.includes('GRAND'))S.extra.GRAND=0;
   pendReset=[];
-  renderJps();SFX.win(true);
-  say(fmt(ft.total),`${ft.full?'Full screen':`${ft.items.length} bells`} &middot; ${won.length?'Jackpots: '+won.map(k=>k[0]+k.slice(1).toLowerCase()).join(', '):'Bell Rush complete'}`,'bigwin');
-  await sleep(2400);
-  reelsEl.classList.remove('feat');
+  renderJps();screen?SFX.collect():SFX.win(true);
+  say(fmt(ft.total),`${ft.full?'Full screen':`${ft.items.length} bells`} &middot; ${won.length?'Jackpots: '+won.map(cap).join(', '):'Bell Rush complete'}`,'bigwin');
+  await sleep(2400-wait);
+  reelsEl.classList.remove('feat');wa.classList.remove('feat');
+  // what stands there at the end is what the next spin starts from
+  grid=cells.map(col=>col.map(x=>x.s==='B'?x:{s:x.under}));drawGrid(grid);
   lastFeatureJp=ft.won.slice();
   return ft.total;
 }
-const LOCK='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2" fill="#ffd24a" stroke="#6a3500" stroke-width="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#ffd24a" stroke-width="3"/></svg>';
-function lockCell(e){e.classList.add('held');if(!e.querySelector('.lock'))e.insertAdjacentHTML('beforeend',LOCK)}
-function markHeld(cells){cells.forEach((col,c)=>col.forEach((x,r)=>x.s==='B'&&lockCell(cellEl(c,r))))}
 
 // ---------- gamble ----------
 function startGamble(){
   if(phase!=='idle'||owed<=0||auto)return;
-  phase='gamble';gstep=0;clearLines();SFX.fan();renderGamble();renderBar();
+  noFly();phase='gamble';gstep=0;clearLines();SFX.fan();renderGamble();renderBar();
 }
 // the gamble sits on the reels, which blur behind it; the banner above only says what to do
 function gambleBox(h){
   const wa=document.querySelector('.win-area');let g=$('gbox');
-  if(h==null){if(g)g.remove();wa.classList.remove('gambling');backNow();return}
+  if(h==null){if(g){g.id='';g.className='gout';setTimeout(()=>g.remove(),220)}wa.classList.remove('gambling');backNow();return}
   if(!g){g=document.createElement('div');g.id='gbox';g.setAttribute('role','dialog');g.setAttribute('aria-label','Gamble');wa.append(g)}
   wa.classList.add('gambling');g.innerHTML=h;backNow();
 }
-function renderGamble(card,res){
-  const cd=card?`<div class="card face" style="color:${card.red?'#d00':'#111'}">${card.s}</div>`:'<div class="card"></div>';
+// the four suits, drawn: letters for them are missing in the game's font
+const SUIT={'\u2665':['Hearts','M50 88C22 66 8 50 8 32C8 18 18 9 30 9C39 9 46 14 50 22C54 14 61 9 70 9C82 9 92 18 92 32C92 50 78 66 50 88z'],'\u2666':['Diamonds','M50 6L84 50L50 94L16 50z'],
+  '\u2660':['Spades','M50 6C66 28 90 42 90 60C90 72 81 80 70 80C64 80 58 77 54 72C55 82 59 89 66 94H34C41 89 45 82 46 72C42 77 36 80 30 80C19 80 10 72 10 60C10 42 34 28 50 6z'],
+  '\u2663':['Clubs','M50 6C62 6 71 15 71 27C71 32 69 37 66 41C68 40 71 40 73 40C85 40 94 49 94 60C94 72 85 80 73 80C65 80 58 76 54 70C55 81 59 89 66 94H34C41 89 45 81 46 70C42 76 35 80 27 80C15 80 6 72 6 60C6 49 15 40 27 40C29 40 32 40 34 41C31 37 29 32 29 27C29 15 38 6 50 6z']};
+const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'],rankName=r=>({A:'Ace',J:'Jack',Q:'Queen',K:'King'})[r]||r;
+const suitSvg=s=>`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${SUIT[s][1]}" fill="currentColor"/></svg>`;
+const cardFace=h=>{const k=`<b>${h.rank||''}</b>${suitSvg(h.s)}`;return `<span class="ix">${k}</span><span class="pip">${suitSvg(h.s)}</span><span class="ix low">${k}</span>`};
+const histHTML=()=>ghist.map(h=>`<i class="${h.red?'r':''}"><b>${h.rank||''}</b>${suitSvg(h.s)}</i>`).join('');
+const stake=()=>`${fmt(owed)} &rarr; ${fmt(owed*2)}`;
+// a pack lies face down; the card to guess is its top one
+function renderGamble(){
   say('Gamble','Red or black: double it or lose it');
-  const verdict=!res?`${fmt(owed)} &rarr; ${fmt(owed*2)}`:res.won?`Right! ${fmt(owed)}`:`Wrong colour: ${fmt(res.amt)} lost`;
-  gambleBox(`${cd}<div class="lbl${res?(res.won?' won':' lost'):''}">${verdict}</div>
-  <div class="gbtns"><button class="key red" id="gRed">Red</button><button class="key" id="gBlk" style="--c1:#555;--c2:#111;--edge:#000">Black</button></div>
-  <div class="hist">${ghist.map(h=>`<i style="color:${h.red?'#d00':'#111'}">${h.s}</i>`).join('')}</div>`);
+  gambleBox(`<div class="pack"><div class="card"><span class="back"></span><span class="front"></span></div></div><div class="lbl">${stake()}</div>
+  <div class="gbtns"><button class="key red" id="gRed">Red</button><button class="key" id="gBlk">Black</button></div>
+  <div class="hist">${histHTML()}</div>`);
   $('gRed').onclick=()=>guess(true);$('gBlk').onclick=()=>guess(false);
 }
 async function guess(red){
   if(phase!=='gamble'||$('gRed').disabled)return;
-  const suits=[['\u2665',1],['\u2666',1],['\u2660',0],['\u2663',0]],s=suits[Math.random()*4|0],card={s:s[0],red:!!s[1]};
+  const suits=[['\u2665',1],['\u2666',1],['\u2660',0],['\u2663',0]],s=suits[Math.random()*4|0],card={s:s[0],red:!!s[1],rank:RANKS[Math.random()*13|0]};   // the value is only for the picture
   ghist=[card,...ghist].slice(0,6);
-  const before=owed;SFX.card();
-  if(card.red===red){owed*=2;gstep++;S.stats.won+=before;SFX.win(false);lastWin.push({what:'Gamble: right colour',calc:'win &times; 2',amt:before})}else{S.stats.won-=before;owed=0;SFX.lose();lastWin.push({what:'Gamble: wrong colour',calc:'win lost',amt:-before})}
-  renderGamble(card,{won:owed>0,amt:before});renderBar();save();
-  $('gRed').disabled=$('gBlk').disabled=true;
-  const box=$('gbox');await sleep(900);if($('gbox')!==box)return;   // the win was taken meanwhile: this gamble is over
-  if(owed===0){phase='idle';gambleBox(null);say('Lost','The card was '+card.s);renderBar();return}
+  const before=owed,won=card.red===red,box=$('gbox'),q=x=>box.querySelector(x),here=()=>$('gbox')===box;   // not here: the win was taken meanwhile, this gamble is over
+  if(won){owed*=2;gstep++;S.stats.won+=before;lastWin.push({what:'Gamble: right colour',calc:'win &times; 2',amt:before})}else{S.stats.won-=before;owed=0;lastWin.push({what:'Gamble: wrong colour',calc:'win lost',amt:-before})}
+  save();
+  // settled and saved; now the card turns over, and only then the numbers say what it was
+  $('gRed').disabled=$('gBlk').disabled=true;SFX.card();
+  const el=q('.card');q('.front').innerHTML=cardFace(card);q('.front').classList.toggle('r',card.red);el.classList.add('face');
+  const t0=performance.now(),until=ms=>new Promise(r=>setTimeout(r,(turbo?ms/3:ms)-(performance.now()-t0)));
+  await until(reduce?0:190);if(!here())return;
+  won?owed<lastBet?SFX.bell():SFX.win(false):SFX.lose();
+  const l=q('.lbl');l.className='lbl '+(won?'won':'lost');l.textContent=won?`Right! ${fmt(owed)}`:`Wrong colour: ${fmt(before)} lost`;hear(l.textContent);renderBar();
+  await until(680);if(!here())return;
+  if(won&&gstep<5&&!reduce){   // it goes to the cards already drawn, and the next one lies there
+    const h=q('.hist'),a=el.getBoundingClientRect(),gap=h.children.length?h.firstElementChild.getBoundingClientRect():null,b=h.getBoundingClientRect(),k=el.offsetWidth/a.width,w=gap?gap.width:26/k;
+    const x=((gap?gap.left:b.left+b.width/2-w/2)+w/2-a.left-a.width/2)*k,y=(b.top+b.height/2-a.top-a.height/2)*k;
+    el.animate([{transform:'rotateY(180deg)'},{transform:`translate(${x}px,${y}px) scale(${w/a.width}) rotateY(180deg)`}],{duration:turbo?70:210,easing:'ease-in',fill:'forwards'})}
+  await until(900);if(!here())return;
+  if(owed===0){phase='idle';gambleBox(null);say('Lost',`The card was the ${rankName(card.rank)} of ${SUIT[card.s][0]}`);renderBar();return}
   if(gstep>=5){endGamble();return}
-  renderGamble(card);
+  renderGamble();
 }
-function endGamble(){phase='idle';gambleBox(null);SFX.collect();collect();logo();renderBar()}
+function endGamble(){const was=S.credit;phase='idle';gambleBox(null);SFX.collect();collect();logo();renderBar();toCredit(was)}
 
 // ---------- payline diagrams ----------
 // small 5x4 grid: the line's positions filled, the first n (the paying ones) brighter
@@ -781,11 +902,11 @@ let lastWin=[],lastBet=0;
 function openWd(){
   if(!lastWin.length)return;
   const tot=lastWin.reduce((a,x)=>a+x.amt,0);
-  $('wdList').innerHTML=lastWin.map(x=>`<tr><td>${x.line!=null?lineSvg(x.line,x.n):''}${x.what}</td><td>${x.calc}</td><td>${x.amt<0?'&minus;'+fmt(-x.amt):fmt(x.amt)}</td></tr>`).join('')+`<tr class="tot"><td>Total</td><td></td><td>${fmt(tot)}</td></tr>`;
-  $('wdBet').textContent=`Total bet ${fmt(lastBet)} · line bet ${fmtLine(lastBet/40)} (total bet ÷ 40 lines)`;
-  $('wd').classList.add('show');$('wdClose').focus();
+  $('wdList').innerHTML=lastWin.map(x=>`<tr><td><div class="wl">${x.line!=null?lineSvg(x.line,x.n):''}<span>${x.what}</span></div></td><td>${x.calc}</td><td>${x.amt<0?'&minus;'+fmt(-x.amt):fmt(x.amt)}</td></tr>`).join('')+`<tr class="tot"><td>Total</td><td></td><td>${fmt(tot)}</td></tr>`;
+  $('wdBet').textContent=`Total bet ${fmt(lastBet)} · line bet ${fmtLine(lastBet/40)} (total\u00a0bet\u00a0÷\u00a040\u00a0lines)`;
+  $('wd').classList.add('show');$('wd').querySelector('.sheet').scrollTop=0;$('wdClose').focus({preventScroll:true});
 }
-$('winBox').onclick=openWd;$('wdClose').onclick=()=>$('wd').classList.remove('show');
+$('winBox').onclick=openWd;$('wdClose').onclick=$('wdX').onclick=()=>$('wd').classList.remove('show');
 $('wd').onclick=e=>{if(e.target.id==='wd')$('wd').classList.remove('show')};
 
 // ---------- rules (a tab in the Menu): prizes follow the current bet ----------
@@ -795,7 +916,7 @@ const RTP='96% of total bet over the long run, plus the 0.6% of every bet that f
 function renderRules(){
   const b=bet(),lb=b/40;$('ptBet').textContent=fmt(b);
   const row=(n,f,a)=>`<tr><td class="n">${n}</td><td class="f">${f}</td><td class="a">${a}</td></tr>`;
-  $('pt').innerHTML=['S','G','M','C','L','O','P'].map(k=>`<div>${ART[k]}<table>${[5,4,3].map(n=>row(n+'&times;',Engine.PAY[k][n]+' &times; '+fmtLine(lb),fmt(lb*Engine.PAY[k][n]))).join('')}</table></div>`).join('')
+  $('pt').innerHTML=['S','G','M','C','L','O','P'].map(k=>`<div>${ART[k]}<table>${[5,4,3].map(n=>row(n+'&times;',times(Engine.PAY[k][n])+' &times; '+fmtLine(lb),fmt(lb*Engine.PAY[k][n]))).join('')}</table></div>`).join('')
    +`<div>${ART.D}<table>${[5,4,3].map(n=>row(n+(n===5?'+':'')+'&times;',Engine.SCAT[n]+' &times; bet',fmt(b*Engine.SCAT[n]))).join('')}<tr><td colspan="3" class="f">anywhere on the reels</td></tr></table></div>`
    +`<div>${ART.W}<span class="tx">Reels 2&ndash;4 only. Substitutes for fruits and 7s.</span></div>`
    +`<div>${bellSvg()}<span class="tx">${fmt(b)} to ${fmt(b*25)} each, or a jackpot. Pays only in Bell Rush (6+ bells).</span></div>`;
@@ -811,20 +932,20 @@ function renderThemes(){
   $('vol').value=P.vol;$('volOut').textContent=P.vol+'%';
 }
 const sample=()=>{SFX.stop();setTimeout(()=>SFX.bell(0,1046),120);setTimeout(()=>SFX.win(false),450)};
-$('themes').onclick=()=>{SFX.click();setThTab('look');renderThemes();$('th').classList.add('show');fitTab();$('th').querySelector('.sheet').scrollTop=0;$('thX').focus({preventScroll:true})};
+$('themes').onclick=()=>{setThTab('look');renderThemes();$('th').classList.add('show');fitTab();$('th').querySelector('.sheet').scrollTop=0;$('thX').focus({preventScroll:true})};
 $('thX').onclick=()=>$('thClose').click();
 $('thClose').onclick=()=>$('th').classList.remove('show');
 $('th').onclick=e=>{
   if(e.target.id==='th'){$('th').classList.remove('show');return}
   const b=e.target.closest('.opt');if(!b)return;
-  if(b.dataset.vis){P.vis=b.dataset.vis;applyVis();SFX.click()}
+  if(b.dataset.vis){P.vis=b.dataset.vis;applyVis();}
   if(b.dataset.snd){P.snd=b.dataset.snd;applySnd();loadJingles();setTimeout(sample,250)}
   savePrefs();renderThemes();fitTab();
 };
 $('vol').oninput=e=>{P.vol=+e.target.value;applySnd();$('volOut').textContent=P.vol+'%';savePrefs()};
 $('vol').onchange=()=>SFX.win(false);
 $('thTest').onclick=sample;
-const goFull=async()=>{SFX.click();try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{$('fs').textContent='Not here';$('fsHelp').textContent='Not available here'}};
+const goFull=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{$('fs').title=$('fsHelp').textContent='Not available here';$('fs').disabled=true;if(phase==='idle'&&!owed)say('Full screen','Not available in this browser')}};
 $('fs').onclick=goFull;
 addEventListener('fullscreenchange',()=>{if(grid)renderBar()});
 
@@ -849,7 +970,7 @@ $('gMax').onclick=()=>$('max').click();$('gReset').onclick=()=>$('refill').click
 thEl.querySelectorAll('[data-set]').forEach(e=>e.onclick=()=>e.dataset.set==='fs'?goFull():$(e.dataset.set).click());
 
 // ---------- controls ----------
-const setBet=i=>{if(phase!=='idle')return;collect();clearLines();S.betIdx=Math.max(0,Math.min(BETS.length-1,i));renderJps();drawGrid(grid);renderBar();save();SFX.click()};
+const setBet=i=>{if(phase!=='idle')return;const was=S.credit;collect();clearLines();S.betIdx=Math.max(0,Math.min(BETS.length-1,i));renderJps();drawGrid(grid);renderBar();toCredit(was);save()};
 // START: tap acts at once (spin / quick stop / skip / collect); holding it keeps spinning until released
 let holding=false,holdTimer=null,pressed=false;
 function press(){
@@ -872,20 +993,16 @@ sb.addEventListener('pointerup',release);sb.addEventListener('pointercancel',rel
 sb.addEventListener('contextmenu',e=>e.preventDefault());
 // Space/Enter act like holding START: the release can happen anywhere, so listen on the window
 addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')release()});
-{const cm=$('credit').closest('.m');let tipT=0;
-  cm.addEventListener('click',()=>{if(!$('credit').classList.contains('abbr'))return;let t=cm.querySelector('.tip');
-    if(!t){t=document.createElement('span');t.className='tip';cm.append(t)}t.textContent=fmt(+$('credit').dataset.v);t.classList.add('show');
-    clearTimeout(tipT);tipT=setTimeout(()=>t.classList.remove('show'),2200)})}
 $('betUp').onclick=()=>setBet(S.betIdx+1);
 $('betDn').onclick=()=>setBet(S.betIdx-1);
 $('max').onclick=()=>setBet(BETS.length-1);
-$('auto').onclick=()=>{SFX.click();auto=!auto;renderBar();if(auto&&phase==='idle')spin()};
-$('turbo').onclick=()=>{SFX.click();turbo=!turbo;S.turbo=turbo;save();renderBar()};
-$('gam').onclick=()=>{SFX.click();startGamble()};
+$('auto').onclick=()=>{auto=!auto;renderBar();if(auto&&phase==='idle')spin()};
+$('turbo').onclick=()=>{turbo=!turbo;S.turbo=turbo;save();renderBar()};
+$('gam').onclick=()=>{startGamble()};
 $('info').onclick=()=>{$('themes').onclick();setThTab('rules')};   // desktop: the Rules button outside the Menu
 $('more').onclick=()=>{$('themes').onclick();setThTab('game')};
-$('snd').onclick=()=>{S.mute=!S.mute;renderBar();save();SFX.click()};
-$('refill').onclick=()=>{if(phase!=='idle'&&phase!=='gamble')return;SFX.click();auto=false;phase='idle';owed=0;S.credit=5000;S.stats=newStats();clearLines();logo();renderBar();save()};
+$('snd').onclick=()=>{S.mute=!S.mute;renderBar();save()};
+$('refill').onclick=()=>{if(phase!=='idle'&&phase!=='gamble')return;auto=false;phase='idle';owed=0;S.credit=5000;S.stats=newStats();clearLines();logo();renderBar();save()};
 addEventListener('keydown',e=>{
   if($('th').classList.contains('show')||$('wd').classList.contains('show')){if(e.key==='Escape')['th','wd'].forEach(i=>$(i).classList.remove('show'));return}
   if(e.target.tagName==='BUTTON'&&e.target.id!=='spin'&&(e.key===' '||e.key==='Enter'))return;
@@ -914,9 +1031,9 @@ function start(d){
 }
 window.claude?.hot?.snapshot?.(saved);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-document.fonts?.ready.then(()=>{fit();fitNums();fitTab()});
+document.fonts?.ready.then(()=>{fitV++;fit();fitNums();fitTab()});
 // web fonts can arrive after 'ready'; amounts are measured with the real font, so refit when any font finishes loading
-document.fonts?.addEventListener?.('loadingdone',()=>requestAnimationFrame(fitNums));
+document.fonts?.addEventListener?.('loadingdone',()=>requestAnimationFrame(()=>{fitV++;fitNums()}));
 // automated tests (tests/ui.html) open the page with ?test and read game state through this; off otherwise
 if(/[?&]test\b/.test(location.search))window.__game=src=>eval(src);
 // installable app: works when hosted on your own https site (blocked inside the claude.ai viewer)

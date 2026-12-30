@@ -57,6 +57,8 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 #th[data-fit="1"] .pv{height:52px;padding:8px 14px}
 #th:is([data-fit="2"],[data-fit="3"]) .tabpane{gap:12px}
 #th:is([data-fit="2"],[data-fit="3"]) .setrow small{display:none}
+#th:is([data-fit="2"],[data-fit="3"]) .quick .setrow{font-size:calc(15px*var(--tc,1))}
+#th:is([data-fit="2"],[data-fit="3"]) .quick .setrow .key{font-size:calc(14px*var(--tc,1))}
 #th:is([data-fit="2"],[data-fit="3"]) .quick .rows{display:flex;flex-wrap:wrap}
 #th:is([data-fit="2"],[data-fit="3"]) .quick .setrow{flex:1 1 45%;width:auto;min-width:min-content;min-height:46px;padding:3px 10px;border-top:0;box-shadow:0 0 0 .5px #ffffff1f}
 #th:is([data-fit="2"],[data-fit="3"]) .quick .over{flex-basis:100%}
@@ -68,7 +70,8 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 #th[data-fit="3"] :is(#sndOpts small,#getApp h3){display:none}
 #th[data-fit="3"] .tabpane h3{margin-bottom:3px;font-size:14px}
 #th[data-fit="3"] .tiles{gap:6px}
-#th[data-fit="3"] .tile{padding:2px 4px}
+#th[data-fit="3"] .tile{padding:3px 4px 1px}
+.setrow b{white-space:nowrap}
 #th[data-fit="3"] .tile b{line-height:20px}
 #th[data-fit="3"] .setrow{min-height:38px;padding-top:1px;padding-bottom:1px}
 #th[data-fit="3"] .setrow .key{min-height:36px}
@@ -110,7 +113,7 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
   #th#th .quick .rows{display:block}
   #th#th .quick .setrow{width:100%;min-height:40px;padding:2px 10px}
   #th .setrow .key{min-height:34px}
-  #th#th[data-fit="3"] .quick .setrow{min-height:38px}
+  
   #th .sheet>p{font-size:12px}
 }
 
@@ -121,8 +124,8 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 #betUp::after{left:-26px;right:-6px}
 .betgrp .val small{pointer-events:none}   /* the BET label above the amount spans the stepper: taps go through it to - and + */
 /* Red and Black: the same, for phones on their side, where the game is scaled down to fit */
-#gbox .gbtns .key{position:relative}
-#gbox .gbtns .key::after{content:"";position:absolute;inset:-8px -6px}
+:is(#gbox,.gout) .gbtns .key{position:relative}
+:is(#gbox,.gout) .gbtns .key::after{content:"";position:absolute;inset:-8px -6px}
 #refill{position:relative}
 #refill::after{content:"";position:absolute;inset:-8px -4px}
 
@@ -145,19 +148,22 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 .machine.wide.short{width:860px;padding:8px;grid-template-columns:230px minmax(0,1fr) 180px;column-gap:12px;align-items:stretch}
 .machine.short::before,.machine.short::after{display:none}
 .short .topper{grid-column:1;grid-row:1;margin:0 0 6px;padding:0}
-.short .logo{font-size:26px}
+.short .logo{font-size:calc(26px*var(--tc,1));white-space:nowrap}
 .short .tag{display:none}
 .short .jps{grid-column:1;grid-row:2;gap:5px}
 .short .jp{padding:4px 10px}
-.short .jp b{font-size:calc(14px*var(--tc,1))}
-.short .jp span{font-size:calc(20px*var(--tc,1))}
+.short .jp b{font-size:calc(12px*var(--tc,1));letter-spacing:.3px}
+.short .jp span:last-child{font-size:calc(18px*var(--tc,1))}
+.short .jp{gap:5px}.short .jb{gap:2px}.short .jb svg{width:19px;height:19px}
 .short .jp .jb em{font-size:calc(13px*var(--tc,1))}
 .short .disp{grid-column:1;grid-row:3;height:auto;min-height:64px;margin:6px 0}
 /* a two-line message fits the same height, so the panel never grows */
 .short .disp .pop{gap:2px}
 .short .disp .pop .sub{line-height:1.2}
-.short .disp .hd{font-size:24px}
-.short .disp .sub,.short .disp .lbl{font-size:14px}
+.short .disp .hd{font-size:calc(24px*var(--tc,1))}
+/* no room beside a message for the bells: they hang there while the game waits */
+.short .disp .pop{padding-inline:4px}.short .disp:not(:has(.idle)) :is(.bl,.br,b){visibility:hidden}
+.short .disp .pop .sub{font-size:calc(14px*var(--tc,1))}
 .short .meters{grid-column:1;grid-row:4;gap:5px;align-self:end}
 .short .m{padding:4px 10px}
 .short .m small{font-size:calc(13px*var(--tc,1))}
@@ -181,8 +187,8 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 @media (max-width:370px){.machine.narrow .jp b{font-size:calc(11.5px*var(--tc,1));letter-spacing:.8px}}
 @media (max-width:330px){.machine.narrow .jp b{font-size:calc(12px*var(--tc,1));letter-spacing:.3px}}
 @media (max-width:300px){.machine.narrow .jp b{font-size:calc(13px*var(--tc,1));letter-spacing:0}}
-@media (max-width:330px){.machine.narrow .betgrp .val small,.machine.narrow .m small{font-size:12px;letter-spacing:.4px}}
-@media (max-width:300px){.machine.narrow .betgrp .val small,.machine.narrow .m small{font-size:13px;letter-spacing:0}}
+@media (max-width:330px){.machine.narrow .betgrp .val small,.machine.narrow .m small{font-size:14px;letter-spacing:.2px}}
+@media (max-width:300px){.machine.narrow{--pill:5px}.machine.narrow .betgrp .val small,.machine.narrow .m small{font-size:15px;letter-spacing:0}}
 .vol input{flex:1;min-width:0;width:0;height:40px;accent-color:var(--gold)}
 .vol output{min-width:40px;text-align:right;font-weight:700}
 @media (max-width:300px){.machine.narrow .jp.GRAND b{font-size:calc(13px*var(--tc,1));letter-spacing:2px}}
@@ -202,7 +208,7 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
    It ends in the navigation bar's colour at the bottom; barNow() gives the status bar its top colour. */
 @media (max-width:600px) and (orientation:portrait){
   #th.ov{padding:0;place-items:stretch}
-  #th .sheet{--sheet:#1d0610;width:100%;max-width:none;height:100%;max-height:none;box-sizing:border-box;border:0;border-radius:0;box-shadow:none;
+  #th .sheet{width:100%;max-width:none;height:100%;max-height:none;box-sizing:border-box;border:0;border-radius:0;box-shadow:none;
     display:flex;flex-direction:column;padding:var(--safe-top) 16px max(10px,var(--safe-bottom));
     background:linear-gradient(var(--sheet) calc(100% - 110px),var(--nav))}
   #th .shead{top:calc(-1 * var(--safe-top));margin:calc(-1 * var(--safe-top)) -16px 8px;padding:var(--safe-top) 16px 8px}
