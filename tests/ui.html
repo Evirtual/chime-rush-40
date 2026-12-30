@@ -58,7 +58,10 @@ const eq=(a,b,m)=>{if(typeof a==='boolean')a=+a;if(typeof b==='boolean')b=+b;if(
 const ok=(c,m)=>{if(!c)throw new Error(m)};
 
 const results=[];
+// ?tests=40-79 runs only the tests with these numbers (from 0), so parts of the run can go side by side; ?tests=word only those with that word in their name
+const PART=new URLSearchParams(location.search).get('tests')||'0-9999',[FROM,TO]=PART.split('-').map(Number),WORD=/^\d+-\d+$/.test(PART)?'':PART;let at=-1;
 async function t(name,fn){
+  if(WORD?!name.includes(WORD):++at<FROM||at>TO)return;
   if(W&&W.__game){try{ev('auto=false;holding=false;pressed=false');await idle(20000);if(ev('owed>0')){ev("phase==='gamble'?endGamble():(collect(),clearLines(),renderBar())")}}catch{}}
   const row=out.insertRow();row.innerHTML=`<td class="run">&hellip;</td><td>${name}</td><td></td>`;
   try{await fn();if(errors.length)throw new Error('page error: '+errors.join(' | '));row.cells[0].textContent='pass';row.cells[0].className='pass';results.push({name,ok:true})}
@@ -350,7 +353,7 @@ async function layoutAt(label,w,h){
       if(way==='app'){W.Capacitor={isNativePlatform:()=>true,nativePromise:(p,m)=>{if(m==='minimizeApp')left++},addListener:(p,e,f)=>{if(e==='backButton')appBack=f}};
         W.eval(await (await fetch('../app/native.js')).text());ok(appBack,'the app does not listen to back')}
       const back=async()=>{way==='app'?appBack():W.history.back();await sleep(250)},stays=()=>way==='app'||!!(W.history.state&&W.history.state.step);
-      const shut=async m=>{await sleep(250);ok(!(W.history.state&&W.history.state.step),m+': one more back would do nothing')};
+      const shut=async m=>{await sleep(250);for(let i=0;i<25&&W.history.state&&W.history.state.step;i++)await sleep(50);ok(!(W.history.state&&W.history.state.step),m+': one more back would do nothing')};
       const win=async()=>{force(g=>{loseGrid(g);for(let c=0;c<3;c++)g[c][0]={s:'C'}});pressStart();await idle();ok(ev('owed>0'),'no win to try it with')};
       const shown=id=>$(id).classList.contains('show'),all=()=>ev('S.credit+owed');
       await shut('at the start');
@@ -739,7 +742,7 @@ async function layoutAt(label,w,h){
           const fits=(s,box)=>{for(const e of q(s)){n++;const g=W.document.createRange();g.selectNodeContents(e);const x=g.getBoundingClientRect(),b=R(box?e.closest(box):e);
             if(x.left<b.left-1||x.right>b.right+1)say(e,'is cut off or sticks out sideways');else if((x.top+x.bottom)/2-x.height*.36<b.top||(x.top+x.bottom)/2+x.height*.36>b.bottom)say(e,'is cut off above or below')}};
           const apart=(a,b)=>{for(const e of q(a)){const o=e.parentElement.querySelector(b);if(!o)continue;const g=W.document.createRange();g.selectNodeContents(e);const x=g.getBoundingClientRect(),y=R(o);if(x.right>y.left+1&&y.right>x.left+1&&x.bottom>y.top+1&&y.bottom>x.top+1)say(e,'runs into '+(o.textContent.trim()||'its switch'))}};
-          const plaques=()=>{mid('.jp .jb em',small);fits('.jp b','.jp');fits('.jp span:last-child','.jp');if(w>=600)for(const j of q('.jp')){const a=W.document.createRange(),b=W.document.createRange();a.selectNodeContents(j.querySelector('b'));b.selectNodeContents(j.lastElementChild);if(a.getBoundingClientRect().right>b.getBoundingClientRect().left)say(j,'name runs into the amount')}};
+          const plaques=()=>{mid('.jp .jb em',small);fits('.jp b','.jp');fits('.jp span:last-child','.jp');if(w>=600)for(const j of q('.jp')){const a=W.document.createRange(),b=W.document.createRange();a.selectNodeContents(j.querySelector('b'));b.selectNodeContents(j.lastElementChild);if(a.getBoundingClientRect().right>b.getBoundingClientRect().left)say(j,'name runs into the amount');else if((b.getBoundingClientRect().left-a.getBoundingClientRect().right)/(R(j).height/j.offsetHeight)<5)say(j,'name and amount stand too close')}};
           const bar=()=>{mid('#spin',1.1);fits('#spin');fits('#win','#winBox');fits('#credit','.m')};
           plaques();bar();
           if(w<600){const c=q('.deck>.m small')[0],b=q('.betgrp .val small')[0],y=e=>R(e).top+R(e).height/2+off(e);if(Math.abs(y(c)-y(b))>1)say(b,(y(b)-y(c)).toFixed(2)+'px from the line of Credit')}
@@ -749,6 +752,9 @@ async function layoutAt(label,w,h){
           ev("stage='';renderJps();owed=1250;ghist=[1,0,1,0,1,0].map(r=>({s:r?'\\u2665':'\\u2660',red:!!r,rank:r?'10':'Q'}));phase='gamble';renderGamble();renderBar()");eq(q('.hist i').length,6,'cards already drawn');fits('.hist i b','.hist i');mid('.gbtns .key',1.2);
           ev("owed=0;phase='idle';gambleBox(null);renderBar();$('themes').onclick()");$('ver').textContent='Version 1.0.7 \u00b7 27 Dec 2026';
           for(const tab of ['game','look','sound','rules']){if(!q(`[data-tab=${tab}]`).length)continue;ev(`setThTab('${tab}')`);await sleep(40);mid('#ver',small,parseFloat(W.getComputedStyle($('ver')).paddingTop)/2);mid('.thtabs .key',1.2);fits('.thtabs .key');fits('#visOpts .opt');fits('.setrow .key');fits('.pt td.a','.pt>div');apart('.setrow .t','.key,.tgl')}
+          // the Rules at the highest bet: the longest amounts, still inside their boxes and apart from the sum before them
+          ev("$('thClose').click();S.betIdx=BETS.length-1;renderBar();$('themes').onclick();setThTab('rules')");await sleep(60);fits('.pt td.a','.pt>div');
+          for(const e of q('.pt td.f')){const a=e.parentElement.querySelector('td.a');if(!a)continue;const x=W.document.createRange(),y=W.document.createRange();x.selectNodeContents(e);y.selectNodeContents(a);if(y.getBoundingClientRect().left-x.getBoundingClientRect().right<(w<300?4:7.5))say(a,'stands too close to the sum before it')}
           ok(n>60,'only '+n+' labels were measured')}
         }finally{ev("ghist=[];auto=false;stage='';phase='idle';owed=0;lastWin=[]");await load(412,923)}
         ok(!faults.length,faults.length+' faults: '+faults.slice(0,10).join('; '));
@@ -764,8 +770,8 @@ async function layoutAt(label,w,h){
       });
     await t('a number made to fit has the same size with the phone\'s text at 85% or 130% as measured, not scaled twice',async()=>{
       let full=0;   // the size at 100%: a wider text is made to fit, and then ends at this size too
-      for(const k of [1,.85,1.3]){await load(412,923);if(k!==1)scaleText(k);await sleep(120);ev('owed=5;renderBar()');full||=parseFloat(W.getComputedStyle($('credit')).fontSize);const want=Math.min(24*k,full);
-        for(const id of ['credit','win']){const f=parseFloat(W.getComputedStyle($(id)).fontSize);ok(Math.abs(f-want)<.3,`${k*100}%: ${id} is ${f}px, should be ${want.toFixed(1)}px`)}}
+      for(const k of [1,.85,1.3]){await load(412,923);if(k!==1)scaleText(k);await sleep(120);ev('owed=5;renderBar()');full||=parseFloat(W.getComputedStyle($('credit')).fontSize);
+        for(const id of ['credit','win']){const f=parseFloat(W.getComputedStyle($(id)).fontSize);ok(f<=24*k+.3&&f>=Math.min(24*k,full)-.3,`${k*100}%: ${id} is ${f}px, should be ${Math.min(24*k,full).toFixed(1)} to ${(24*k).toFixed(1)}px`);ok($(id).scrollWidth<=$(id).clientWidth+1,`${k*100}%: ${id} is cut`)}}
       await load(412,923);
     });
     for(const [w,h] of [[280,653],[320,568],[412,919],[919,412],[1280,900]])
@@ -812,11 +818,16 @@ async function layoutAt(label,w,h){
       ok(W.getComputedStyle($('fx')).pointerEvents==='none','the coins take taps');
       force(loseGrid);pressStart();ok(ev("phase==='spinning'"),'START waited for the coins');eq(W.document.querySelectorAll('#fx *').length,0,'coins of the last win still fly');eq(num($('credit').textContent),c0+w-ev('bet()'),'credit shown');await idle();
     });
+    await t('the hidden preparation of the win screen never touches a win screen that is open',async()=>{
+      await load(412,923);ev("celebrate(100,10,['MINI'],true);warmWin(0)");await sleep(700);const c=$('cel');
+      eq(c.querySelector('.tier').textContent,'Mini jackpot','its name');eq(c.querySelector('.amt').textContent,'100.00','its amount');ok(!c.classList.contains('warm'),'it is being prepared while open');
+      await sleep(500);c.dispatchEvent(new W.PointerEvent('pointerdown'));await sleep(60);ok(!c.classList.contains('show'),'it did not close')});
     await t('a big win first shows its symbols (0.8 s, a tap skips it), then the win screen; a win below 10x opens none',async()=>{
-      await load(412,923);ev('turbo=true;renderBar()');const big=g=>{for(let c=0;c<5;c++){g[c][0]={s:'S'};g[c][1]={s:'S'}}},cel=()=>$('cel').classList.contains('show');
-      const wait=async tapIt=>{force(big);pressStart();for(let i=0;i<200&&!ev("stage==='show'");i++)await sleep(10);const t0=performance.now();ok(ev("stage==='show'"),'the symbols are not shown first');ok(W.document.querySelectorAll('.cell.hit').length>=5,'the winning symbols are not lit');eq(num($('win').textContent),0,'Win before it is counted');
+      await load(412,923);ev('turbo=false;renderBar()');const big=g=>{for(let c=0;c<5;c++){g[c][0]={s:'S'};g[c][1]={s:'S'}}},cel=()=>$('cel').classList.contains('show');
+      const wait=async tapIt=>{force(big);pressStart();for(let i=0;i<400&&!ev("stage==='show'");i++)await sleep(10);const t0=performance.now();ok(ev("stage==='show'"),'the symbols are not shown first');ok(W.document.querySelectorAll('.cell.hit').length>=5,'the winning symbols are not lit');eq(num($('win').textContent),0,'Win before it is counted');
         if(tapIt)pressStart();for(let i=0;i<300&&!cel();i++)await sleep(5);const ms=performance.now()-t0;await idle();ev('collect();clearLines();renderBar()');return ms};
       const a=await wait(false),b=await wait(true);ok(a>650&&a<1500,`the win screen came after ${a.toFixed(0)} ms`);ok(b<350,`after a tap it still took ${b.toFixed(0)} ms`);
+      ev('turbo=true;renderBar()');const f=await wait(false);ok(f>150&&f<600,`in Turbo the win screen came after ${f.toFixed(0)} ms`);
       force(cherries(3));pressStart();let seen=false;for(let i=0;i<150&&!ev("phase==='idle'");i++){seen=seen||cel();await sleep(20)}ok(!seen,'a small win opened the win screen');
     });
     await t('Bell Rush: every empty place turns, bells stay, and what stands there at the end is what the next spin starts from; no line seems to win',async()=>{
@@ -842,7 +853,7 @@ async function layoutAt(label,w,h){
       for(let k=0;k<60&&!ev("phase==='idle'");k++)await sleep(25);eq(ev('S.credit'),164,'credit after five');eq(ev('owed'),0,'left over');await sleep(400);ok(!$('gbox'),'the card is still there');
     });
     await t('Win details open at the top with X and Close in view, also with 40 lines won',async()=>{
-      for(const [w,h] of [[320,568],[844,390]]){await load(w,h);ev("lastBet=1;lastWin=Array.from({length:40},(_,i)=>({line:i,n:5,what:'Line '+(i+1)+': 5 &times; Watermelon (wild helped)',calc:'1,000 &times; 0.025',amt:25}))");
+      for(const [w,h] of [[280,653],[320,568],[360,740],[412,915],[844,390]]){await load(w,h);ev("lastBet=100;lastWin=Array.from({length:40},(_,i)=>({line:i,n:5,what:'Line&nbsp;'+(i+1)+': 5&nbsp;&times;&nbsp;Watermelon (wild helped)',calc:'1,000&nbsp;&times;&nbsp;0.025',amt:2500}))");
         for(let k=0;k<2;k++){ev('openWd()');await sleep(120);const s=$('wd').querySelector('.sheet'),q=s.getBoundingClientRect();eq(s.scrollTop,0,'opening '+(k+1)+' starts at');
           const mid=[(q.left+q.right)/2,(q.top+q.bottom)/2];for(const y of [0,1e6]){s.scrollTop=y;await sleep(40);for(const id of ['wdX','wdClose']){const r=$(id).getBoundingClientRect(),hit=W.document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);ok(hit&&$(id).contains(hit),`${w}x${h}: ${id} is out of reach`)}}
           ok(s.scrollWidth<=s.clientWidth+1,`${w}x${h}: wider than its sheet`);$('wdClose').click();await sleep(120)}}

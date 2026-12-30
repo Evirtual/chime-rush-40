@@ -69,13 +69,14 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 #th[data-fit="3"] .tabpane{gap:6px}
 #th[data-fit="3"] :is(#sndOpts small,#getApp h3){display:none}
 #th[data-fit="3"] .tabpane h3{margin-bottom:3px;font-size:14px}
+#th[data-fit="3"] #gameTab{margin-top:-6px}
 #th[data-fit="3"] .tiles{gap:6px}
 #th[data-fit="3"] .tile{padding:3px 4px 1px}
 .setrow b{white-space:nowrap}
 #th[data-fit="3"] .tile b{line-height:20px}
 #th[data-fit="3"] .setrow{min-height:38px;padding-top:1px;padding-bottom:1px}
 #th[data-fit="3"] .setrow .key{min-height:36px}
-#th[data-fit="3"] .note{font-size:12px;margin-top:2px}
+#th[data-fit="3"] .note{font-size:12px;margin-top:5px}
 #th[data-fit="3"] .note.free{margin-top:-2px}
 #th:not([data-tab=sound]) #thTest{display:none}
 .sheet p,.sheet li,.sheet div{text-wrap:pretty}
@@ -157,9 +158,9 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 .short .logo{font-size:calc(26px*var(--tc,1));white-space:nowrap}
 .short .tag{display:none}
 .short .jps{grid-column:1;grid-row:2;gap:5px}
-.short .jp{padding:4px 10px}
-.short .jp b{font-size:calc(12px*var(--tc,1));letter-spacing:.3px}
-.short .jp span:last-child{font-size:calc(18px*var(--tc,1))}
+.short .jp{padding:4px 8px}
+.short .jp b{font-size:calc(12.6px*var(--tc,1));letter-spacing:0}
+.short .jp span:last-child{font-size:calc(17.4px*var(--tc,1));line-height:calc(22.4px*var(--tc,1))}
 .short .jp{gap:5px}.short .jb{gap:2px}.short .jb svg{width:19px;height:19px}
 .short .jp .jb em{font-size:calc(13px*var(--tc,1))}
 .short .disp{grid-column:1;grid-row:3;height:auto;min-height:64px;margin:6px 0}

@@ -649,6 +649,7 @@ const drawCoin=(ctx,c,r,a,tilt,x,y)=>{const i=Math.floor(((a%Math.PI)+Math.PI)%M
 // full: the amount has already been counted in front of the player (Bell Rush), so it stands there at once
 function celebrate(amount,b,jp=[],full=false){
   return new Promise(done=>{
+    warmEnd();
     const ratio=amount/b,tier=TIERS.find(x=>ratio>=x[0]);
     const isJp=jp.length>0,name=isJp?jp.slice().sort((a,c)=>Engine.JP[c]-Engine.JP[a])[0]:null;
     const col=isJp?{GRAND:'#ff3b4a',MAJOR:'#22c24a',MINOR:'#3d73ff',MINI:'#b14cf0'}[name]:tier[2];
@@ -657,7 +658,7 @@ function celebrate(amount,b,jp=[],full=false){
     tEl.className='tier'+(isJp?' jp':'');tEl.textContent=isJp?cap(name)+' jackpot':tier[1];
     sEl.textContent=isJp?(jp.length>1?'+ '+jp.filter(k=>k!==name).map(cap).join(' + ')+' jackpot':'Bell Rush'):(Math.floor(ratio).toLocaleString('en-US')+'\u00d7 your bet');
     aEl.textContent=fmt(full?amount:0);noFly();
-    warmEnd();cel.classList.remove('ready');cel.classList.add('show');barNow();isJp?SFX.jackpot():SFX.win(true);
+    cel.classList.remove('ready');cel.classList.add('show');barNow();isJp?SFX.jackpot():SFX.win(true);
     // falling coins on a canvas
     const cv=cel.querySelector('canvas'),ctx=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);
     const W=cv.width=innerWidth*dpr,H=cv.height=innerHeight*dpr;
@@ -695,7 +696,7 @@ function celebrate(amount,b,jp=[],full=false){
 let warmT=0;
 const warmEnd=()=>{clearTimeout(warmT);if(!cel.classList.contains('warm'))return;cel.classList.remove('warm');cel.removeAttribute('aria-hidden');cel.querySelector('.tier').textContent='';cel.querySelector('.amt').textContent=fmt(0)};
 function warmWin(tries=20){
-  if(phase!=='idle'||document.hidden||document.querySelector('.ov.show')){if(tries)setTimeout(warmWin,1000,tries-1);return}
+  if(phase!=='idle'||document.hidden||document.querySelector('.ov.show,#cel.show')){if(tries)setTimeout(warmWin,1000,tries-1);return}
   const cv=cel.querySelector('canvas'),x=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);
   cel.style.setProperty('--rc','#ffc83a');cel.querySelector('.tier').textContent='Big win';cel.setAttribute('aria-hidden','true');
   cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;cel.classList.add('warm');
