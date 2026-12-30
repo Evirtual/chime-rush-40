@@ -239,7 +239,7 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 
 /* text that has no room to grow (jackpots, START, bell values, the amounts on a sideways phone) keeps its normal size when the
    phone's text size is above 100%: --tc is 1 up to 100% and 1/size above it, set in js/app.js (readTextSize) */
-@media (max-width:300px){.tile small{font-size:calc(12.5px*var(--tc,1))}#visOpts .opt{font-size:calc(13px*var(--tc,1))}.thtabs .key,#gameTab .setrow .key{font-size:calc(14px*var(--tc,1))}#gameTab .setrow{font-size:calc(15px*var(--tc,1))}}
+@media (max-width:300px){#th[data-fit] .tile{padding-left:2px;padding-right:2px}.tile small{font-size:calc(12.5px*var(--tc,1))}#visOpts .opt{font-size:calc(13px*var(--tc,1))}.thtabs .key,#gameTab .setrow .key{font-size:calc(14px*var(--tc,1))}#gameTab .setrow{font-size:calc(15px*var(--tc,1))}}
 
 /* small labels: measured from the capitals where the browser can (text-box), so their middle is the label's middle at any text size.
    The em in the badge's padding is what the trim takes off. START is a flex box, which cannot be trimmed: Rubik stands .035em high in it */
