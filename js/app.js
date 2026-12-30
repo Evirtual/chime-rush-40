@@ -919,9 +919,9 @@ $('wd').onclick=e=>{if(e.target.id==='wd')$('wd').classList.remove('show')};
 // 96.2% (give or take 0.2) in the simulation, which pays Major and Grand at their starting value. The 0.6% of every bet that spin() adds to
 // their meters comes on top of it. Neither the size of the bet nor Gamble (an even chance to double) changes it.
 const RTP='96% of total bet over the long run, plus the 0.6% of every bet that feeds the Major and Grand meters';
-let rulesFor=0;
+let rulesFor=0;   // the bet they were written for: nothing else changes them
 function renderRules(){
-  const b=bet(),lb=b/40;if(b===rulesFor)return;rulesFor=b;   // only the bet changes them$('ptBet').textContent=fmt(b);
+  const b=bet(),lb=b/40;if(b===rulesFor)return;rulesFor=b;$('ptBet').textContent=fmt(b);
   const row=(n,f,a)=>`<tr><td class="n">${n}</td><td class="f">${f}</td><td class="a">${a}</td></tr>`;
   $('pt').innerHTML=['S','G','M','C','L','O','P'].map(k=>`<div>${ART[k]}<table>${[5,4,3].map(n=>row(n+'&times;',times(Engine.PAY[k][n])+' &times; '+fmtLine(lb),fmt(lb*Engine.PAY[k][n]))).join('')}</table></div>`).join('')
    +`<div>${ART.D}<table>${[5,4,3].map(n=>row(n+(n===5?'+':'')+'&times;',Engine.SCAT[n]+' &times; bet',fmt(b*Engine.SCAT[n]))).join('')}<tr><td colspan="3" class="f">anywhere on the reels</td></tr></table></div>`

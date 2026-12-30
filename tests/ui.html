@@ -795,7 +795,7 @@ async function layoutAt(label,w,h){
       });
     await t('rules: at every bet the sums shown add up, multiplier x line bet = prize',async()=>{
       await load(412,923);
-      try{for(let i=0;i<ev('BETS.length');i++){ev(`S.betIdx=${i};renderRules()`);let n=0;
+      try{for(let i=0;i<ev('BETS.length');i++){ev(`S.betIdx=${i};renderRules()`);eq($('ptBet').textContent,ev('fmt(bet())'),'the bet named above the prizes');let n=0;
         for(const tr of $('pt').querySelectorAll('tr')){const m=/^([\d,]+) × ([\d.,]+)$/.exec(tr.cells[1]?.textContent.trim()||'');if(!m)continue;n++;
           const p=num(m[1])*num(m[2]),a=num(tr.querySelector('.a').textContent);ok(Math.abs(p-a)<=.0051,`bet ${ev('bet()')}: ${m[0]} is ${p.toFixed(3)}, shown as ${a}`)}
         eq(n,21,'line prizes checked')}}finally{ev('S.betIdx=0;renderBar()')}
