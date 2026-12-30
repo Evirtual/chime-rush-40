@@ -822,7 +822,7 @@ async function layoutAt(label,w,h){
     await t('Bell Rush: every empty place turns, bells stay, and what stands there at the end is what the next spin starts from; no line seems to win',async()=>{
       await load(412,923);ev('turbo=true;renderBar()');
       force(g=>{loseGrid(g);[[0,0],[1,1],[2,2],[3,3],[4,0],[2,1]].forEach(([c,r])=>g[c][r]={s:'B',v:2})});pressStart();
-      let turned=0,least=6;for(const t0=Date.now();Date.now()-t0<60000&&!ev("phase==='idle'&&!stage");){if(ev("phase==='feature'")){turned=Math.max(turned,W.document.querySelectorAll('.cell.X .mini .mc.fast').length);const h=W.document.querySelectorAll('.cell.B.held').length;if(h){ok(h>=least,`${h} bells held after ${least}`);least=h}}
+      let turned=0,least=6;for(const t0=Date.now();Date.now()-t0<60000&&!ev("phase==='idle'&&!stage");){if(ev("phase==='feature'")){turned=Math.max(turned,W.document.querySelectorAll('.cell.X .mini .mc.fast').length);for(const e of W.document.querySelectorAll('.strip .cell'))if(e.querySelectorAll('.mc').length>1)ok(W.getComputedStyle(e).overflow==='hidden','a passing symbol is drawn over the places around it');const h=W.document.querySelectorAll('.cell.B.held').length;if(h){ok(h>=least,`${h} bells held after ${least}`);least=h}}
         if($('cel').classList.contains('show')){tap($('cel'));await sleep(150)}await sleep(20)}
       {const m=/(\d+) bells/.exec($('disp').textContent);if(m)eq(+m[1],ev('Engine.bellCount(grid)'),'bells named at the end');else ok(/full screen/i.test($('disp').textContent),'the end message names no bells: '+$('disp').textContent)}
       ok(turned>=10,`only ${turned} passing symbols in the empty places`);

@@ -547,8 +547,9 @@ function clearLines(){clearInterval(lineTimer);lineTimer=null;$('lines').innerHT
 const COLORS=['#ffe14d','#19e3c1','#ff5ecf','#7cf25a','#ff8a2a','#5ab8ff'];
 // a lit tube behind the symbols, from edge to edge: bright up to the last symbol it pays, faint after it. Lines shown together lie side by side
 const poly=(w,i=0,n=1)=>{const d=(i-(n-1)/2)*Math.min(11,56/n),p=Engine.LINES[w.line].map((r,c)=>[c*100+50,r*100+50+d]),col=COLORS[w.line%6],
-  pts=a=>a.map(q=>q.join()).join(' '),on=[[0,p[0][1]],...p.slice(0,w.n)],off=[...p.slice(w.n-1),[500,p[4][1]]],
-  tube=(a,o,x='')=>`<g opacity="${o}">${[['#000a',n>4?6:10],[col,n>4?3.5:6],['#fff',n>4?0:1.6]].map(([s,b])=>b?`<polyline points="${pts(a)}" fill="none" stroke="${s}" stroke-width="${b}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>`:'').join('')}</g>`;
+  pts=a=>a.map(q=>q.join()).join(' '),on='M'+pts([[0,p[0][1]],...p.slice(0,w.n)]).replaceAll(' ','L'),
+  off=[...p.slice(w.n-1),[500,p[4][1]]].map((q,i,a)=>{const z=a[i+1];if(!z)return '';const l=Math.hypot(z[0]-q[0],z[1]-q[1]),cut=m=>[q[0]+(z[0]-q[0])*m/l,q[1]+(z[1]-q[1])*m/l].map(v=>v.toFixed(1)).join();return `M${cut(i?26:0)}L${cut(i<a.length-2?l-26:l)}`}).join(''),
+  tube=(a,o,x='')=>`<g opacity="${o}">${[['#000a',n>4?6:10],[col,n>4?3.5:6],['#fff',n>4?0:1.6]].map(([s,b])=>b?`<path d="${a}" fill="none" stroke="${s}" stroke-width="${b}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>`:'').join('')}</g>`;
   return tube(off,w.n<5?.28:1)+tube(on,1)};
 function showWins(res){
   const list=[...res.wins.map(w=>({cells:w.cells,line:w.line,n:w.n,txt:`Line ${w.line+1}: ${w.n} &times; ${Engine.NAMES[w.sym]} pays ${fmt(w.pay)}`})),
@@ -758,8 +759,8 @@ async function spin(){
 const FRUIT=['C','L','O','P','G','M','S'],mcHTML=x=>x.s==='B'?bellHTML(x):sym(x.s);
 function turnPlace(c,r,x,ms,pull,hit){
   const e=cellEl(c,r),m=e.firstElementChild,steps=Math.max(3,Math.round(ms/75)),was=m.innerHTML;let an=null,hitT=0,endT=0,over=null;
-  const rest=()=>{while(m.children.length>1)m.lastChild.remove();an.cancel();over()};
-  const go=(D,t,o)=>{if(an)an.cancel();an=roll(m,D,t,o);clearTimeout(hitT);clearTimeout(endT);hitT=setTimeout(()=>{hitT=0;if(x.s==='B'){e.className='cell B held';ring(m.querySelector('.bell'))}hit(e)},t-Math.min(110,t*.3));endT=setTimeout(rest,t)};
+  const rest=()=>{while(m.children.length>1)m.lastChild.remove();an.cancel();e.classList.remove('turning');over()};
+  const go=(D,t,o)=>{if(an)an.cancel();an=roll(m,D,t,o);clearTimeout(hitT);clearTimeout(endT);hitT=setTimeout(()=>{hitT=0;if(x.s==='B'){e.className='cell B held turning';ring(m.querySelector('.bell'))}hit(e)},t-Math.min(110,t*.3));endT=setTimeout(rest,t)};
   const mc=(h,cls='')=>`<div class="mc${cls}">${h}</div>`,any=()=>sym(FRUIT[Math.random()*7|0]);
   m.innerHTML=mc(mcHTML(x))+Array.from({length:steps-1},()=>mc(any(),' fast')).join('')+was+mc(any())+mc(any(),' above');
   const done=new Promise(res=>over=res),at=performance.now();go(steps,ms,{pull});

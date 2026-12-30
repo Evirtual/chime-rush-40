@@ -72,12 +72,12 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 /* Bell Rush: the big reels stand still, every place has its own small reel; a bell that stays sits in a gold ring let into the reel */
 .backs.feat i,.feat>.backs i{background:radial-gradient(140% 70% at 50% 50%,#2a0a16,#0c0207 80%)}
 .feat .reel::after{display:none}
-.cell.X{overflow:hidden;border-radius:10px}
+.cell:is(.X,.turning){overflow:hidden;border-radius:10px}
 .cell.X::after{content:"";position:absolute;inset:0;border-radius:10px;pointer-events:none;background:linear-gradient(#000b,transparent 24%,transparent 76%,#000b);box-shadow:inset 0 0 0 1px #ffffff17,inset 0 0 8px #000a}
 .mini{position:absolute;inset:0;will-change:transform}
 .mc{height:100%;display:grid;place-items:center;position:relative}
 .mc.above{position:absolute;left:0;right:0;bottom:100%}
-.X .mc>.pic,.X .mc>svg{opacity:.5}
+:is(.X .mc,.turning .mc+.mc)>:is(.pic,svg){opacity:.5}
 .cell.held::before{content:"";position:absolute;inset:3px;border-radius:12px;background:radial-gradient(circle at 50% 62%,#ffc83a4d,#3a1500 72%) padding-box,linear-gradient(160deg,#fff3b0,#d08c1a 45%,#6a3500 80%,#c98a1c) border-box;border:3px solid transparent;box-shadow:inset 0 5px 7px #000b,0 1px 0 #ffffff26;animation:fadeIn .25s}
 .cell.paid .v{opacity:.45}
 svg.lines{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);pointer-events:none}
@@ -547,7 +547,7 @@ html.menufull #stage{visibility:hidden}
 .win-area>:is(.backs,.reels,.lines){transition:filter .25s}
 .win-area.gambling>:is(.backs,.reels,.lines){filter:blur(6px) brightness(.45) saturate(.8)}
 :is(#gbox,.gout){position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;text-align:center;animation:gin .25s ease-out}
-:is(#gbox,.gout) .lbl{font:800 clamp(18px,3dvh,24px)/1.1 Rubik,sans-serif;color:#ffd24a;text-shadow:0 2px 0 #0008;font-variant-numeric:tabular-nums}
+:is(#gbox,.gout) .lbl{font:800 clamp(18px,3dvh,24px)/1.1 Rubik,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#ffd24a;text-shadow:0 2px 0 #0008;font-variant-numeric:tabular-nums}
 :is(#gbox,.gout) .gbtns{display:flex;gap:12px;margin:0}
 :is(#gbox,.gout) .gbtns .key{min-width:min(118px,32vw);min-height:50px;font-size:17px;border-radius:14px}
 :is(#gbox,.gout) .hist{min-height:36px}
