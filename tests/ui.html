@@ -780,7 +780,7 @@ async function layoutAt(label,w,h){
       await load(412,923);
     });
     // with room to spare, as every phone draws letters a little wider or narrower
-    for(const [w,h] of [[280,653],[320,568],[360,740],[412,919],[844,390],[1366,768]])
+    for(const [w,h] of [[280,653],[320,568],[360,740],[412,919],[568,320],[844,390],[1366,768]])
       await t(`Menu amounts at ${w}x${h}: every length fits its tile with room to spare, also with the phone's text at 85% or 130%`,async()=>{
         const faults=[],width=e=>{const g=W.document.createRange();g.selectNodeContents(e);return g.getBoundingClientRect().width};
         try{for(const k of [1,.85,1.3]){
