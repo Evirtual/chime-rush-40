@@ -824,6 +824,7 @@ async function layoutAt(label,w,h){
       force(g=>{loseGrid(g);[[0,0],[1,1],[2,2],[3,3],[4,0],[2,1]].forEach(([c,r])=>g[c][r]={s:'B',v:2})});pressStart();
       let turned=0,least=6;for(const t0=Date.now();Date.now()-t0<60000&&!ev("phase==='idle'&&!stage");){if(ev("phase==='feature'")){turned=Math.max(turned,W.document.querySelectorAll('.cell.X .mini .mc.fast').length);const h=W.document.querySelectorAll('.cell.B.held').length;if(h){ok(h>=least,`${h} bells held after ${least}`);least=h}}
         if($('cel').classList.contains('show')){tap($('cel'));await sleep(150)}await sleep(20)}
+      {const m=/(\d+) bells/.exec($('disp').textContent);if(m)eq(+m[1],ev('Engine.bellCount(grid)'),'bells named at the end');else ok(/full screen/i.test($('disp').textContent),'the end message names no bells: '+$('disp').textContent)}
       ok(turned>=10,`only ${turned} passing symbols in the empty places`);
       ok(ev("grid.every(c=>c.length===4&&c.every(x=>x.s!=='X'))"),'empty places left on the reels');
       const drawn=[...W.document.querySelectorAll('.strip .cell')].map(e=>e.classList.contains('B')?'B':(e.querySelector('.pic')?.className.match(/pic-(\w)/)||[])[1]).join(''),kept=ev("grid.flat().map(x=>x.s).join('')");if(ev('picsOn'))eq(drawn,kept,'symbols on the reels');
@@ -845,6 +846,14 @@ async function layoutAt(label,w,h){
         for(let k=0;k<2;k++){ev('openWd()');await sleep(120);const s=$('wd').querySelector('.sheet'),q=s.getBoundingClientRect();eq(s.scrollTop,0,'opening '+(k+1)+' starts at');
           const mid=[(q.left+q.right)/2,(q.top+q.bottom)/2];for(const y of [0,1e6]){s.scrollTop=y;await sleep(40);for(const id of ['wdX','wdClose']){const r=$(id).getBoundingClientRect(),hit=W.document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);ok(hit&&$(id).contains(hit),`${w}x${h}: ${id} is out of reach`)}}
           ok(s.scrollWidth<=s.clientWidth+1,`${w}x${h}: wider than its sheet`);$('wdClose').click();await sleep(120)}}
+    });
+    await t('the win screen: the count starts at 0.00 when the amount comes into view and ends on the full amount in the same time as before',async()=>{
+      await load(412,923);const a=$('cel').querySelector('.amt');ev('celebrate(500,10)');const t0=performance.now();let first=null,at=0;
+      while(performance.now()-t0<9000){const v=num(a.textContent),o=+W.getComputedStyle(a).opacity;if(first==null&&o>.05)first=v;if(v>=500){at=performance.now()-t0;break}await sleep(16)}
+      ok(first!=null&&first<=25,'the first amount to be seen is '+first+' of 500');ok(at>3500&&at<4900,'counted in '+at.toFixed(0)+' ms, 4050 before');eq(num(a.textContent),500,'the end');await sleep(1100);tap($('cel'));await sleep(100);
+    });
+    await t('Win details on a phone on its side: a win of two lines shows with its total, nothing scrolls',async()=>{
+      for(const [w,h] of [[640,360],[844,390]]){await load(w,h);ev("lastBet=1;lastWin=[1,2].map(i=>({line:i,n:3,what:'Line '+i+': 3 &times; Seven',calc:'50 &times; 0.025',amt:1.25}));openWd()");await sleep(120);const s=$('wd').querySelector('.sheet');ok(s.scrollHeight<=s.clientHeight+1,w+'x'+h+': scrolls ('+s.scrollHeight+' in '+s.clientHeight+')');$('wdClose').click();await sleep(120)}
     });
     await t('every text in the Menu and Win details can be read in all five looks (contrast 4.5 at least)',async()=>{
       await load(412,923);const keep=ev('P.vis'),bad=[],C=W.getComputedStyle,rgb=s=>(s.match(/[\d.]+/g)||[]).map(Number),lum=c=>{const f=c.slice(0,3).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*f[0]+.7152*f[1]+.0722*f[2]};

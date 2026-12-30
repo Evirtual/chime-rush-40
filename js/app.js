@@ -558,7 +558,8 @@ function showWins(res){
   const all=()=>{document.querySelectorAll('.strip .cell').forEach(e=>{e.classList.add('dim');e.classList.remove('hit')})};
   all();
   list.forEach(w=>w.cells.forEach(([c,r])=>{const e=cellEl(c,r);e.classList.remove('dim');e.classList.add('hit');e.style.removeProperty('--lc')}));
-  const lines=list.filter(w=>w.line!=null);setLines(lines.map((w,i)=>poly(w,i,lines.length)).join(''));if(list.length===1&&lines.length)list[0].cells.forEach(([c,r])=>cellEl(c,r).style.setProperty('--lc',COLORS[list[0].line%6]));
+  const lines=list.filter(w=>w.line!=null);setLines(lines.length>8?'':lines.map((w,i)=>poly(w,i,lines.length)).join(''));   // more than 8 at once are a tangle: the lit symbols first, then line by line
+  if(list.length===1&&lines.length)list[0].cells.forEach(([c,r])=>cellEl(c,r).style.setProperty('--lc',COLORS[list[0].line%6]));
   let i=-1;
   lineTimer=setInterval(()=>{if(document.hidden||document.documentElement.classList.contains('menufull'))return; // nobody can see it
     i=(i+1)%list.length;const w=list[i];all();
@@ -674,9 +675,10 @@ function celebrate(amount,b,jp=[],full=false){
     draw();
     // count up all the way, then hold. A tap during the count speeds it up (never skips it);
     // the screen can only close once the full amount has been on screen for a moment.
-    const ms=isJp?4200:Math.min(5000,1800+ratio*45),HOLD=1000;let counting=true,lastCoin=0,closeT=0,pos=0,rate=1/ms,last=performance.now(),shownAt=0;
-    const step=now=>{if(!counting)return;pos=Math.min(1,pos+(now-last)*rate);last=now;aEl.textContent=fmt(amount*(1-Math.pow(1-pos,3)));
-      if(now-lastCoin>240){SFX.coin();lastCoin=now}
+    // The count starts as the amount comes into view, so it is seen from 0.00 on; that wait is part of the same total time.
+    const seen=calm?0:350,ms=(isJp?4200:Math.min(5000,1800+ratio*45))-seen,HOLD=1000;let counting=true,lastCoin=0,closeT=0,pos=0,rate=1/ms,last=performance.now()+seen,shownAt=0;
+    const step=now=>{if(!counting)return;pos=Math.min(1,pos+Math.max(0,now-last)*rate);last=Math.max(last,now);aEl.textContent=fmt(amount*(1-Math.pow(1-pos,3)));
+      if(pos&&now-lastCoin>240){SFX.coin();lastCoin=now}
       if(pos<1)requestAnimationFrame(step);else finish()};
     const hurry=()=>{rate=Math.max(rate,(1-pos)/700)};
     const finish=()=>{if(!counting)return;counting=false;aEl.textContent=fmt(amount);shownAt=performance.now();if(!full)raining=false;setTimeout(()=>cel.classList.add('ready'),HOLD);cel.classList.remove('pulse');void cel.offsetWidth;cel.classList.add('pulse');closeT=setTimeout(close,auto?1600:3500)};
@@ -825,7 +827,7 @@ async function feature(g,b,fx){
   if(won.includes('GRAND'))S.extra.GRAND=0;
   pendReset=[];
   renderJps();screen?SFX.collect():SFX.win(true);
-  say(fmt(ft.total),`${ft.full?'Full screen':`${ft.items.length} bells`} &middot; ${won.length?'Jackpots: '+won.map(cap).join(', '):'Bell Rush complete'}`,'bigwin');
+  say(fmt(ft.total),`${ft.full?'Full screen':`${Engine.bellCount(cells)} bells`} &middot; ${won.length?'Jackpots: '+won.map(cap).join(', '):'Bell Rush complete'}`,'bigwin');
   await sleep(2400-wait);
   reelsEl.classList.remove('feat');wa.classList.remove('feat');
   // what stands there at the end is what the next spin starts from

@@ -92,6 +92,12 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 }
 /* phones on their side and short laptops: tabs beside the close button, options in wider rows */
 @media (max-height:620px) and (orientation:landscape){
+  /* Win details: wide and low, so a win of a few lines shows with its total */
+  #wd .sheet{width:min(560px,100%);padding:10px 16px;max-height:calc(100dvh - var(--pt) - var(--pb))}
+  #wd .shead{top:-10px;margin:-10px -16px 2px;padding:8px 16px 4px}
+  #wd .sheet>p{margin:0;font-size:13px}
+  #wd .sfoot{bottom:-10px;margin:6px -16px -10px;padding:8px 16px}#wd .sfoot .key{min-height:42px}
+  .wdt{margin:2px 0 4px}.wdt :is(th,td){padding-block:4px!important}
   #th .sheet{max-width:none;width:min(760px,calc(100vw - 2*max(8px,var(--safe-side))))}
   #th .shead h2{display:none}
   #th .shead .thtabs{grid-column:1;grid-row:1;margin:0}
