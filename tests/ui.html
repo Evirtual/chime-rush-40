@@ -650,6 +650,49 @@ async function layoutAt(label,w,h){
             ok(/radial-gradient/.test(c.backgroundImage)&&/linear-gradient/.test(c.backgroundImage),`${v}, ${st}: no ground or glow: ${c.backgroundImage}`);ok(parseFloat(c.borderTopLeftRadius)>=8,'square corners')}}
         }finally{ev(`P.vis='${was}';applyVis();logo()`)}
       });
+    // upright phones: the cells are only gently taller than wide and fill the box; what a tall phone has left goes evenly around the words and above START
+    for(const [w,h] of [[280,653],[360,640],[360,800],[390,844],[412,915],[430,932],[768,1024]])
+      await t(`rows and spare room at ${w}x${h}: cells only gently taller than wide, the words in the middle of their room, no big hole`,async()=>{
+        await load(w,h);await sleep(100);const R=e=>e.getBoundingClientRect(),D=W.document,c=R(D.querySelector('.reels .cell:not(.above)')),big=parseFloat($('machine').style.getPropertyValue('--big'));
+        ok(c.height/c.width<=1.36,`a cell is ${(c.height/c.width).toFixed(2)} times as high as wide`);
+        const box=R(D.querySelector('.reel')),cs=[...D.querySelectorAll('.reel:first-child .cell:not(.above)')].map(R),inT=cs[0].top-box.top,inB=box.bottom-cs[3].bottom,ln=R($('lines'));
+        ok(Math.abs(inT)<=1&&Math.abs(inB)<=1,`${inT.toFixed(1)}px of room above the first row, ${inB.toFixed(1)}px below the last`);ok(Math.abs(ln.top-cs[0].top)<=1.5&&Math.abs(ln.bottom-cs[3].bottom)<=1.5,'the winning lines are not on the rows');
+        const ws=[...$('disp').querySelectorAll('.pop>*')].filter(e=>e.getClientRects().length).map(R),top=Math.min(...ws.map(r=>r.top))-Math.max(...[...D.querySelectorAll('.jp')].map(e=>R(e).bottom)),low=R(D.querySelector('.reelwrap')).top-Math.max(...ws.map(r=>r.bottom));
+        const k=c.width/D.querySelector('.reels .cell').offsetWidth,start=R($('spin')).top-R(D.querySelector('.deck')).top-86*k;
+        ok(Math.abs(top-low)<=2,`${top.toFixed(0)}px above the words, ${low.toFixed(0)}px under them`);
+        ok(top<=h*.09,`${top.toFixed(0)}px of empty room above the words`);ok(start<=h*.12,`${start.toFixed(0)}px of empty room above START`);
+        if(h/w>2.1){ok(big>0,'nothing shared out');ok(start>=35,`only ${start.toFixed(0)}px above START`)}
+        if(h/w<1.8)eq(big,0,'--big on a low screen');
+        if(h/w>2.05)ok(h-R($('spin')).bottom>=27,`START's glow is cut: only ${(h-R($('spin')).bottom).toFixed(0)}px below START`);
+      });
+    // the jackpots: the label's parts on one middle line, as much room above the word as below the figures, the largest amounts inside
+    for(const [w,h] of [[280,653],[320,568],[568,320],[360,640],[360,800],[390,844],[412,915],[430,932],[768,1024],[844,390],[1366,768]])
+      await t(`jackpot labels at ${w}x${h}: bell, badge and word on one line, even room, the largest amounts fit`,async()=>{
+        await load(w,h);await sleep(150);const D=W.document,m=$('machine'),up=m.classList.contains('narrow'),mr=m.getBoundingClientRect(),k=mr.width/m.offsetWidth,y0=parseFloat(W.getComputedStyle(m).top)||0,rg=D.createRange();
+        const R=e=>e.getBoundingClientRect(),mid=r=>(r.top+r.bottom)/2,fig=e=>{rg.selectNodeContents(e);const f=parseFloat(W.getComputedStyle(e).fontSize),y=rg.getBoundingClientRect().top+Math.round(f*.935)*k;return [y-f*.7*k,y]};
+        // the capitals without a round top or bottom, so the middle of the outline is the middle of the letter
+        const flat={GRAND:3,MAJOR:0,MINOR:0,MINI:0};
+        const look=when=>{for(const j of D.querySelectorAll('.jp')){const n=j.lastElementChild,id=j.id+' '+when,box=R(j),l=R(j.querySelector('.jb svg')),w=R(j.querySelectorAll('.wd path')[flat[j.id.slice(2)]]),y=mid(w),bell=R(j.querySelector('.bl')),bg=R(j.querySelector('.bg'));
+          for(const [q,e] of [['badge','.bg'],['figure','.fg path']])ok(Math.abs(mid(R(j.querySelector(e)))-y)<=.2,`${id}: the ${q} is ${(mid(R(j.querySelector(e)))-y).toFixed(2)}px from the word's middle`);
+          ok(Math.abs(mid(bell)-y)<=1.2,`${id}: the bell is ${(mid(bell)-y).toFixed(2)}px from the word's middle`);ok(bg.left-bell.right>=1.5*k,`${id}: bell and badge touch`);
+          ok(l.left>=box.left+3&&l.right<=box.right-3,`${id}: the label leaves its box`);
+          if(up){const t=fig(n),a=w.top-box.top,z=box.bottom-t[1];ok(Math.abs(a-z)<=1.2*k,`${id}: ${a.toFixed(1)}px above, ${z.toFixed(1)}px below`);ok(t[0]-w.bottom>=9*k,`${id}: word and figures too close`)}else ok(l.right<R(n).left,`${id}: the label runs into the amount`);
+          ok(n.scrollWidth<=n.clientWidth+1,`${id}: the amount is cut`)}};
+        look('at rest');ev('S.betIdx=BETS.length-1;S.extra.MAJOR=1999.99;S.extra.GRAND=9999.99;renderJps()');look('highest bet');ev('renderJps({GRAND:3,MAJOR:1,MINOR:1,MINI:0})');look('in Bell Rush');
+      });
+    // no empty strip inside the box in play: the symbols turn through its whole height, and in Bell Rush the places fill it
+    for(const [w,h] of [[360,640],[360,800],[412,915]])
+      await t(`in play at ${w}x${h}: the reels turn through the whole box, nothing is left behind, Bell Rush fills the box`,async()=>{
+        await load(w,h);await sleep(100);const D=W.document,R=e=>e.getBoundingClientRect(),box=()=>R(D.querySelector('.reel'));
+        force(loseGrid);pressStart();await sleep(300);const b=box(),cs=[...D.querySelectorAll('.reel:last-child .cell')].map(R);
+        ok(Math.min(...cs.map(r=>r.top))<=b.top+.5&&Math.max(...cs.map(r=>r.bottom))>=b.bottom-.5,'an empty strip while the reels turn');
+        // the symbols before and after the four stand just outside the edge at the first and at the last moment, as if there were no room inside
+        await idle();force(loseGrid);pressStart();await sleep(30);const an=D.getAnimations().find(a=>a.effect.target===D.querySelector('.reel:last-child .strip')),dur=an.effect.getTiming().duration;an.pause();
+        for(const at of [0,dur-.01]){an.currentTime=at;const inside=[...D.querySelectorAll('.reel:last-child .cell')].map(R).filter(r=>r.bottom>b.top+1&&r.top<b.bottom-1);eq(inside.length,4,`symbols in the box ${at?'as the reel stops':'as it starts'}`);
+          ok(Math.abs((inside[0].top-b.top)-(b.bottom-inside[3].bottom))<=1.5,'the four are not in the middle')}
+        an.play();await idle();eq(D.querySelectorAll('.strip .cell').length,20,'symbols on the reels after the stop');
+        ev("reelsEl.classList.add('feat')");try{const f=[...D.querySelectorAll('.reel:first-child .cell')].map(R);ok(Math.abs(f[0].top-b.top)<=1.5&&Math.abs(f[3].bottom-b.bottom)<=1.5,`Bell Rush leaves ${(f[0].top-b.top).toFixed(1)}px at the top, ${(b.bottom-f[3].bottom).toFixed(1)}px at the bottom`)}finally{ev("reelsEl.classList.remove('feat')")}
+      });
     // every message in the panel above the reels: one look, one place, one panel size, in all three layouts
     for(const [w,h] of [[412,919],[360,640],[280,653],[919,412],[1280,900]])
       await t(`messages at ${w}x${h}: every one has the same heading and the same line under it, in the same place`,async()=>{
@@ -795,7 +838,7 @@ async function layoutAt(label,w,h){
           const fits=(s,box)=>{for(const e of q(s)){n++;const g=W.document.createRange();g.selectNodeContents(e);const x=g.getBoundingClientRect(),b=R(box?e.closest(box):e);
             if(x.left<b.left-1||x.right>b.right+1)say(e,'is cut off or sticks out sideways');else if((x.top+x.bottom)/2-x.height*.36<b.top||(x.top+x.bottom)/2+x.height*.36>b.bottom)say(e,'is cut off above or below')}};
           const apart=(a,b)=>{for(const e of q(a)){const o=e.parentElement.querySelector(b);if(!o)continue;const g=W.document.createRange();g.selectNodeContents(e);const x=g.getBoundingClientRect(),y=R(o);if(x.right>y.left+1&&y.right>x.left+1&&x.bottom>y.top+1&&y.bottom>x.top+1)say(e,'runs into '+(o.textContent.trim()||'its switch'))}};
-          const plaques=()=>{mid('.jp .jb em',small);fits('.jp b','.jp');fits('.jp span:last-child','.jp');if(w>=600)for(const j of q('.jp')){const a=W.document.createRange(),b=W.document.createRange();a.selectNodeContents(j.querySelector('b'));b.selectNodeContents(j.lastElementChild);if(a.getBoundingClientRect().right>b.getBoundingClientRect().left)say(j,'name runs into the amount');else if((b.getBoundingClientRect().left-a.getBoundingClientRect().right)/(R(j).height/j.offsetHeight)<5)say(j,'name and amount stand too close')}};
+          const plaques=()=>{fits('.jp .jb','.jp');fits('.jp span:last-child','.jp');if(w>=600)for(const j of q('.jp')){const a=W.document.createRange(),b=W.document.createRange();a.selectNodeContents(j.querySelector('.jb'));b.selectNodeContents(j.lastElementChild);if(a.getBoundingClientRect().right>b.getBoundingClientRect().left)say(j,'name runs into the amount');else if((b.getBoundingClientRect().left-a.getBoundingClientRect().right)/(R(j).height/j.offsetHeight)<5)say(j,'name and amount stand too close')}};
           const bar=()=>{mid('#spin',1.1);fits('#spin');fits('#win','#winBox');fits('#credit','.m')};
           plaques();bar();
           if(w<600){const c=q('.deck>.m small')[0],b=q('.betgrp .val small')[0],y=e=>R(e).top+R(e).height/2+off(e);if(Math.abs(y(c)-y(b))>1)say(b,(y(b)-y(c)).toFixed(2)+'px from the line of Credit')}

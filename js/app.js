@@ -70,30 +70,34 @@ function fit(){
       const spare=H/(W/machine.offsetWidth)-machine.offsetHeight;if(spare>0)ch=Math.min(max,ch+spare/4);
     }else{
       // phone: one spacing system around the reels. Gaps between blocks are all --g.
-      // Spare height goes first to the reels (up to a gently tall cell), then the message area (a little), then evenly wider gaps;
-      // whatever is still left is split equally above and below (the column is centred).
+      // Spare height goes first to the reels (up to a gently tall cell), then the message area (a little),
+      // then evenly wider gaps. What a tall phone still has left is shared (--big, 0 to 1, says how much there is): the fruit grows
+      // a touch, 40% goes to the jackpots (up to 8px each row, whole even pixels) and around the words, 60% between the amounts and START (--sg).
       const DH=72,DHMAX=79;
-      machine.style.setProperty('--dh',DH+'px');machine.style.setProperty('--kh','64px');machine.style.setProperty('--g','12px');
+      machine.style.setProperty('--dh',DH+'px');machine.style.setProperty('--kh','64px');machine.style.setProperty('--g','12px');machine.style.setProperty('--sg','0px');machine.style.setProperty('--big','0');machine.style.setProperty('--jr','0px');machine.style.setProperty('--jq','0px');machine.style.setProperty('--lift','0px');
       machine.classList.remove('tall');machine.style.height='';
       const avail=()=>H2/(W2/machine.offsetWidth)-machine.offsetHeight;
-      const cap=Math.min(max,$('reels').clientWidth/5*1.52);
+      const cap=Math.min(max,$('reels').clientWidth/5*1.3);
       for(let i=0;i<4;i++){machine.style.setProperty('--ch',ch.toFixed(1)+'px');const spare=avail();if(Math.abs(spare)<2)break;ch=Math.max(60,Math.min(cap,ch+spare/4))}
       machine.style.setProperty('--ch',ch.toFixed(1)+'px');
       // then the banner grows, then the gaps widen evenly
-      let left=avail();if(left>0){const dh=Math.min(DHMAX,DH+left);machine.style.setProperty('--dh',dh.toFixed(0)+'px');left-=dh-DH}
+      let left=avail();
+      // START's glow reaches 25px below it: without a navigation bar there, the bottom row stands a little higher so the screen's edge doesn't cut it
+      if(left>0){const up=Math.min(left,Math.max(0,12-bar('bottom'))*machine.offsetWidth/W2);machine.style.setProperty('--lift',up.toFixed(1)+'px');left-=up}
+      if(left>0){const dh=Math.min(DHMAX,DH+left);machine.style.setProperty('--dh',dh.toFixed(0)+'px');left-=dh-DH}
       if(left>0)machine.style.setProperty('--g',Math.min(18,12+left/3).toFixed(1)+'px');
-      // very tall phones: what is still free goes to the reels, a little beyond their usual height
-      left=avail();if(left>0)ch=Math.min(max,$('reels').clientWidth/5*1.6,ch+left/4);
+      left=avail();if(left>0){const big=Math.min(1,left/60);const jr=2*Math.round(4*big);machine.style.setProperty('--big',big.toFixed(3));machine.style.setProperty('--jr',jr+'px');machine.style.setProperty('--jq',(jr>=4?2:0)+'px');
+        machine.style.setProperty('--sg',(left*.6).toFixed(1)+'px');machine.style.setProperty('--dh',(DHMAX+left*.4-2*jr).toFixed(1)+'px')}
     }
     machine.style.setProperty('--ch',ch.toFixed(1)+'px');
     let s=Math.min(W2/machine.offsetWidth,H2/machine.offsetHeight);
     // phone: stretch the column to the real screen height so header sits at the top and controls at the bottom
     if(narrow){machine.style.height='';const full=H2/s;if(full>machine.offsetHeight)machine.style.height=full.toFixed(1)+'px'}else machine.style.height='';
-    machine.style.transform=narrow?`translate(-50%,calc(-50% - 2px)) scale(${s})`:`translate(-50%,-50%) scale(${s})`;placeHalo();return;
+    machine.style.transform=narrow?`translate(-50%,calc(-50% - 2px)) scale(${s})`:`translate(-50%,-50%) scale(${s})`;placeHalo();if($('jps').firstChild)drawLabels();return;
   }
   machine.style.removeProperty('--ch');machine.style.height='';
   const s=Math.min(W/machine.offsetWidth,H/machine.offsetHeight);
-  machine.style.transform=`translate(-50%,-50%) scale(${s})`;placeHalo();
+  machine.style.transform=`translate(-50%,-50%) scale(${s})`;placeHalo();if($('jps').firstChild)drawLabels();
 }
 // ----- steps: what moves for as long as the game is open moves 30 times a second, everything at the same moments -----
 // Any movement at all makes a phone put the screen together again, so on a 120 Hz screen this is a quarter of the work.
@@ -466,12 +470,28 @@ function fitNums(){
 function countAmt(id,v){const e=$(id),t=fmt(v);if(t.length===e.textContent.length){e.dataset.v=v;e.textContent=t}else{setAmt(id,v);fitNums()}}
 const countWin=v=>countAmt('win',v);
 addEventListener('resize',()=>requestAnimationFrame(()=>{fitV++;readTextSize();fitNums()}));
+// The jackpots' labels: bell, badge with its figure, and word, drawn as one small picture. As text the browser rounds each part to its own pixel, up to a
+// pixel apart; drawn, the middle of the capitals, of the figure, of the badge and of the whole bell (with its clapper) are one line at every size.
+// The outlines are Rubik ExtraBold (SIL Open Font License), 1000 units to the size: [width, outline]; capitals and figures are 700 high
+const OUTLINE={"0":[699,"M349-10Q275-10 220 10Q165 30 129 65Q92 100 72 148Q52 195 49 250Q47 277 47 314Q46 351 47 389Q47 426 49 454Q52 509 73 556Q93 602 131 637Q169 671 223 691Q277 710 349 710Q420 710 475 691Q529 671 567 637Q604 602 625 556Q645 509 649 454Q651 426 651 389Q651 351 651 314Q651 277 649 250Q645 195 626 148Q606 100 569 65Q532 30 477 10Q422-10 349-10ZM349 161Q389 161 407 187Q425 213 426 255Q428 284 428 318Q428 352 428 387Q428 421 426 448Q425 488 408 515Q390 541 349 542Q308 541 291 515Q274 488 272 448Q271 421 271 387Q270 352 271 318Q271 284 272 255Q274 213 292 187Q309 161 349 161Z"],"1":[527,"M278 0Q267 0 260 8Q252 15 252 26L252 466L127 370Q117 364 108 366Q98 368 90 378L17 473Q12 482 14 493Q15 504 25 510L261 693Q266 697 271 699Q276 700 283 700L440 700Q451 700 459 693Q467 685 467 674L467 26Q467 15 459 8Q451 0 440 0Z"],"2":[677,"M64 0Q53 0 46 8Q38 15 38 26L38 113Q38 120 42 136Q45 152 63 165L121 220Q213 289 274 336Q335 383 366 418Q396 453 396 483Q396 507 385 525Q373 542 339 542Q314 542 299 531Q284 520 277 504Q269 488 265 474Q261 460 251 456Q241 451 228 451L72 451Q62 451 56 457Q50 463 50 472Q51 525 73 569Q94 612 132 645Q170 678 223 696Q275 713 338 713Q426 713 489 686Q552 659 586 610Q620 561 620 493Q620 441 596 397Q572 352 528 311Q484 270 424 227L375 179L609 179Q620 179 628 171Q635 163 635 152L635 26Q635 15 628 8Q620 0 609 0Z"],"3":[684,"M336-10Q253-10 195 10Q136 30 100 61Q63 91 46 126Q29 161 28 191Q28 200 34 207Q40 213 49 213L215 213Q228 213 235 209Q242 204 248 195Q255 183 267 175Q279 166 296 163Q313 159 337 159Q380 159 402 179Q424 198 424 230Q424 262 402 277Q380 291 339 291L221 291Q210 291 203 299Q195 307 195 317L195 386Q195 400 201 410Q206 419 213 423L364 530L94 530Q83 530 76 538Q68 546 68 556L68 674Q68 685 76 693Q83 700 94 700L580 700Q591 700 599 693Q606 685 606 674L606 568Q606 555 601 546Q596 537 589 532L454 422L458 420Q511 410 554 387Q597 363 622 321Q647 279 647 215Q647 147 607 97Q566 46 497 18Q427-10 336-10Z"],"G":[736,"M367-10Q268-10 197 21Q126 51 86 112Q46 173 43 263Q42 305 42 354Q42 402 43 445Q46 532 87 591Q127 650 199 680Q271 710 367 710Q444 710 504 692Q564 674 607 643Q649 612 672 574Q694 535 695 494Q695 485 689 479Q682 473 673 473L489 473Q479 473 473 476Q467 479 462 485Q457 495 447 508Q436 521 417 531Q398 540 367 540Q320 540 294 516Q268 492 266 440Q263 356 266 268Q268 211 296 186Q323 160 370 160Q401 160 426 170Q450 180 464 202Q478 223 478 257L478 267L407 267Q396 267 389 275Q381 283 381 293L381 386Q381 397 389 405Q396 412 407 412L670 412Q681 412 689 405Q697 397 697 386L697 264Q697 176 655 115Q613 54 539 22Q465-10 367-10Z"],"R":[707,"M88 0Q78 0 70 8Q62 15 62 26L62 674Q62 685 70 693Q78 700 88 700L373 700Q509 700 587 638Q664 576 664 465Q664 395 632 346Q600 297 548 269L678 33Q681 27 681 22Q681 13 675 7Q669 0 660 0L491 0Q472 0 462 10Q452 19 449 27L349 233L277 233L277 26Q277 15 270 8Q262 0 251 0ZM277 398L372 398Q407 398 424 418Q441 437 441 466Q441 496 425 517Q408 538 372 538L277 538Z"],"A":[735,"M26 0Q17 0 11 7Q5 13 5 22Q5 26 6 29L234 669Q238 680 248 690Q258 700 276 700L459 700Q478 700 488 690Q498 680 501 669L730 29Q731 26 731 22Q731 13 725 7Q718 0 709 0L555 0Q538 0 530 8Q522 16 519 23L488 107L247 107L216 23Q213 16 206 8Q198 0 180 0ZM293 276L442 276L367 501Z"],"N":[730,"M88 0Q78 0 70 8Q62 15 62 26L62 674Q62 685 70 693Q78 700 88 700L221 700Q239 700 247 692Q255 684 258 679L464 348L464 674Q464 685 472 693Q480 700 491 700L641 700Q652 700 660 693Q667 685 667 674L667 26Q667 15 660 8Q652 0 641 0L509 0Q491 0 483 9Q474 17 471 21L265 334L265 26Q265 15 258 8Q250 0 239 0Z"],"D":[728,"M88 0Q78 0 70 8Q62 15 62 26L62 674Q62 685 70 693Q78 700 88 700L362 700Q459 700 530 669Q601 637 642 576Q683 515 686 426Q688 383 688 350Q688 317 686 275Q682 181 644 120Q605 59 535 30Q465 0 367 0ZM277 170L362 170Q395 170 418 181Q441 192 454 216Q467 239 468 276Q469 305 470 328Q470 351 470 374Q469 397 468 425Q466 480 437 505Q407 530 357 530L277 530Z"],"M":[842,"M89 0Q78 0 70 8Q62 15 62 26L62 674Q62 685 70 693Q78 700 89 700L222 700Q240 700 249 690Q258 680 261 676L421 398L581 676Q584 680 593 690Q602 700 620 700L753 700Q764 700 772 693Q779 685 779 674L779 26Q779 15 772 8Q764 0 753 0L603 0Q592 0 585 8Q577 15 577 26L577 350L487 192Q482 184 474 176Q466 168 451 168L390 168Q376 168 368 176Q360 184 355 192L265 350L265 26Q265 15 258 8Q250 0 239 0Z"],"J":[686,"M320-10Q260-10 206 6Q152 21 110 51Q67 81 43 125Q18 169 17 227Q17 236 23 243Q29 249 38 249L208 249Q224 249 232 242Q239 235 245 219Q252 199 263 186Q273 172 289 166Q305 160 326 160Q365 160 387 185Q408 210 408 264L408 524L97 524Q86 524 79 532Q71 539 71 550L71 674Q71 685 79 693Q86 700 97 700L604 700Q615 700 623 693Q630 685 630 674L630 257Q630 168 590 109Q549 49 479 20Q408-10 320-10Z"],"O":[727,"M364-10Q268-10 198 20Q127 50 87 111Q46 171 43 261Q42 303 42 348Q42 392 43 436Q46 525 87 586Q127 647 198 679Q269 710 364 710Q458 710 529 679Q600 647 641 586Q682 525 684 436Q686 392 686 348Q686 303 684 261Q681 171 641 111Q600 50 530 20Q459-10 364-10ZM364 160Q406 160 433 186Q460 211 461 267Q463 310 463 351Q463 391 461 433Q460 470 448 494Q435 518 414 529Q392 540 364 540Q336 540 314 529Q292 518 280 494Q267 470 266 433Q265 391 265 351Q265 310 266 267Q268 211 295 186Q321 160 364 160Z"],"I":[346,"M88 0Q78 0 70 8Q62 15 62 26L62 674Q62 685 70 693Q78 700 88 700L258 700Q269 700 277 693Q284 685 284 674L284 26Q284 15 277 8Q269 0 258 0Z"],"x":[621,"M147 35L47 135Q40 143 40 154Q40 164 47 172L174 299L47 426Q40 434 40 445Q40 455 47 463L147 562Q155 570 166 570Q176 570 184 562L311 435L437 562Q445 569 456 569Q466 569 474 562L573 462Q581 455 581 444Q581 433 573 425L447 299L573 173Q581 165 581 155Q581 144 573 136L474 36Q466 29 456 29Q445 29 437 36L311 162L184 35Q176 28 166 28Q155 28 147 35Z"],"/":[557,"M44-84Q35-84 29-77Q22-71 22-62Q22-58 24-53L361 759Q365 769 375 778Q384 786 401 786L513 786Q522 786 529 780Q535 773 535 764Q535 760 532 755L193-57Q190-66 181-75Q172-84 153-84Z"]};
+const drawText=(s,size,gap,x,mid,fill)=>{let d='';for(const c of s){const [w,p]=OUTLINE[c];d+=`<path transform="translate(${x.toFixed(2)} ${(mid+size*.35).toFixed(3)}) scale(${size/1000} ${-size/1000})" d="${p}"/>`;x+=w*size/1000+gap}return [`<g fill="${fill}">${d}</g>`,x-gap]};
+function drawLabels(){
+  const up=machine.classList.contains('narrow'),short=machine.classList.contains('short'),vw=innerWidth;
+  // small phones: larger figures and words, so they stay readable once the game is scaled down
+  const [sf,sw,sl]=vw<=300?[14.5,13,0]:vw<=330?[12.5,12,.3]:vw<=370?[10.5,11.5,.8]:[9.5,10.5,1.5];
+  for(const k of JPS){const e=$('jp'+k).firstElementChild,txt=e.dataset.t,key=[txt,up,short,up&&sf].join();if(e.dataset.k===key)continue;e.dataset.k=key;
+    // bell, room, figure, room at the badge's sides, room, word and the room between its letters; height
+    const [bell,g1,fig,pad,g2,word,ls,h]=short?[19,3,13,3,3.4,12.6,0,19]:!up?[28,5.5,13,5,8,14,.8,28]:k==='GRAND'?[16,4,sf,4.4,5,vw<=300?13:12,vw<=300?2:3,16]:[14,4,sf,4.4,5,sw,sl,15],m=h/2,bh=Math.round(fig*1.4+2);
+    let x=bell+g1;const [f,fx]=drawText(txt.replace('\u00d7','x'),fig,0,x+pad,m,'#fff'),bw=fx+pad-x,[w,wx]=drawText(k,word,ls,x+bw+g2,m,'currentColor');
+    e.innerHTML=`<svg role="img" aria-label="${cap(k)} ${txt}" width="${wx.toFixed(2)}" height="${h}" viewBox="0 0 ${wx.toFixed(2)} ${h}"><g class="bl"><g transform="translate(0 ${(m-bell*.522).toFixed(3)}) scale(${bell/100})">${bellSvg(k,true).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g></g><rect class="bg" x="${(x+.5).toFixed(2)}" y="${(m-bh/2+.5).toFixed(2)}" width="${(bw-1).toFixed(2)}" height="${bh-1}" rx="${up?3.5:5.5}" fill="#000b" stroke="#fff6"/><g class="fg">${f}</g><g class="wd">${w}</g></svg>`}
+}
 function renderJps(n){
   const box=$('jps');
-  if(!box.firstChild)box.innerHTML=JPS.map(k=>`<div class="jp ${k}" id="jp${k}"><span class="jb">${bellSvg(k,true)}<em></em></span><b>${cap(k)}</b><span></span></div>`).join('');
+  if(!box.firstChild)box.innerHTML=JPS.map(k=>`<div class="jp ${k}" id="jp${k}"><span class="jb"></span><span></span></div>`).join('');
   for(const k of JPS){const e=$('jp'+k),need=Engine.NEED[k],got=n?Math.min(n[k],need):0,set=put;
-    set(e.querySelector('em'),n?got+'/'+need:need+'\u00d7');set(e.lastElementChild,fmt(Engine.jpValue(k,bet(),S.extra)));
+    e.firstElementChild.dataset.t=n?got+'/'+need:need+'\u00d7';set(e.lastElementChild,fmt(Engine.jpValue(k,bet(),S.extra)));
     e.classList.toggle('done',!!n&&got>=need);e.classList.remove('flash')}
+  drawLabels();
 }
 let creditRaf=0;
 function renderBar(win){
@@ -781,7 +801,7 @@ async function feature(g,b,fx){
   // places without a bell keep showing the symbol from the triggering spin
   cells.forEach((col,c)=>col.forEach((x,r)=>{if(x.s==='X')x.under=g[c][r].s}));
   // a coloured bell sends a light to its jackpot, whose count goes up as it arrives
-  const light=(c,r,jp)=>{const ms=rush?0:turbo?160:420;fly('spark '+jp,'',cellEl(c,r),$('jp'+jp).querySelector('.jb'),ms,{end:.5});setTimeout(()=>{if(phase==='feature'&&counting){renderJps(Engine.jpCount(cells));bump($('jp'+jp).querySelector('.jb'))}},ms)};
+  const light=(c,r,jp)=>{const ms=rush?0:turbo?160:420;fly('spark '+jp,'',cellEl(c,r),$('jp'+jp).querySelector('.bl'),ms,{end:.5});setTimeout(()=>{if(phase==='feature'&&counting){renderJps(Engine.jpCount(cells));bump($('jp'+jp).querySelector('.jb'))}},ms)};
   let counting=true;
   for(const [c,r] of bells()){cellEl(c,r).classList.add('hit');ring(cellEl(c,r))}
   SFX.fanfare();say('Bell Rush!','3 respins: every new bell resets them','bigwin');

@@ -140,15 +140,9 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 @media (max-width:300px){
   .machine.narrow .betgrp .key.round{width:46px;height:46px}
 }
-/* jackpot bell-count badges: readable on small phones too (normal phones keep their size) */
-.machine.narrow .jp .jb em{font-size:calc(9.5px*var(--tc,1))}
-@media (max-width:370px){.machine.narrow .jp .jb em,.machine.narrow .jp.GRAND .jb em{font-size:calc(10.5px*var(--tc,1))}}
-@media (max-width:330px){.machine.narrow .jp .jb em,.machine.narrow .jp.GRAND .jb em{font-size:calc(12.5px*var(--tc,1))}}
-@media (max-width:300px){.machine.narrow .jp .jb em,.machine.narrow .jp.GRAND .jb em{font-size:calc(14.5px*var(--tc,1))}}
 
 /* ---------- desktop cabinet on a smaller tablet or laptop ---------- */
 .machine.wide:not(.short) .betgrp .key.round{width:48px;height:48px}
-.machine.wide:not(.short) .jp .jb em{font-size:calc(13px*var(--tc,1))}
 .machine.wide:not(.short) #refill{min-height:44px}
 
 /* ---------- short screens: info | reels | controls ---------- */
@@ -159,10 +153,8 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 .short .tag{display:none}
 .short .jps{grid-column:1;grid-row:2;gap:5px}
 .short .jp{padding:4px 8px}
-.short .jp b{font-size:calc(12.6px*var(--tc,1));letter-spacing:0}
 .short .jp span:last-child{font-size:calc(17.4px*var(--tc,1));line-height:calc(22.4px*var(--tc,1))}
-.short .jp{gap:5px}.short .jb{gap:2px}.short .jb svg{width:19px;height:19px}
-.short .jp .jb em{font-size:calc(13px*var(--tc,1))}
+.short .jp{gap:5px}
 .short .disp{grid-column:1;grid-row:3;height:auto;min-height:64px;margin:6px 0}
 /* a two-line message fits the same height, so the panel never grows */
 .short .disp .pop{gap:1px}
@@ -190,10 +182,6 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 .machine.short #more{display:flex}
 .short .base{display:none}
 
-/* jackpot plaques on small phones: labels and bell-count badges stay readable */
-@media (max-width:370px){.machine.narrow .jp b{font-size:calc(11.5px*var(--tc,1));letter-spacing:.8px}}
-@media (max-width:330px){.machine.narrow .jp b{font-size:calc(12px*var(--tc,1));letter-spacing:.3px}}
-@media (max-width:300px){.machine.narrow .jp b{font-size:calc(13px*var(--tc,1));letter-spacing:0}}
 @media (max-width:330px){.machine.narrow .betgrp .val small,.machine.narrow .m small{font-size:14px;letter-spacing:.2px}}
 @media (max-width:300px){.machine.narrow{--pill:5px}.machine.narrow .betgrp .val small,.machine.narrow .m small{font-size:15px;letter-spacing:0}}
 .vol input{flex:1;min-width:0;width:0;height:40px;accent-color:var(--gold)}
@@ -245,10 +233,8 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 /* small labels: measured from the capitals where the browser can (text-box), so their middle is the label's middle at any text size.
    The em in the badge's padding is what the trim takes off. START is a flex box, which cannot be trimmed: Rubik stands .035em high in it */
 @supports (text-box:trim-both cap alphabetic){
-  .hist i,#th#th .ver,.jp .jb em,#th:is([data-fit="2"],[data-fit="3"]) .setrow b{text-box:trim-both cap alphabetic}
+  .hist i,#th#th .ver,#th:is([data-fit="2"],[data-fit="3"]) .setrow b{text-box:trim-both cap alphabetic}
   .hist i,#th#th .ver{display:block;align-content:center;text-align:center}
-  .jp .jb em{padding-top:.3em;padding-bottom:.3em}
-  .machine.narrow .jp .jb em{padding-top:.35em;padding-bottom:.35em}
 }
 .machine .start{padding-top:.08em;padding-bottom:0}
 

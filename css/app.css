@@ -27,9 +27,6 @@ html.loading #stage{visibility:hidden}
 .jps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .jp{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:12px;padding:7px 14px;overflow:hidden}
 .jp:nth-child(2)::after{animation-delay:1.2s}.jp:nth-child(3)::after{animation-delay:2.4s}.jp:nth-child(4)::after{animation-delay:3.6s}
-.jp b{flex:1}
-.jb{display:flex;align-items:center;gap:4px;flex:none}.jb svg{width:28px;height:28px;overflow:visible;filter:drop-shadow(0 2px 2px #0008)}
-.jb em{background:#000b;border:1px solid #fff6;border-radius:6px;padding:0 4px;color:#fff}
 .jp.done{box-shadow:0 0 0 3px #fff,0 0 18px #fff}
 .jp span{font:400 30px Bungee,sans-serif;font-size:calc(30px*var(--tc,1));color:#fff;text-shadow:0 2px 0 #0008;white-space:nowrap}
 .jp.GRAND{background:linear-gradient(#ff3b4a,#8a0716)}.jp.MAJOR{background:linear-gradient(#22c24a,#05501a)}
@@ -244,10 +241,6 @@ html.phone body{background:linear-gradient(transparent calc(100% - 40px),var(--n
 .narrow::before,.narrow::after,.narrow .topper{display:none}
 .narrow .cab{padding:6px;background:none;box-shadow:none}
 .narrow .jp{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:3px 4px;text-align:center}
-.narrow .jp .jb{display:flex;align-items:center;gap:2px;width:auto;height:18px}
-.narrow .jp .jb svg{width:16px;height:16px}
-.narrow .jp .jb em{position:static;font-size:calc(9.5px*var(--tc,1));padding:0 3px;border-radius:4px;line-height:1.4}
-.narrow .jp b{flex:none}
 .narrow .jp span:last-child{grid-column:1/-1;letter-spacing:-.3px}
 .narrow .reelwrap{grid-template-columns:minmax(0,1fr);gap:0}
 .narrow .reels{height:calc(var(--ch)*4)}
@@ -331,8 +324,6 @@ body{background:linear-gradient(var(--cab1),transparent 72px) fixed,linear-gradi
 #gRed{background:color-mix(in srgb,#ff3b4a 45%,transparent);border-color:#ff5a6a;color:#fff}
 #gBlk{background:#000000a0;border-color:#ffffff55;color:#fff}
 /* ===== type: Bungee only for the logo, Rubik everywhere else ===== */
-.jp b{font:800 14px/1 Rubik,sans-serif;font-size:calc(14px*var(--tc,1));letter-spacing:.8px;text-transform:uppercase}
-.jb em{font:800 10px/1.3 Rubik,sans-serif;font-size:calc(10px*var(--tc,1))}
 .jp span:last-child{font-family:Rubik,sans-serif;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:0}
 .cell .v{font-family:Rubik,sans-serif;font-weight:900;letter-spacing:-.2px}
 .m output,.betgrp .val output{font-family:Rubik,sans-serif;font-weight:800;font-variant-numeric:tabular-nums}
@@ -341,7 +332,6 @@ body{background:linear-gradient(var(--cab1),transparent 72px) fixed,linear-gradi
 .sheet h2{font-family:Rubik,sans-serif;font-weight:900;letter-spacing:.5px;text-transform:uppercase}
 /* ===== phone breathing room ===== */
 .narrow{padding:12px 14px 20px}
-.narrow .jp b{letter-spacing:.5px}
 .narrow .reelwrap{margin-top:2px}
 .narrow .start{letter-spacing:.3px;padding:0 6px}
 .start{overflow:hidden;white-space:nowrap}
@@ -381,10 +371,7 @@ html.menufull #stage{visibility:hidden}
 .narrow .jps{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .narrow .jp{position:relative;overflow:hidden}
 .narrow .jp.GRAND{grid-column:1/-1;display:flex;padding:8px 14px;border-radius:14px;border-color:#ffffff55;box-shadow:0 0 18px #ff3b4a66,inset 0 1px 0 #ffffff55}
-.narrow .jp.GRAND b{font-size:calc(14px*var(--tc,1));letter-spacing:2px}
-.narrow .jp.GRAND .jb svg{width:22px;height:22px}
 .narrow .jp.GRAND span:last-child{font-size:calc(26px*var(--tc,1));grid-column:auto}
-.narrow .jp b{font-size:calc(11px*var(--tc,1))}
 .narrow .jp span:last-child{font-size:calc(17px*var(--tc,1))}
 .jp::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff55 50%,transparent 65%);transform:translateX(-120%);animation:sheen 4.5s step-end infinite;pointer-events:none}
 .jp.MAJOR::after{animation-delay:.5s}.jp.MINOR::after{animation-delay:1s}.jp.MINI::after{animation-delay:1.5s}
@@ -415,7 +402,6 @@ html.menufull #stage{visibility:hidden}
 .narrow #gam:not(:disabled) svg path{filter:drop-shadow(0 0 5.54px #ff5a6a)}
 .narrow #auto:active:not(:disabled),.narrow #turbo:active:not(:disabled),.narrow #gam:active:not(:disabled),.narrow #more:active:not(:disabled){background:#ffffff10;border-radius:14px}
 .narrow .jp.GRAND{justify-content:flex-start;gap:8px}
-.narrow .jp.GRAND b{flex:1;text-align:left}
 /* phone: full-height column; header at the top, controls at the bottom, the middle shares the rest */
 .narrow{display:flex;flex-direction:column;box-sizing:border-box}
 .narrow .cab{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
@@ -445,7 +431,7 @@ html.menufull #stage{visibility:hidden}
 .narrow .deck>.mcr output,.narrow .deck>#winBox output{font-size:24px;line-height:1.1}
 .narrow .deck>.mcr,.narrow .deck>#winBox{padding-left:0;padding-right:0}
 /* ===== phone v4: one spacing system around the reel frame ===== */
-.machine.narrow{display:flex;flex-direction:column;justify-content:center;gap:var(--g,12px);padding:0 14px;box-sizing:border-box}
+.machine.narrow{display:flex;flex-direction:column;justify-content:center;gap:var(--g,12px);padding:0 14px var(--lift,0px);box-sizing:border-box}
 .machine.narrow>.topper,.machine.narrow>.cab{flex:none;margin:0}
 .machine.narrow .cab{display:flex;flex-direction:column;justify-content:flex-start;gap:var(--g,12px);padding:0}
 .machine.narrow .cab>*{margin:0}
@@ -465,34 +451,26 @@ html.menufull #stage{visibility:hidden}
 /* controls: amounts row + buttons, no divider */
 .machine.narrow .deck{margin:0;padding:0;border:0}
 .machine.narrow .reelwrap{margin:0}
+.machine.narrow .cell>:is(svg,.pic,.bell){width:calc(84% + 2%*var(--big,0));height:calc(84% + 2%*var(--big,0))}
 /* amount row: three labels on one line, three values centred on the pill's line */
-.machine.narrow .deck>.m{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:16px 38px;justify-items:stretch;align-items:center;align-content:start;height:auto;gap:0}
-.machine.narrow .deck>.m small{align-self:center;line-height:16px}
+.machine.narrow .deck>.m{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:22px 38px;justify-items:stretch;align-items:center;align-content:start;height:auto;gap:0}
+.machine.narrow .deck>.m small{align-self:start;line-height:16px}
 .machine.narrow .deck>.m output{align-self:center}
-.machine.narrow .betgrp{align-self:start;margin:16px var(--pill,13px) 0}
+.machine.narrow .betgrp{align-self:start;margin:22px var(--pill,13px) 0}
 .machine.narrow .deck>.mcr{margin-right:calc(-1*var(--pill,13px))}.machine.narrow .deck>#winBox{margin-left:calc(-1*var(--pill,13px))}
-.machine.narrow .betgrp .val small{top:-17px;height:16px;line-height:1;display:grid;align-content:center}
+.machine.narrow .betgrp .val small{top:-23px;height:16px;line-height:16px}
 .machine.narrow.tall .topper .logo{font-size:34px}
 /* ===== screen design v5: centred jackpot ladder + Bell Rush meter band ===== */
 .machine.narrow .jps{gap:8px}
-.machine.narrow .jp{gap:1px;height:56px;padding:4px 4px 5px;border:1.5px solid color-mix(in srgb,#ffd24a 70%,transparent);box-shadow:inset 0 1px 0 #ffffff55,inset 0 -8px 14px #0000004d,0 0 0 1px #00000066}
-.machine.narrow .jp .jb{left:6px;top:5px;height:auto}
-.machine.narrow .jp .jb svg{width:14px;height:14px}
-.machine.narrow .jp b{font-size:calc(10.5px*var(--tc,1));letter-spacing:1.5px;opacity:.95}
+.machine.narrow .jp{gap:1px;height:calc(56px + var(--jr,0px));padding:1px 4px 0;border:1.5px solid color-mix(in srgb,#ffd24a 70%,transparent);box-shadow:inset 0 1px 0 #ffffff55,inset 0 -8px 14px #0000004d,0 0 0 1px #00000066}
 .machine.narrow .jp span:last-child{font-size:calc(19px*var(--tc,1));line-height:1.1;text-align:center;max-width:100%}
-.machine.narrow .jp.GRAND{height:68px;gap:0;padding:4px 16px;border:2px solid #ffd24a;box-shadow:inset 0 1px 0 #ffffff66,inset 0 -10px 18px #00000059,0 0 0 1px #000a,0 10px 18px -4px #ff3b4a66}
+.machine.narrow .jp.GRAND{height:calc(68px + var(--jr,0px));gap:0;padding:5px 16px 0;border:2px solid #ffd24a;box-shadow:inset 0 1px 0 #ffffff66,inset 0 -10px 18px #00000059,0 0 0 1px #000a,0 10px 18px -4px #ff3b4a66}
 /* (the red glow falls downward: straight out, it lit the top edge of the screen and the status bar above no longer matched) */
-.machine.narrow .jp.GRAND .jb{left:12px;top:50%}
-.machine.narrow .jp.GRAND b{flex:none;text-align:center;font-size:calc(12px*var(--tc,1));letter-spacing:3px}
 .machine.narrow .jp.GRAND span:last-child{font-size:calc(32px*var(--tc,1));text-align:center}
 /* plaques: centred "bell + count + NAME" line over the value, same pattern on all four */
 .machine.narrow .jp,.machine.narrow .jp.GRAND{grid-template-columns:auto auto;grid-template-rows:auto auto}
-.machine.narrow .jp .jb,.machine.narrow .jp.GRAND .jb{position:static;transform:none;display:flex;align-items:center;gap:2px}
 .machine.narrow .jp span:last-child,.machine.narrow .jp.GRAND span:last-child{grid-column:1/-1}
-.machine.narrow .jp.GRAND .jb svg{width:16px;height:16px}
-.machine.narrow .jp.GRAND .jb em{font-size:calc(9.5px*var(--tc,1))}
 .machine.narrow .jp,.machine.narrow .jp.GRAND{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:center;align-items:center;column-gap:5px}
-.machine.narrow .jp b{flex:none;width:auto;margin:0;padding:0;text-align:center}
 .machine.narrow .jp span:last-child,.machine.narrow .jp.GRAND span:last-child{flex:0 0 100%}
 /* phone: "Win" label mirrors "Credit"; a small arrow says it opens the details */
 .machine.narrow #winBox .det{display:none}
@@ -512,7 +490,8 @@ html.menufull #stage{visibility:hidden}
 .disp .deco{position:absolute;inset:0;pointer-events:none}
 .disp .pop{position:relative;z-index:1}
 .deco .bl,.deco .br{position:absolute;top:8%;width:clamp(30px,11%,44px);aspect-ratio:1;transform-origin:50% 6%}
-/* phone: the bells hang a little above the middle of the words between them */
+/* phone: the bells hang a little above the middle of the words between them, however tall the message area is */
+.machine.narrow .deco{inset:calc(50% - min(var(--dh,79px),79px)/2) 0}
 .machine.narrow .deco :is(.bl,.br){top:10%}
 .deco .bl{left:5%;animation:swingL 2.6s step-end infinite}
 .deco .br{right:5%;animation:swingR 2.6s step-end infinite}
@@ -529,11 +508,11 @@ html.menufull #stage{visibility:hidden}
 /* amounts panel: continues the reel frame's gold ring */
 .machine.narrow .reelwrap{background:linear-gradient(#ffe49a,#c98a1c 35%,#7a4a08);border-bottom-left-radius:0;border-bottom-right-radius:0;padding-bottom:0}
 .machine.narrow .reelwrap .win-area{border-bottom-left-radius:0;border-bottom-right-radius:0}
-.machine.narrow .deck{position:relative;isolation:isolate;margin-top:calc(-1 * var(--g,12px));padding-top:10px;row-gap:calc(22px + var(--g,12px))}
-.machine.narrow .deck::before{content:"";position:absolute;left:0;right:0;top:0;height:77px;border-radius:0 0 16px 16px;padding:0 3px 3px;box-sizing:border-box;
+.machine.narrow .deck{position:relative;isolation:isolate;margin-top:calc(-1 * var(--g,12px));padding-top:12px;row-gap:calc(23px + var(--g,12px) + var(--sg,0px))}
+.machine.narrow .deck::before{content:"";position:absolute;left:0;right:0;top:0;height:86px;border-radius:0 0 16px 16px;padding:0 3px 3px;box-sizing:border-box;
   background:linear-gradient(180deg,#7a4a08,#c98a1c 55%,#e9b44a);box-shadow:0 0 0 1px #3a1500,0 6px 18px #ffc83a22;z-index:0;
   -webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-.machine.narrow .deck::after{content:"";position:absolute;left:3px;right:3px;top:0;height:74px;border-radius:0 0 13px 13px;z-index:-1;
+.machine.narrow .deck::after{content:"";position:absolute;left:3px;right:3px;top:0;height:83px;border-radius:0 0 13px 13px;z-index:-1;
   background:linear-gradient(180deg,#0d0716,#160b22)}
 .machine.narrow .deck>*{position:relative;z-index:1}
 .machine.narrow .deck>.mcr{padding-left:14px}
@@ -548,7 +527,12 @@ html.menufull #stage{visibility:hidden}
 .opt{justify-content:center;text-align:center;gap:8px;padding:8px;font-size:clamp(13px,3.9vw,15px)}
 
 /* jackpot tiles: a little air between the name and the amount */
-.machine.narrow .jp,.machine.narrow .jp.GRAND{row-gap:4px}
+/* every height is a whole pixel and what is left over is even, so the figures start on a whole pixel. The label is a drawing (drawLabels).
+   Seen on the letters: as much room above the word as below the figures */
+.jb{flex:none;line-height:0!important}.jb .wd{color:var(--ink);opacity:.95}.jb svg{display:block;overflow:visible}.jb .bl{filter:drop-shadow(0 1px 1px #0006)}
+.machine.narrow .jp{row-gap:calc(3px + var(--jq,0px))}.machine.narrow .jp.GRAND{row-gap:calc(1px + var(--jq,0px))}
+.machine.narrow .jp{align-items:flex-start!important}
+.machine.narrow .jp span:last-child{line-height:23px}.machine.narrow .jp.GRAND span:last-child{line-height:38px}
 
 /* gamble: on the reels, which blur behind it */
 .win-area>:is(.backs,.reels,.lines){transition:filter .25s}
