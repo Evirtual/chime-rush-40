@@ -1,47 +1,43 @@
+<div align="center">
+
+<img src="icon-192.png" width="112" alt="">
+
 # Chime Rush 40
 
-A free-play slot machine simulation in one web page: 5 reels, 4 rows, 40 lines, and a Bell Rush hold-and-respin bonus with Mini, Minor, Major and Grand jackpots. It uses play credits only. No real money is used, won or paid out.
+A fruit machine with 40 lines and four jackpots
 
-**Play:** https://chimerush40.edgarasneverdauskas.com/
+[![Tests](https://github.com/Evirtual/chime-rush-40/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/Evirtual/chime-rush-40/actions/workflows/deploy.yml) [![Version](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2FEvirtual%2Fchime-rush-40%2Fmain%2Fapp%2Fandroid%2Fapp%2Fbuild.gradle&search=versionName%20%22(%5B%5E%22%5D%2B)%22&replace=%241&label=version&color=b3303f)](https://github.com/Evirtual/chime-rush-40/commits/main) [![Play](https://img.shields.io/badge/play-in%20your%20browser-e0b450)](https://chimerush40.edgarasneverdauskas.com/) [![Android](https://img.shields.io/badge/android-test%20app-3a9a5b)](https://github.com/Evirtual/chime-rush-40/releases/latest)
 
-## Install on a phone
+[**Play**](https://chimerush40.edgarasneverdauskas.com/) · [How it was made](https://articles.edgarasneverdauskas.com/arcade-chime-rush-40/) · [More games](https://arcade.edgarasneverdauskas.com/)
 
-Open the link above, then:
+</div>
 
-- **Android (Chrome):** menu ⋮ → *Install app* (or *Add to Home screen*)
-- **iPhone (Safari):** Share → *Add to Home Screen*
+Five reels, four rows, 40 lines. Six or more golden bells start the Bell Rush, where they stay in place and the reels spin again.
 
-Once installed, it opens full-screen and works offline.
+Play credit only: no real money, nothing to buy and nothing to cash out. No ads. It works offline, and your progress stays on your device.
 
-## Controls
+## How to play
 
-- **START:** tap to spin. Tap during a spin to stop the reels early, and tap during a win or the bonus to speed it up. Hold it down to keep spinning until you let go.
-- **Space / Enter:** same as START. **↑ / ↓:** change the bet. **G:** gamble.
-- **Themes:** pick a cabinet colour style and a sound set. The choice is saved in your browser only.
+- **Start** spins. Tap it again to stop the reels early, or hold it to keep spinning.
+- **Auto** spins by itself until you tap again, and **Turbo** makes the reels faster.
+- After a win you can **Gamble** it: guess whether the next card is red or black.
+- The Menu has five cabinets, four sound styles and the full rules.
 
-## Files
+Over a very long time the game pays back about 96% of what is bet. This is an estimate, from a simulation of 104,000,000 spins.
 
-| File | What it is |
-| --- | --- |
-| `index.html` | The page: the layout of the game, its Menu and its dialogs |
-| `manifest.webmanifest`, icons | Install details |
-| `sw.js`, `precache.json` | Offline cache and its file list (see below). |
-| `css/app.css`, `css/fit.css` | Styles, and how the game fits each screen |
-| `js/engine.js`, `js/app.js` | Game engine (no DOM); screen, symbols and controls |
+## Sounds
 
-## Sound credits
+Card and collect sounds are from [Casino Audio](https://kenney.nl/assets/casino-audio), and the win jingles from [Music Jingles](https://kenney.nl/assets/music-jingles), both by Kenney (CC0). The other sounds are made in the browser.
 
-Collect and card sounds: [Casino Audio](https://kenney.nl/assets/casino-audio); win and bonus jingles: [Music Jingles](https://kenney.nl/assets/music-jingles). Both by Kenney (kenney.nl), CC0. Licences in `sounds/`. Other sounds are generated in the browser.
+## For developers
 
-## Tests
+Plain HTML, CSS and JavaScript, with no build step.
 
-- **Engine tests** (no install needed, Node 18+): `npm test`. They load `js/engine.js`, the same file the page uses, check paylines, wilds, scatters, Bell Rush and the jackpot rules, and run a 300,000-spin simulation that prints an estimated return to player. That short run prints 93.7%, because a rare jackpot can move it by a few percent; the Rules tab gives the figure of a 104,000,000-spin simulation, about 96% (96.2%, give or take 0.2), plus the 0.6% of every bet that feeds the Major and Grand meters. Both are estimates, not exact figures.
-- **UI tests**: `npm run serve`, then open http://127.0.0.1:5192/tests/ui.html (or `npm run test:ui` from the command line). It plays the real game in a frame at five screen sizes with forced spins: losing spin, line win and collect, win lines clearing, big-win celebration, gamble, Bell Rush, Grand jackpot screen, bet limits, not enough credit, Space key, hold-to-auto, menus and reload. Your saved credit and settings are put back when it finishes.
+```
+npm install
+npm run serve    # play it here
+npm test         # rules, payouts
+npm run test:ui  # in a browser
+```
 
-## Deploys and shared tooling
-
-Shared tooling comes from [arcade-kit](https://github.com/Evirtual/arcade-kit), a dev dependency pinned to a release tag (`npm install` fetches it). The local server, the offline file list and the UI test runner run from the package, and the test-and-deploy pipeline is its reusable workflow. `sw.js` and `js/version.js` are copied in by `npm run kit`; do not edit them here, CI fails if they differ from the pinned kit. To move to a newer kit: `npx arcade-kit bump vX.Y.Z` (see the kit's README).
-
-Deploys: every push to main runs the engine tests and the UI tests in headless Chromium on GitHub Actions. Only if they all pass is the commit published to GitHub Pages. The deploy stamps the commit id into `sw.js` (so installed copies update) and writes `version.json`, shown at the bottom of the Menu. There is nothing to bump by hand. After adding or removing a sound, image, script or stylesheet, run `npm run precache` to refresh `precache.json`, the offline file list; CI fails if it is out of date.
-
-- `app/`: an Android app made from these same files, for local test builds only (see `app/README.md`)
+How it works inside, and how the tests and releases run: [DETAILS.md](DETAILS.md)
