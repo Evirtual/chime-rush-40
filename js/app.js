@@ -22,7 +22,7 @@ const newStats=()=>({spins:0,bet:0,won:0,best:0,bestFrom:0});
 const JPS=['GRAND','MAJOR','MINOR','MINI'];
 const cellH=()=>parseFloat(machine.style.getPropertyValue('--ch'))||100; // cell height in machine pixels
 const fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-// the line bet is a 40th of the bet: 0.025 at a bet of 1, so two decimals would show a sum that doesn't add up
+// the line bet is a 40th of the bet: 0.025 at a bet of 1, so two decimals would show a sum that doesn't add up (nor would 25 of them, 0.625)
 const fmtLine=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:3});
 let turbo=false;
 // waits can be cut short: a START tap during a win or the bonus speeds everything up
@@ -206,7 +206,7 @@ fullMenu.addEventListener('change',barNow);
 const onTop=()=>document.querySelector('#cel.show')||document.querySelector('.ov.show')||document.getElementById('gbox');
 function backStep(){const o=onTop();if(!o)return false;
   if(o.id==='cel')dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape'}));   // like a tap: speeds the count up, closes once the amount has been shown
-  else if(o.id==='gbox'){if(owed>0)endGamble()}   // takes the win, like Collect; a lost card goes away by itself
+  else if(o.id==='gbox')leaveGamble();   // takes the win, like Collect, or puts a lost card away
   else o.classList.remove('show');
   return true}
 window.backStep=backStep;
@@ -232,7 +232,7 @@ function applySnd(){
   if(!ac)return;const T=SND[P.snd];
   lp.frequency.setTargetAtTime(T.cut,ac.currentTime,.02);
   wet.gain.setTargetAtTime(T.verb,ac.currentTime,.02);
-  bus.gain.setTargetAtTime(1.3*T.vol*P.vol/80,ac.currentTime,.02);
+  bus.gain.setTargetAtTime(S.mute?0:1.3*T.vol*P.vol/80,ac.currentTime,.02);
 }
 // quiet as soon as the game is out of sight: another tab, another app, the screen off
 document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
@@ -479,10 +479,10 @@ function renderBar(win){
   const st=S.stats;
   $('stats').textContent=st.spins?`${st.spins.toLocaleString('en-US')} ${st.spins===1?'spin':'spins'} \u00b7 returned ${(st.won/st.bet*100).toFixed(1)}% of ${fmt(st.bet)} bet since the last reset`:'';
   const busy=phase!=='idle';
-  $('betDn').disabled=$('betUp').disabled=$('max').disabled=busy;
+  $('betDn').disabled=busy||S.betIdx===0;$('betUp').disabled=$('max').disabled=busy||S.betIdx===BETS.length-1;$('refill').disabled=busy&&phase!=='gamble';
   renderSwitches();if(thTab==='game'&&thEl.classList.contains('show'))renderGame();
   $('gam').disabled=!(phase==='idle'&&owed>0&&!auto);
-  const sp=$('spin'),col=!stage&&(phase==='gamble'||(owed>0&&phase==='idle'&&!auto));
+  const sp=$('spin'),col=!stage&&owed>0&&(phase==='gamble'||(phase==='idle'&&!auto));
   const [lab,hint]=stage==='reels'?['Stop','tap = quick stop']:stage?[rush?'Fast':'Skip','tap = speed up']
     :col?['Collect',phase==='gamble'?'take the win':'tap again = spin']:auto?['Auto',holding?'release = stop':'tap = stop auto']:['Start','hold = auto spin'];
   put(sp,lab);sp.title=hint.charAt(0).toUpperCase()+hint.slice(1);sp.setAttribute('aria-description',hint);sp.classList.toggle('collect',col);sp.classList.toggle('busy',!!stage);
@@ -658,12 +658,12 @@ function celebrate(amount,b,jp=[],full=false){
     cel.style.setProperty('--rc',col);
     const tEl=cel.querySelector('.tier'),sEl=cel.querySelector('.sub'),aEl=cel.querySelector('.amt');
     tEl.className='tier'+(isJp?' jp':'');tEl.textContent=isJp?cap(name)+' jackpot':tier[1];
-    sEl.textContent=isJp?(jp.length>1?'+ '+jp.filter(k=>k!==name).map(cap).join(' + ')+' jackpot':'Bell Rush'):(Math.floor(ratio).toLocaleString('en-US')+'\u00d7 your bet');
+    sEl.textContent=isJp?(jp.length>1?'+ '+jp.filter(k=>k!==name).map(cap).join(' + ')+(jp.length>2?' jackpots':' jackpot'):'Bell Rush'):(Math.floor(ratio).toLocaleString('en-US')+'\u00d7 your bet');
     aEl.textContent=fmt(full?amount:0);noFly();
     cel.classList.remove('ready');cel.classList.add('show');barNow();isJp?SFX.jackpot():SFX.win(true);
     // falling coins on a canvas
     const cv=cel.querySelector('canvas'),ctx=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);
-    const W=cv.width=innerWidth*dpr,H=cv.height=innerHeight*dpr;
+    let W,H;const size=()=>{W=cv.width=innerWidth*dpr;H=cv.height=innerHeight*dpr};size();addEventListener('resize',size);   // a phone turned meanwhile: the coins stay round
     const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const area=Math.min(1,innerWidth*innerHeight/(1100*800)),N=calm?14:Math.round((isJp?120:tier[0]>=50?100:tier[0]>=25?75:50)*(.35+.65*area)),cs=Math.min(1,Math.max(.55,innerWidth/900));
     const coins=Array.from({length:N},()=>({x:Math.random()*W,y:-Math.random()*H*1.2,vx:(Math.random()-.5)*2*dpr,vy:(2+Math.random()*4)*dpr,r:(8+Math.random()*8)*cs*dpr,t:Math.random()-.5,a:Math.random()*6.28,va:.05+Math.random()*.15}));
@@ -686,7 +686,7 @@ function celebrate(amount,b,jp=[],full=false){
       if(pos<1)requestAnimationFrame(step);else finish()};
     const hurry=()=>{rate=Math.max(rate,(1-pos)/700)};
     const finish=()=>{if(!counting)return;counting=false;aEl.textContent=fmt(amount);shownAt=performance.now();if(!full)raining=false;setTimeout(()=>cel.classList.add('ready'),HOLD);cel.classList.remove('pulse');void cel.offsetWidth;cel.classList.add('pulse');closeT=setTimeout(close,auto?1600:3500)};
-    const close=()=>{clearTimeout(closeT);alive=false;cancelAnimationFrame(raf);cel.classList.remove('show','pulse','ready');barNow();cel.onpointerdown=null;removeEventListener('keydown',key,true);done()};
+    const close=()=>{clearTimeout(closeT);alive=false;cancelAnimationFrame(raf);cel.classList.remove('show','pulse','ready');barNow();cel.onpointerdown=null;removeEventListener('resize',size);removeEventListener('keydown',key,true);done()};
     const tap=()=>{if(counting)hurry();else if(performance.now()-shownAt>=HOLD)close()};
     const key=e=>{if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopPropagation();tap()}};
     cel.onpointerdown=e=>{e.preventDefault();tap()};addEventListener('keydown',key,true);
@@ -709,17 +709,18 @@ function warmWin(tries=20){
 }
 document.fonts?.ready.then(()=>setTimeout(warmWin,1300));
 
+// coloured bells that came against those a jackpot needs: '1 of 2 Major bells', and '2 Mini bells, 1 needed' where more came
+const jpBells=(k,n)=>{const need=Engine.NEED[k],w=n=>`${cap(k)} bell${n===1?'':'s'}`;return n>need?`${n} ${w(n)}, ${need} needed`:`${n} of ${need} ${w(need)}`};
 const times=n=>n.toLocaleString('en-US');
 async function spin(){
   warmEnd();
-  if(phase==='gamble'){endGamble();return}
   if(phase!=='idle')return;
   if(owed>0&&!auto){const was=S.credit;SFX.collect();collect();clearLines();logo();renderBar();toCredit(was);return}
   noFly();collect();clearLines();
   const b=bet();
   if(S.credit<b){auto=false;const where=$('th').classList.contains('hasGame')?' in the Menu':'';
     S.credit<BETS[0]?say('Out of credit',`Not enough for any bet: reset to 5,000${where}`):say('Low credit',`Not enough for this bet: lower it or reset to 5,000${where}`);renderBar();return}
-  S.credit-=b;got=0;S.stats.spins++;S.stats.bet+=b;
+  S.credit-=b;got=0;lastWin=[];S.stats.spins++;S.stats.bet+=b;
   S.extra.MAJOR+=b*.004;S.extra.GRAND+=b*.002;
   phase='spinning';rush=false;stage='reels';renderJps();renderBar(0);logo();
   const g=Engine.spinGrid(Math.random);
@@ -824,14 +825,14 @@ async function feature(g,b,fx){
   const wait=Math.max(0,late-performance.now());if(wait){await new Promise(r=>setTimeout(r,wait+20))}
   // breakdown: value bells grouped by value, then jackpots, then coloured bells that fell short
   const byV={};ft.items.filter(i=>i.c!=null&&!i.jpBell).forEach(i=>{byV[i.amt]=(byV[i.amt]||0)+1});
-  Object.keys(byV).map(Number).sort((a,b)=>b-a).forEach(v=>lastWin.push({what:`${byV[v]} &times; bell ${fmt(v)}`,calc:`${v/b}&nbsp;&times;&nbsp;bet each`,amt:v*byV[v]}));
-  ft.items.filter(i=>i.jp).forEach(i=>lastWin.push({what:`${cap(i.jp)} jackpot`,calc:ft.full&&i.jp==='GRAND'&&ft.count.GRAND<Engine.NEED.GRAND?'all 20 spots filled':`${Math.max(ft.count[i.jp],Engine.NEED[i.jp])>Engine.NEED[i.jp]?ft.count[i.jp]:Engine.NEED[i.jp]} of ${Engine.NEED[i.jp]} ${cap(i.jp)} bells`,amt:i.amt}));
-  Object.keys(Engine.NEED).filter(k=>ft.count[k]&&!won.includes(k)).forEach(k=>lastWin.push({what:`${ft.count[k]} of ${Engine.NEED[k]} ${cap(k)} bells`,calc:'not enough for the jackpot',amt:0}));
+  Object.keys(byV).map(Number).sort((a,b)=>b-a).forEach(v=>lastWin.push({what:`${byV[v]} &times; bell ${fmt(v)}`,calc:`${v/b}&nbsp;&times;&nbsp;bet${byV[v]>1?' each':''}`,amt:v*byV[v]}));
+  ft.items.filter(i=>i.jp).forEach(i=>lastWin.push({what:`${cap(i.jp)} jackpot`,calc:ft.full&&i.jp==='GRAND'&&ft.count.GRAND<Engine.NEED.GRAND?'all 20 spots filled':jpBells(i.jp,ft.count[i.jp]),amt:i.amt}));
+  Object.keys(Engine.NEED).filter(k=>ft.count[k]&&!won.includes(k)).forEach(k=>lastWin.push({what:jpBells(k,ft.count[k]),calc:'not enough for the jackpot',amt:0}));
   if(won.includes('MAJOR'))S.extra.MAJOR=0;
   if(won.includes('GRAND'))S.extra.GRAND=0;
   pendReset=[];
   renderJps();screen?SFX.collect():SFX.win(true);
-  say(fmt(ft.total),`${ft.full?'Full screen':`${Engine.bellCount(cells)} bells`} &middot; ${won.length?'Jackpots: '+won.map(cap).join(', '):'Bell Rush complete'}`,'bigwin');
+  say(fmt(ft.total),`${ft.full?'Full screen':`${Engine.bellCount(cells)} bells`} &middot; ${won.length?(won.length>1?'Jackpots: ':'Jackpot: ')+won.map(cap).join(', '):'Bell Rush complete'}`,'bigwin');
   await sleep(2400-wait);
   reelsEl.classList.remove('feat');wa.classList.remove('feat');
   // what stands there at the end is what the next spin starts from
@@ -848,7 +849,7 @@ function startGamble(){
 // the gamble sits on the reels, which blur behind it; the banner above only says what to do
 function gambleBox(h){
   const wa=document.querySelector('.win-area');let g=$('gbox');
-  if(h==null){if(g){g.id='';g.className='gout';setTimeout(()=>g.remove(),220)}wa.classList.remove('gambling');backNow();return}
+  if(h==null){lostEnd=null;if(g){g.id='';g.className='gout';setTimeout(()=>g.remove(),220)}wa.classList.remove('gambling');backNow();return}
   if(!g){g=document.createElement('div');g.id='gbox';g.setAttribute('role','dialog');g.setAttribute('aria-label','Gamble');wa.append(g)}
   wa.classList.add('gambling');g.innerHTML=h;backNow();
 }
@@ -883,16 +884,20 @@ async function guess(red){
   await until(reduce?0:190);if(!here())return;
   won?owed<lastBet?SFX.bell():SFX.win(false):SFX.lose();
   const l=q('.lbl');l.className='lbl '+(won?'won':'lost');l.textContent=won?`Right! ${fmt(owed)}`:`Wrong colour: ${fmt(before)} lost`;hear(l.textContent);renderBar();
+  if(!won)lostEnd=()=>{phase='idle';gambleBox(null);say('Lost',`The card was the ${rankName(card.rank)} of ${SUIT[card.s][0]}`);renderBar();if(auto)setTimeout(()=>{if(auto&&phase==='idle')spin()},350)};
   await until(680);if(!here())return;
   if(won&&gstep<5&&!reduce){   // it goes to the cards already drawn, and the next one lies there
     const h=q('.hist'),a=el.getBoundingClientRect(),gap=h.children.length?h.firstElementChild.getBoundingClientRect():null,b=h.getBoundingClientRect(),k=el.offsetWidth/a.width,w=gap?gap.width:26/k;
     const x=((gap?gap.left:b.left+b.width/2-w/2)+w/2-a.left-a.width/2)*k,y=(b.top+b.height/2-a.top-a.height/2)*k;
     el.animate([{transform:'rotateY(180deg)'},{transform:`translate(${x}px,${y}px) scale(${w/a.width}) rotateY(180deg)`}],{duration:turbo?70:210,easing:'ease-in',fill:'forwards'})}
   await until(900);if(!here())return;
-  if(owed===0){phase='idle';gambleBox(null);say('Lost',`The card was the ${rankName(card.rank)} of ${SUIT[card.s][0]}`);renderBar();return}
+  if(!won){lostEnd();return}
   if(gstep>=5){endGamble();return}
   renderGamble();
 }
+// START, Auto and Back while a card is up: the win is taken; a lost card, once it has been shown, is put away
+let lostEnd=null;
+function leaveGamble(){if(owed>0){endGamble();return 'taken'}if(lostEnd){lostEnd();return 'lost'}}
 function endGamble(){const was=S.credit;phase='idle';gambleBox(null);SFX.collect();collect();logo();renderBar();toCredit(was)}
 
 // ---------- payline diagrams ----------
@@ -908,7 +913,7 @@ let lastWin=[],lastBet=0;
 function openWd(){
   if(!lastWin.length)return;
   const tot=lastWin.reduce((a,x)=>a+x.amt,0);
-  $('wdList').innerHTML=lastWin.map(x=>`<tr><td><div class="wl">${x.line!=null?lineSvg(x.line,x.n):''}<span>${x.what}</span></div></td><td>${x.calc}</td><td>${x.amt<0?'&minus;'+fmt(-x.amt):fmt(x.amt)}</td></tr>`).join('')+`<tr class="tot"><td>Total</td><td></td><td>${fmt(tot)}</td></tr>`;
+  $('wdList').innerHTML=lastWin.map(x=>`<tr><td><div class="wl">${x.line!=null?lineSvg(x.line,x.n):''}<span>${x.what}</span></div></td><td>${x.calc}</td><td>${x.amt<0?'&minus;'+fmtLine(-x.amt):fmtLine(x.amt)}</td></tr>`).join('')+`<tr class="tot"><td>Total</td><td></td><td>${fmtLine(tot)}</td></tr>`;
   $('wdBet').textContent=`Total bet ${fmt(lastBet)} · line bet ${fmtLine(lastBet/40)} (total\u00a0bet\u00a0÷\u00a040\u00a0lines)`;
   $('wd').classList.add('show');$('wd').querySelector('.sheet').scrollTop=0;$('wdClose').focus({preventScroll:true});
 }
@@ -923,7 +928,7 @@ let rulesFor=0;   // the bet they were written for: nothing else changes them
 function renderRules(){
   const b=bet(),lb=b/40;if(b===rulesFor)return;rulesFor=b;$('ptBet').textContent=fmt(b);
   const row=(n,f,a)=>`<tr><td class="n">${n}</td><td class="f">${f}</td><td class="a">${a}</td></tr>`;
-  $('pt').innerHTML=['S','G','M','C','L','O','P'].map(k=>`<div>${ART[k]}<table>${[5,4,3].map(n=>row(n+'&times;',times(Engine.PAY[k][n])+' &times; '+fmtLine(lb),fmt(lb*Engine.PAY[k][n]))).join('')}</table></div>`).join('')
+  $('pt').innerHTML=['S','G','M','C','L','O','P'].map(k=>`<div>${ART[k]}<table>${[5,4,3].map(n=>row(n+'&times;',times(Engine.PAY[k][n])+' &times; '+fmtLine(lb),fmtLine(lb*Engine.PAY[k][n]))).join('')}</table></div>`).join('')
    +`<div>${ART.D}<table>${[5,4,3].map(n=>row(n+(n===5?'+':'')+'&times;',Engine.SCAT[n]+' &times; bet',fmt(b*Engine.SCAT[n]))).join('')}<tr><td colspan="3" class="f">anywhere on the reels</td></tr></table></div>`
    +`<div>${ART.W}<span class="tx">Reels 2&ndash;4 only. Substitutes for fruits and 7s.</span></div>`
    +`<div>${bellSvg()}<span class="tx">${fmt(b)} to ${fmt(b*25)} each, or a jackpot. Pays only in Bell Rush (6+ bells).</span></div>`;
@@ -981,14 +986,14 @@ $('gMax').onclick=()=>$('max').click();$('gReset').onclick=()=>$('refill').click
 thEl.querySelectorAll('[data-set]').forEach(e=>e.onclick=()=>e.dataset.set==='fs'?goFull():$(e.dataset.set).click());
 
 // ---------- controls ----------
-const setBet=i=>{if(phase!=='idle')return;const was=S.credit;collect();clearLines();S.betIdx=Math.max(0,Math.min(BETS.length-1,i));renderJps();drawGrid(grid);renderBar();toCredit(was);save()};
+const setBet=i=>{if(phase!=='idle')return;const was=S.credit;collect();clearLines();logo();S.betIdx=Math.max(0,Math.min(BETS.length-1,i));renderJps();drawGrid(grid);renderBar();toCredit(was);save()};
 // START: tap acts at once (spin / quick stop / skip / collect); holding it keeps spinning until released
 let holding=false,holdTimer=null,pressed=false;
 function press(){
   if(pressed)return;pressed=true;unlock();
   if(stage==='reels')quickStop();
   else if(stage){rush=true;wake();renderBar()}
-  else if(phase==='gamble')endGamble();
+  else if(phase==='gamble'){if(leaveGamble()==='lost')spin()}
   else if(auto){auto=false;renderBar()}
   else spin();
   clearTimeout(holdTimer);
@@ -1004,17 +1009,19 @@ sb.addEventListener('pointerup',release);sb.addEventListener('pointercancel',rel
 sb.addEventListener('contextmenu',e=>e.preventDefault());
 // Space/Enter act like holding START: the release can happen anywhere, so listen on the window
 addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')release()});
+addEventListener('blur',release);   // let go of in another window: no key-up comes
 $('betUp').onclick=()=>setBet(S.betIdx+1);
 $('betDn').onclick=()=>setBet(S.betIdx-1);
 $('max').onclick=()=>setBet(BETS.length-1);
-$('auto').onclick=()=>{auto=!auto;renderBar();if(auto&&phase==='idle')spin()};
+$('auto').onclick=()=>{auto=!auto;if(auto&&phase==='gamble')leaveGamble();renderBar();if(auto&&phase==='idle')spin()};
 $('turbo').onclick=()=>{turbo=!turbo;S.turbo=turbo;save();renderBar()};
 $('gam').onclick=()=>{startGamble()};
 $('info').onclick=()=>openMenu('rules');   // desktop: the Rules button outside the Menu
 $('more').onclick=()=>openMenu('game');
-$('snd').onclick=()=>{S.mute=!S.mute;renderBar();save()};
-$('refill').onclick=()=>{if(phase!=='idle'&&phase!=='gamble')return;auto=false;phase='idle';owed=0;S.credit=5000;S.stats=newStats();clearLines();logo();renderBar();save()};
+$('snd').onclick=()=>{S.mute=!S.mute;applySnd();renderBar();save()};
+$('refill').onclick=()=>{if(phase!=='idle'&&phase!=='gamble')return;auto=false;phase='idle';owed=0;S.credit=5000;S.stats=newStats();lastWin=[];clearLines();logo();renderBar();save()};
 addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;   // the browser's own: Ctrl+R must not guess red
   if($('th').classList.contains('show')||$('wd').classList.contains('show')){if(e.key==='Escape')['th','wd'].forEach(i=>$(i).classList.remove('show'));return}
   if(e.target.tagName==='BUTTON'&&e.target.id!=='spin'&&(e.key===' '||e.key==='Enter'))return;
   if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)press()}

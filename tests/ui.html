@@ -370,8 +370,8 @@ async function layoutAt(label,w,h){
       ok(stays(),'back would leave during a gamble');await back();ok(!$('gbox')&&ev("phase==='idle'"),'the gamble stayed open');eq(all(),had,'money after leaving the gamble');eq(ev('owed'),0,'the win was not taken');await shut('gamble');
       // closing one thing and opening the next at once: the step back of the first must not close the second
       await win();$('winBox').click();await sleep(100);$('wdClose').click();await sleep(0);$('gam').click();await sleep(300);ok($('gbox'),'the gamble closed by itself');ok(stays(),'back would leave during that gamble');
-      // a lost card stays until it goes by itself
-      ev('turbo=false;{const r=Math.random;Math.random=()=>.9;$("gRed").click();Math.random=r}');await sleep(50);await back();ok($('gbox'),'the lost card was cut short');await sleep(1000);ok(!$('gbox')&&ev("phase==='idle'"),'the gamble did not end');await shut('lost gamble');
+      // a lost card is seen first; after that one step back puts it away, and the banner still says which card it was
+      ev('turbo=false;{const r=Math.random;Math.random=()=>.9;$("gRed").click();Math.random=r}');way==='app'?appBack():W.history.back();await sleep(100);ok($('gbox'),'the lost card was cut short');await sleep(250);ok($('gbox'),'the lost card went too soon');await back();ok(!$('gbox')&&ev("phase==='idle'"),'back did nothing on a lost card');ok(/The card was the/.test($('disp').textContent),'the card is not named');await shut('lost gamble');
       // the win screen: counting is only sped up, the full amount is always seen
       ev('celebrate(500,10)');await sleep(150);ok(stays(),'back would leave during the win screen');await back();ok(shown('cel'),'back skipped the count');ok(stays(),'a second back would leave during the count');
       await sleep(2000);eq(num($('cel').querySelector('.amt').textContent),500,'the amount shown');await back();ok(!shown('cel'),'the win screen stayed open');await shut('win screen');
@@ -383,6 +383,31 @@ async function layoutAt(label,w,h){
       const c=ev('S.credit');ev('endGamble()');eq(ev('S.credit'),c+20,'credit after Collect');await sleep(100);force(loseGrid);pressStart();ok(ev("phase==='spinning'"),'no spin');
       const seen=new Set();for(let i=0;i<11;i++){await sleep(90);if(ev('!!stage'))seen.add(ev('phase'));ok(!/Lost/.test($('disp').textContent),'the banner says Lost after a win was taken')}
       ok(!seen.has('idle'),'the game thinks the running spin is over');await idle();
+    });
+    await t('gamble: Auto pressed during it plays on, and START on a lost card says Start and spins',async()=>{
+      await load(412,923);const open=(r,red)=>ev("auto=false;turbo=false;owed=10;phase='idle';renderBar();startGamble();"+(red?"{const r=Math.random;Math.random=()=>"+r+";$('gRed').click();Math.random=r}":''));
+      open();let c=ev('S.credit');force(loseGrid);$('auto').click();ok(ev("phase==='spinning'&&auto"),'Auto is lit but nothing spins');eq(ev('S.credit'),c+10-ev('bet()'),'credit after Auto took the win');$('auto').click();await idle();
+      open(.9,true);await sleep(80);force(loseGrid);$('auto').click();eq(ev('phase'),'gamble','the card was cut short');await sleep(1700);ok(ev('S.stats.spins')&&ev("auto&&phase!=='gamble'"),'Auto stopped after a lost card');$('auto').click();await idle();
+      open(.9,true);await sleep(350);eq($('spin').textContent,'Start','START on a lost card');force(loseGrid);pressStart();ok(ev("phase==='spinning'"),'START did not spin');ok(!$('gbox'),'the card stayed over the reels');await idle();
+    });
+    await t('small things: old messages go, dim buttons, browser keys, a key let go of elsewhere, sound off at once',async()=>{
+      await load(1280,800);const key=(k,o={})=>W.dispatchEvent(new W.KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true,...o}));
+      ev('S.credit=5;S.betIdx=4;renderBar()');pressStart();await sleep(60);ok(/low credit/i.test($('disp').textContent),'no message');ev('setBet(1)');ok(!/low credit/i.test($('disp').textContent),'"Low credit" stays though the bet now fits');
+      ev('S.credit=5000;setBet(0)');ok($('betDn').disabled&&!$('betUp').disabled&&!$('max').disabled,'at the lowest bet');ev('setBet(BETS.length-1)');ok(!$('betDn').disabled&&$('betUp').disabled&&$('max').disabled,'at the highest bet');ev('setBet(4)');
+      ev("owed=10;renderBar()");key('g',{ctrlKey:true});eq(ev('phase'),'idle','Ctrl+G opened the gamble');key('g');eq(ev('phase'),'gamble','G');key('r',{ctrlKey:true});ok(!$('gRed').disabled,'Ctrl+R guessed red');ev('endGamble()');
+      ev("lastWin=[{what:'x',calc:'',amt:1}]");force(loseGrid);key(' ');eq(ev('lastWin.length'),0,'old details during a spin');ok($('refill').disabled,'Reset looks ready but does nothing');ok(ev('pressed'),'not held');W.dispatchEvent(new W.Event('blur'));ok(!ev('pressed'),'the key counts as held for ever');await idle();ok(!$('refill').disabled,'Reset stays dim');
+      ev('S.mute=false;unlock()');await sleep(60);if(ev('ac')){let to=null;ev('bus').gain.setTargetAtTime=v=>{to=v};$('snd').click();eq(to,0,'volume after sound off');$('snd').click();ok(to>0,'volume after sound on')}
+    });
+    await t('small things: every amount in Win details and the Rules is what its sum gives; bells are counted in good English',async()=>{
+      await load(412,923);ev('setBet(0);renderRules()');const x=s=>+s.replace(/,/g,'');let n=0;
+      for(const r of $('pt').querySelectorAll('tr')){const m=/^([\d,]+) × ([\d.]+)$/.exec(r.cells[1]?.textContent||'');if(m){n++;ok(Math.abs(x(m[1])*x(m[2])-x(r.cells[2].textContent))<1e-6,r.textContent)}}eq(n,21,'sums in the Rules');
+      force(g=>{loseGrid(g);for(let c=0;c<4;c++)g[c][0]={s:'C'}});pressStart();await idle();ev('openWd()');const a=[...$('wdList').rows].map(r=>x(r.cells[2].textContent)),all=a.pop();ok(Math.abs(a.reduce((p,q)=>p+q,0)-all)<1e-6,'Win details do not add up: '+a+' = '+all);$('wdClose').click();
+      eq(ev("[jpBells('MINI',1),jpBells('MINI',2),jpBells('MAJOR',1),jpBells('GRAND',3)].join('|')"),'1 of 1 Mini bell|2 Mini bells, 1 needed|1 of 2 Major bells|3 of 3 Grand bells','bells');
+    });
+    await t('small things: the card to guess is big enough on an upright tablet',async()=>{
+      for(const [w,h] of [[768,1024],[820,1180],[412,923],[320,568]]){await load(w,h);ev("owed=10;renderBar();startGamble()");await sleep(400);const p=$('gbox').querySelector('.pack').getBoundingClientRect(),g=$('gbox').getBoundingClientRect();
+        ok(p.height>g.height*.33,w+'x'+h+': the card is '+p.height.toFixed(0)+' of '+g.height.toFixed(0)+' px');ev("ghist=Array.from({length:6},()=>({s:'\u2665',red:true,rank:'10'}));renderGamble()");await sleep(60);
+        const H=$('gbox').querySelector('.hist'),L=$('gbox').querySelector('.lbl').getBoundingClientRect(),q=$('gbox').querySelector('.pack').getBoundingClientRect();for(const i of H.children){const r=i.getBoundingClientRect();ok(r.right<=g.right&&r.bottom<=g.bottom+1&&(r.left>q.right||r.top>q.bottom)&&(r.top>=L.bottom||r.bottom<=L.top||r.left>=L.right-0),w+'x'+h+': a drawn card touches something')}ev('endGamble()')}
     });
     await t('Bell Rush: 6 bells start it, it ends, and pays',async()=>{
       const c0=ev('S.credit+owed'),b=ev('bet()');

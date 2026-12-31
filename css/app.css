@@ -26,7 +26,6 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 .jps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .jp{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:12px;padding:7px 14px;overflow:hidden}
 .jp:nth-child(2)::after{animation-delay:1.2s}.jp:nth-child(3)::after{animation-delay:2.4s}.jp:nth-child(4)::after{animation-delay:3.6s}
-@keyframes shine{0%,70%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
 .jp b{flex:1}
 .jb{display:flex;align-items:center;gap:4px;flex:none}.jb svg{width:28px;height:28px;overflow:visible;filter:drop-shadow(0 2px 2px #0008)}
 .jb em{background:#000b;border:1px solid #fff6;border-radius:6px;padding:0 4px;color:#fff}
@@ -564,6 +563,12 @@ html.menufull #stage{visibility:hidden}
 /* the card takes only the height the reels leave after the stake, buttons and history: never cut off on short screens */
 :is(#gbox,.gout){gap:clamp(8px,1.6dvh,14px)}
 :is(#gbox,.gout) .pack{height:clamp(56px,calc(100% - 178px),180px)}
+:is(#gbox,.gout){container-type:size}
+@container (max-height:260px){
+  .pack{height:clamp(56px,calc(100% - 112px),180px)!important}
+  .gbtns .key{min-height:44px!important}
+  .hist{position:absolute;top:12px;right:14px;width:57px;flex-wrap:wrap}
+}
 /* it leaves as the reels come back into focus */
 .gout{pointer-events:none;animation:gout .22s ease-in both!important}@keyframes gout{to{opacity:0;transform:translateY(18px) scale(.95)}}
 

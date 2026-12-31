@@ -165,8 +165,8 @@ button.setrow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 .short .jp .jb em{font-size:calc(13px*var(--tc,1))}
 .short .disp{grid-column:1;grid-row:3;height:auto;min-height:64px;margin:6px 0}
 /* a two-line message fits the same height, so the panel never grows */
-.short .disp .pop{gap:2px}
-.short .disp .pop .sub{line-height:1.2}
+.short .disp .pop{gap:1px}
+.short .disp .pop .sub{line-height:1.12}
 .short .disp .hd{font-size:calc(24px*var(--tc,1))}
 /* no room beside a message for the bells: they hang there while the game waits */
 .short .disp .pop{padding-inline:4px}.short .disp:not(:has(.idle)) :is(.bl,.br,b){visibility:hidden}
