@@ -187,7 +187,8 @@ let P={vis:'ruby',snd:'arcade',vol:80};
 try{P={...P,...JSON.parse(localStorage.getItem('chimeRush40prefs')||'{}')}}catch{}
 if(!VIS[P.vis])P.vis='ruby';if(!SND[P.snd])P.snd='arcade';
 const savePrefs=()=>{try{localStorage.setItem('chimeRush40prefs',JSON.stringify(P))}catch{}};
-function applyVis(){const v=VIS[P.vis].v,st=document.documentElement.style;for(const k in v)st.setProperty('--'+k,v[k]);barNow()}
+function applyVis(){const v=VIS[P.vis].v,cab=[v.cab1,v.cab2];if(''+P.cab!==''+cab){P.cab=cab;savePrefs()}   // index.html paints the background with these before this file is here
+  const st=document.documentElement.style;for(const k in v)st.setProperty('--'+k,v[k]);barNow()}
 // the phone's status bar: the colour at the very top of the page (the cabinet's), or black while a big win dims the screen
 let barC='';function statusBar(c){if(c===barC)return;barC=c;document.querySelector('meta[name=theme-color]')?.setAttribute('content',c);document.documentElement.style.setProperty('--bar',c)}
 // a layer over the whole page: the status bar takes the colour at the layer's top while it is open
@@ -1045,10 +1046,12 @@ function start(d){
   turbo=S.turbo;
   grid=Engine.spinGrid(Math.random);
   while(Engine.bellCount(grid)>=Engine.TRIGGER)grid=Engine.spinGrid(Math.random);
-  readTextSize();renderJps();drawGrid(grid);logo();renderBar();fit();fitNums();
+  readTextSize();renderJps();drawGrid(grid);logo();$('disp').querySelector('.pop').style.animation='none';renderBar();fit();fitNums();   // the first title is there with the rest, not faded in after it
 }
 window.claude?.hot?.snapshot?.(saved);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+// the finished screen at once: with its own letters if they come within half a second, so nothing shifts
+Promise.race([document.fonts?.ready,new Promise(r=>setTimeout(r,500))]).then(()=>{fitV++;fit();fitNums();window.gameReady?.()});
 document.fonts?.ready.then(()=>{fitV++;fit();fitNums();fitTab()});
 // web fonts can arrive after 'ready'; amounts are measured with the real font, so refit when any font finishes loading
 document.fonts?.addEventListener?.('loadingdone',()=>requestAnimationFrame(()=>{fitV++;fitNums()}));

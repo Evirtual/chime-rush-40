@@ -13,6 +13,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 
 /* machine body */
+html.loading #stage{visibility:hidden}
 #stage{position:fixed;inset:0;display:grid;place-items:center;z-index:1;padding:var(--safe-top) var(--safe-side) var(--safe-bottom)}
 .machine{width:780px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);transform-origin:center;padding:0 18px}
 .topper{position:relative;border-radius:44px 44px 12px 12px;text-align:center}

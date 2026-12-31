@@ -12,6 +12,14 @@
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Chime Rush 40</title>
+<!-- only the background until js/app.js has laid the game out (css: html.loading). If a script fails, or never says it is done, the page shows anyway -->
+<script>
+{const show=()=>document.documentElement.classList.remove('loading');document.documentElement.classList.add('loading');window.gameReady=show;
+// the background it will have then: a phone's, and in the cabinet's own colours
+document.documentElement.classList.toggle('phone',innerWidth/innerHeight<.82);
+try{(JSON.parse(localStorage.getItem('chimeRush40prefs')).cab||[]).forEach((c,i)=>document.documentElement.style.setProperty('--cab'+(i+1),c))}catch{}
+addEventListener('error',e=>{if(!e.target||e.target===window||e.target.tagName==='SCRIPT')show()},true);addEventListener('load',()=>setTimeout(show,1500))}
+</script>
 <meta name="description" content="Chime Rush 40: a free-play fruit slot with 5 reels, 40 lines, Bell Rush hold &amp; respin and four jackpots. Free play credits only, no real money is used, won or paid out. Works offline.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Chime Rush 40">
