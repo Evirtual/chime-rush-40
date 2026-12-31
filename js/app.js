@@ -70,18 +70,20 @@ function fit(){
       const spare=H/(W/machine.offsetWidth)-machine.offsetHeight;if(spare>0)ch=Math.min(max,ch+spare/4);
     }else{
       // phone: one spacing system around the reels. Gaps between blocks are all --g.
-      // Spare height goes first to the reels (up to a gently tall cell), then the logo, then evenly wider gaps;
+      // Spare height goes first to the reels (up to a gently tall cell), then the message area (a little), then evenly wider gaps;
       // whatever is still left is split equally above and below (the column is centred).
-      const DH=72,DHMAX=108;
+      const DH=72,DHMAX=79;
       machine.style.setProperty('--dh',DH+'px');machine.style.setProperty('--kh','64px');machine.style.setProperty('--g','12px');
       machine.classList.remove('tall');machine.style.height='';
       const avail=()=>H2/(W2/machine.offsetWidth)-machine.offsetHeight;
-      const cap=Math.min(max,$('reels').clientWidth/5*1.45);
+      const cap=Math.min(max,$('reels').clientWidth/5*1.52);
       for(let i=0;i<4;i++){machine.style.setProperty('--ch',ch.toFixed(1)+'px');const spare=avail();if(Math.abs(spare)<2)break;ch=Math.max(60,Math.min(cap,ch+spare/4))}
       machine.style.setProperty('--ch',ch.toFixed(1)+'px');
-      // then the banner grows, then the gaps widen evenly; the rest is split above and below
+      // then the banner grows, then the gaps widen evenly
       let left=avail();if(left>0){const dh=Math.min(DHMAX,DH+left);machine.style.setProperty('--dh',dh.toFixed(0)+'px');left-=dh-DH}
-      if(left>0)machine.style.setProperty('--g',Math.min(20,12+left/3).toFixed(1)+'px');
+      if(left>0)machine.style.setProperty('--g',Math.min(18,12+left/3).toFixed(1)+'px');
+      // very tall phones: what is still free goes to the reels, a little beyond their usual height
+      left=avail();if(left>0)ch=Math.min(max,$('reels').clientWidth/5*1.6,ch+left/4);
     }
     machine.style.setProperty('--ch',ch.toFixed(1)+'px');
     let s=Math.min(W2/machine.offsetWidth,H2/machine.offsetHeight);

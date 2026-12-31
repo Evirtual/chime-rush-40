@@ -639,6 +639,17 @@ async function layoutAt(label,w,h){
         for(const b of W.document.querySelectorAll('.machine button'))if(b.getClientRects().length){const r=b.getBoundingClientRect();ok(r.left>=L-.5&&w-r.right>=R-.5,`#${b.id} is under the camera strip`)}
         for(const [nm,id] of [['Win details','wd'],['Menu','th']]){const o=$(id);o.classList.add('show');await sleep(80);try{mid(o.querySelector('.sheet'),nm)}finally{o.classList.remove('show')}await sleep(80)}
       });
+    // around the name and the messages: no box on an upright phone or tablet (the owner's choice), a box with an edge and a warm glow in the side column
+    for(const [w,h] of [[280,653],[320,568],[412,919],[568,320],[919,412],[768,1024],[1280,900]])
+      await t(`the message area at ${w}x${h}: ${w<h?'no box':'a box with edge, ground and glow'} for the name, a win and a card guess, in every cabinet`,async()=>{
+        await load(w,h);const was=ev('P.vis'),d=$('disp');
+        try{for(const v of JSON.parse(ev('JSON.stringify(Object.keys(VIS))'))){ev(`P.vis='${v}';applyVis()`);
+          for(const st of ["logo()","say('1,250.00','Big win!','bigwin')","say('Gamble','Red or black: double it or lose it')"]){ev(st);const c=W.getComputedStyle(d);
+            if(w<h){ok(c.backgroundImage==='none'&&c.boxShadow==='none'&&parseFloat(c.borderTopWidth)===0,`${v}, ${st}: a box`);continue}
+            for(const k of ['Top','Right','Bottom','Left'])ok(c['border'+k+'Style']==='solid'&&parseFloat(c['border'+k+'Width'])>0&&!/, 0\)$|transparent/.test(c['border'+k+'Color']),`${v}, ${st}: no edge (${k})`);
+            ok(/radial-gradient/.test(c.backgroundImage)&&/linear-gradient/.test(c.backgroundImage),`${v}, ${st}: no ground or glow: ${c.backgroundImage}`);ok(parseFloat(c.borderTopLeftRadius)>=8,'square corners')}}
+        }finally{ev(`P.vis='${was}';applyVis();logo()`)}
+      });
     // every message in the panel above the reels: one look, one place, one panel size, in all three layouts
     for(const [w,h] of [[412,919],[360,640],[280,653],[919,412],[1280,900]])
       await t(`messages at ${w}x${h}: every one has the same heading and the same line under it, in the same place`,async()=>{

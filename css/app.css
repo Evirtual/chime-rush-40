@@ -512,6 +512,8 @@ html.menufull #stage{visibility:hidden}
 .disp .deco{position:absolute;inset:0;pointer-events:none}
 .disp .pop{position:relative;z-index:1}
 .deco .bl,.deco .br{position:absolute;top:8%;width:clamp(30px,11%,44px);aspect-ratio:1;transform-origin:50% 6%}
+/* phone: the bells hang a little above the middle of the words between them */
+.machine.narrow .deco :is(.bl,.br){top:10%}
 .deco .bl{left:5%;animation:swingL 2.6s step-end infinite}
 .deco .br{right:5%;animation:swingR 2.6s step-end infinite}
 .deco .bl svg,.deco .br svg{position:absolute;inset:0;width:100%;height:100%}
