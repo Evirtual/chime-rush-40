@@ -490,9 +490,10 @@ html.menufull #stage{visibility:hidden}
 .disp .deco{position:absolute;inset:0;pointer-events:none}
 .disp .pop{position:relative;z-index:1}
 .deco .bl,.deco .br{position:absolute;top:8%;width:clamp(30px,11%,44px);aspect-ratio:1;transform-origin:50% 6%}
-/* phone: the bells hang a little above the middle of the words between them, however tall the message area is */
-.machine.narrow .deco{inset:calc(50% - min(var(--dh,79px),79px)/2) 0}
-.machine.narrow .deco :is(.bl,.br){top:10%}
+/* phone: the bells hang in the middle of the strip between the jackpots and the frame or a few px above it, smaller when the strip is lower (fit() in js/app.js) */
+.machine.narrow .deco{inset:calc(50% - min(var(--dh,79px),79px)*var(--sq,1)/2) 0}
+.machine.narrow .cab>.disp{margin:calc(var(--cut,0px)/-2) 0}
+.machine.narrow .deco :is(.bl,.br){width:calc(clamp(30px,11%,44px)*(.45 + .55*var(--sq,1)));top:14%}
 .deco .bl{left:5%;animation:swingL 2.6s step-end infinite}
 .deco .br{right:5%;animation:swingR 2.6s step-end infinite}
 .deco .bl svg,.deco .br svg{position:absolute;inset:0;width:100%;height:100%}

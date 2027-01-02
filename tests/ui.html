@@ -664,6 +664,13 @@ async function layoutAt(label,w,h){
         if(h/w>2.1){ok(big>0,'nothing shared out');ok(start>=35,`only ${start.toFixed(0)}px above START`)}
         if(h/w<1.8)eq(big,0,'--big on a low screen');
         if(h/w>2.05)ok(h-R($('spin')).bottom>=27,`START's glow is cut: only ${(h-R($('spin')).bottom).toFixed(0)}px below START`);
+        // the strip with the bells against the room above START, the bells in its middle or up to 5px above it (as in the picture the user chose; 8px was too high), and a message of two lines clear of jackpots and frame
+        const gap=start-4*k;ok(gap>=top*.85,`${top.toFixed(0)}px above the words but only ${gap.toFixed(0)}px between the frame and START`);
+        const J=Math.max(...[...D.querySelectorAll('.jp')].map(e=>R(e).bottom)),F=R(D.querySelector('.reelwrap')).top;
+        for(const b of D.querySelectorAll('.deco .bl,.deco .br')){b.style.animation='none';const q=[...b.querySelectorAll('path,circle,ellipse,rect')].map(R).filter(r=>r.width),off=(Math.min(...q.map(r=>r.top))+Math.max(...q.map(r=>r.bottom)))/2-(J+F)/2;b.style.animation='';ok(off>=-5*Math.max(1,k)&&off<=2*Math.max(1,k),`a bell hangs ${off.toFixed(1)}px off the middle`)}
+        ev("say('Low credit','Not enough for this bet: lower it or reset to 5,000 in the Menu')");await sleep(50);
+        {const l=[...$('disp').querySelectorAll('.pop>*')].filter(e=>e.getClientRects().length).map(R),a1=Math.min(...l.map(r=>r.top))-J,a2=F-Math.max(...l.map(r=>r.bottom));ok(a1>=8&&a2>=8,`two lines: ${a1.toFixed(1)}px under the jackpots, ${a2.toFixed(1)}px above the frame`)}
+        ev('logo()');
       });
     // the jackpots: the label's parts on one middle line, as much room above the word as below the figures, the largest amounts inside
     for(const [w,h] of [[280,653],[320,568],[568,320],[360,640],[360,800],[390,844],[412,915],[430,932],[768,1024],[844,390],[1366,768]])

@@ -74,7 +74,7 @@ function fit(){
       // then evenly wider gaps. What a tall phone still has left is shared (--big, 0 to 1, says how much there is): the fruit grows
       // a touch, 40% goes to the jackpots (up to 8px each row, whole even pixels) and around the words, 60% between the amounts and START (--sg).
       const DH=72,DHMAX=79;
-      machine.style.setProperty('--dh',DH+'px');machine.style.setProperty('--kh','64px');machine.style.setProperty('--g','12px');machine.style.setProperty('--sg','0px');machine.style.setProperty('--big','0');machine.style.setProperty('--jr','0px');machine.style.setProperty('--jq','0px');machine.style.setProperty('--lift','0px');
+      machine.style.setProperty('--dh',DH+'px');machine.style.setProperty('--cut','0px');machine.style.setProperty('--kh','64px');machine.style.setProperty('--g','12px');machine.style.setProperty('--sg','0px');machine.style.setProperty('--big','0');machine.style.setProperty('--jr','0px');machine.style.setProperty('--jq','0px');machine.style.setProperty('--lift','0px');
       machine.classList.remove('tall');machine.style.height='';
       const avail=()=>H2/(W2/machine.offsetWidth)-machine.offsetHeight;
       const cap=Math.min(max,$('reels').clientWidth/5*1.3);
@@ -88,6 +88,10 @@ function fit(){
       if(left>0)machine.style.setProperty('--g',Math.min(18,12+left/3).toFixed(1)+'px');
       left=avail();if(left>0){const big=Math.min(1,left/60);const jr=2*Math.round(4*big);machine.style.setProperty('--big',big.toFixed(3));machine.style.setProperty('--jr',jr+'px');machine.style.setProperty('--jq',(jr>=4?2:0)+'px');
         machine.style.setProperty('--sg',(left*.6).toFixed(1)+'px');machine.style.setProperty('--dh',(DHMAX+left*.4-2*jr).toFixed(1)+'px')}
+      // the strip with the bells, from the jackpots to the frame, is in balance with the room above START: lower by --cut, half above and half
+      // below, and the frame moves up by it. Never under 89px (a message of two lines), never higher than before. --sq makes the bells smaller with it
+      {const v=k=>parseFloat(machine.style.getPropertyValue(k)),strip=v('--dh')+2*v('--g'),low=Math.min(strip,Math.max(89,18+.6*(strip+v('--g')+v('--sg'))));
+        machine.style.setProperty('--cut',(strip-low).toFixed(1)+'px');machine.style.setProperty('--sq',(low/strip).toFixed(3));machine.style.setProperty('--sg',(v('--sg')+strip-low).toFixed(1)+'px')}
     }
     machine.style.setProperty('--ch',ch.toFixed(1)+'px');
     let s=Math.min(W2/machine.offsetWidth,H2/machine.offsetHeight);
